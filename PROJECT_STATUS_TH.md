@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** archive-reader fixture มีในฐานแยก แต่ Apply ไม่เกิดทัน cutoff; ทิ้ง patch/ปิด credentials, Railway คง baseline. Cleanup แถวจำลองและ role รอยืนยันระบบ. งานคู่ขนาน: local ยืนยันช่องว่างสอง replica และแก้ retry ชั่วคราวบน QA branch. รวม **71% โค้ด / 77% ทดสอบ / 49% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** ล้าง reader rehearsal ทั้งสองรอบแล้ว. Railway build cfd4fd4c ไม่ผ่าน startup SQLSTATE 42501; คืน baseline และพิสูจน์วิธีแก้ใน PostgreSQL แยกแล้ว. ยังไม่มี hosted Free/VIP reader PASS. รวม **71% โค้ด / 77% ทดสอบ / 49% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** ตัวที่รันจริง `56e41aa8` (rollback `8ef66040`, 1 replica, SUCCESS, /health ready). Desired source ยัง pin writer QA `ddd56468` แต่ปิด profile/credential แล้ว. ห้าม Redeploy จาก desired เดิม.
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 สิทธิ์/จับคู่ และ VIP2 จบเกมบันทึก +10 ผ่าน writer guard บนฐานแยก. ยังไม่เปิด hosted archive หรือ VIP leaderboard.
-- **งานถัดไป:** ยืนยัน cleanup เฉพาะ isolated fixture ของรอบหมดเวลา แล้วเริ่มรอบทดสอบเดิมเมื่อเจ้าของพร้อมกดยืนยันระบบทันที. ห้าม Apply การ์ด/patch หมดเวลา. ก่อน P5 load ต้องแก้ shared queue และ owner-aware resume.
+- **งานถัดไป:** ทดสอบ candidate แก้ startup `97be3796` บน Railway Staging หลังอนุมัติ exact SHA. ไม่เพิ่มสิทธิ์ gameplay ไปอ่าน fixture. ก่อน P5 load ต้องแก้ shared queue และ owner-aware resume.
 
 ---
 
@@ -1991,3 +1991,11 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - ซ่อม retry แยก `bc5413c85ed2e769017fbc8c237f1f66270e9616` บน `qa/archive-client-same-mode-retry-d15`: เปิดตารางอันดับเดิมเองแล้ว retry transient 5xx/network ได้หนึ่งครั้งเท่านั้น; ไม่ auto-retry จาก repaint, ไม่ retry 403 หรือ stale session. **2/2 PASS**, build ผ่านและ non-script markup v12 ตรงเดิม. ไม่เปลี่ยน SHA ที่อนุมัติหรือ deploy follow-up.
 - P5 preflight `537000c94b5c753e6da2a81f4ba6d5b0ab7fd4ac` บน `qa/two-healthy-routing-repro-d15` ต่อจาก `f1baacd7`: **2/2 PASS** ในความหมาย reproduce ข้อจำกัดบน loopback processes + synthetic store. สองคนต่อ worker ไม่รวมคิวเป็น Free4; nonowner ที่ยัง healthy ตอบ resume_wait ทั้งสองครั้ง ขณะที่เข้า owner process เดิมกลับ room/seat เดิมได้และไม่สร้างห้องใหม่. ไม่ใช่ Railway load, ไม่แก้ topology, ไม่มีหลักฐาน 10K. ต้องออกแบบ shared matchmaking + owner-aware resume ก่อนเพิ่ม replica/จ่ายโหลด.
 - **P0–P6 คงเดิม (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/40** · P4 **74/91/70** · P5 **25/0/0** · P6 **0/0/0**. รวม **71% / 77% / 49%**; failure reproduction ไม่ใช่ scale gate และไม่เพิ่ม hosted readiness.
+
+
+### D15 — ล้างสองรอบแล้ว; แก้ archive reader startup ACL (28 พ.ย. 2026)
+
+- เจ้าของยืนยัน cleanup รอบหมดเวลา: Supabase migration `20261128140642` สำเร็จ, readback ไม่มี schema/role/grant ค้าง. รอบใหม่สร้าง fixture จริง 2 แถวบนฐานแยกเดิม, one QA grant และสองรหัสชั่วคราวที่ตั้ง VALID UNTIL. Railway card สำเร็จ: deployment `8b4acbf8-545f-495c-9059-cd2b87335783` ใช้ exact `cfd4fd4c045d6dc0dbc3c710449b96f6d3ea41c4`. แม้ Railway รายงาน SUCCESS, application health ไม่พร้อม; log แรก `28P01`, แล้ว `42501` ซ้ำ. ไม่เริ่ม hosted browser acceptance และไม่มีผล Free/VIP hosted.
+- คืน runtime `d3688e07-b2ed-4cec-aad5-b9c5497498bd` SUCCESS ที่ `56e41aa8b6d70fc024e59d97bcad47de6a558f88`; /health ready และ Auth baseline. Failed candidate REMOVED; ปิด desired flags แบบ skipDeploys, retire ทั้งสอง credential และ reset temporary default read-only / VALID UNTIL ของ gameplay role. Cleanup migration `20261128141030` สำเร็จ; readback ไม่เหลือ fixture schema/role/grant, 0 playing / 0 archive / 3 ledger rows 70 แต้ม. ไม่เปลี่ยน binding, UI, Production, main, Codespaces, payment หรือ replica. Desired ยัง pin candidate QA ที่ปิดแล้ว ห้าม Redeploy ตรง.
+- `42501` ถูกจำลองจาก query เดิมภายใต้ gameplay role ที่ไม่มี schema USAGE: text name ใน has_any_column_privilege พยายาม resolve relation ที่ห้ามเข้าถึง. QA fix `97be3796a9ef22c22c66ca92204eb7ff457c87e7` บน `qa/isolated-archive-reader-oid-fix-d15`: ตรวจ metadata schema/table OID แทนชื่อ โดยยังต้องไม่มี USAGE และไม่มีสิทธิ์ SELECT/INSERT/UPDATE/DELETE/TRUNCATE. เพิ่มชื่อขั้น startup ใน log แบบไม่ใส่ข้อมูลลับ. Native regression PostgreSQL 17.12 ยืนยัน old SQL ปฏิเสธ, query ใหม่ exact ให้ safe=true และ cleanup=true; Node **8/8 PASS**, UI HTML hash เท่ารุ่นอนุมัติทุกไบต์. ไม่มีการ grant เพิ่มหรือ Deploy fix ในรอบนี้.
+- **P0–P6 คงเดิม (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/40** · P4 **74/91/70** · P5 **25/0/0** · P6 **0/0/0**. รวม **71% / 77% / 49%**; ไม่เพิ่ม hosted readiness จนกว่าจะเห็น application health และ browser role acceptance จริง.
