@@ -46,3 +46,31 @@ if(phase==='before'||phase==='after'){
   return r;
  };
 }
+
+// QA-only counters for the fixed-duration forming probe. No player payload
+// or connection details leave the disposable child.
+if(phase==='off'){
+ const pg=require(require.resolve('pg',{paths:[base]})),query=pg.Client.prototype.query;
+ const counts={regular:0,formingExtra:0};
+ let failExtra=0;
+ pg.Client.prototype.query=function(sql,...args){
+  if(typeof sql==='string'&&sql.startsWith('SELECT q.uid AS subscriber_uid')){
+   const binds=args[0];
+   if(binds[3]?.some(Boolean))counts.regular++;
+   else if(binds[2]?.some(Boolean)){
+    counts.formingExtra++;
+    if(failExtra>0){
+     failExtra--;
+     const error=Error('fixture extra feed unavailable'),callback=args.at(-1);
+     if(typeof callback==='function'){queueMicrotask(()=>callback(error));return;}
+     return Promise.reject(error);
+    }
+   }
+  }
+  return query.call(this,sql,...args);
+ };
+ process.on('message',msg=>{
+  if(msg?.op==='qa-feed-counts')process.send({op:msg.op,...counts});
+  if(msg?.op==='qa-fail-extra-feed'){failExtra=msg.count;process.send({op:msg.op});}
+ });
+}

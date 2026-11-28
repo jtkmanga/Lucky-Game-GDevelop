@@ -288,7 +288,10 @@ async function refreshRoomStarts(){
 }
 const observers=new Map();
 const observerSlots=createObserverSlotBudget(MAX_OBSERVERS);
-let observeTimer=null, observeBusy=false;
+const OBSERVE_INTERVAL_MS=250;
+const FORMING_PROBE_MS=45;
+const FORMING_WINDOW_MS=450;
+let observeTimer=null,observeAt=Infinity,observeBusy=false,nextRegularObserve=0,nextFormingProbe=0;
 // One claim per room on a listener, at most four in flight. No recovery
 // based on a missing row or feed error, and no global recovery scan.
 const observerRecovery=new Map();
@@ -307,22 +310,55 @@ function recoverForObserver(entry){
  },()=>{entry.recoveryFailures++;}).finally(()=>observerRecovery.delete(entry.roomId));
 }
 function scheduleObservation(){
- if(observeBusy||observeTimer||!observers.size||shuttingDown)return;
- observeTimer=setTimeout(async()=>{
-  observeTimer=null;observeBusy=true;
-  const batch=[...observers.values()];
-  try{
-   const rows=await store.readRemoteRoomFeed.batch(batch.map(({uid,roomId,forming})=>({uid,roomId,forming,recover:Boolean(sharedQueue)})));
-   const byUid=new Map(), ambiguous=new Set();
-   for(const row of rows){
-    if(byUid.has(row.subscriber_uid))ambiguous.add(row.subscriber_uid);
-    byUid.set(row.subscriber_uid,row);
-   }
-   for(const x of batch){if(ambiguous.has(x.uid))x.fail();else x.deliver(byUid.get(x.uid));}
-  }catch{for(const x of batch)x.fail();}
-  finally{observeBusy=false;scheduleObservation();}
- },250);
+ if(observeBusy||shuttingDown)return;
+ if(!observers.size){
+  clearTimeout(observeTimer);observeTimer=null;observeAt=Infinity;
+  nextRegularObserve=0;nextFormingProbe=0;return;
+ }
+ const now=performance.now();
+ if(!nextRegularObserve)nextRegularObserve=now+OBSERVE_INTERVAL_MS;
+ let when=nextRegularObserve;
+ // A short, coalesced extra read for newly bound forming seats. A stalled
+ // match, an active room, and an idle listener keep their old cadence.
+ for(const x of observers.values()){
+  if(!x.forming||!x.current())continue;
+  const due=Math.max(now,nextFormingProbe,x.probeFrom);
+  if(due<x.probeUntil&&due+20<when)when=due;
+ }
+ if(observeTimer&&observeAt<=when)return;
+ clearTimeout(observeTimer);observeAt=when;
+ observeTimer=setTimeout(runObservation,Math.max(0,Math.ceil(when-now)));
  observeTimer.unref?.();
+}
+async function runObservation(){
+ observeTimer=null;observeAt=Infinity;
+ if(observeBusy||shuttingDown||!observers.size)return scheduleObservation();
+ const now=performance.now(),regular=now>=nextRegularObserve;
+ const batch=[...observers.values()].filter(x=>regular||
+  (x.forming&&x.current()&&now>=x.probeFrom&&now<x.probeUntil&&now>=nextFormingProbe));
+ if(!batch.length)return scheduleObservation();
+ observeBusy=true;nextFormingProbe=now+FORMING_PROBE_MS;
+ try{
+  const rows=await store.readRemoteRoomFeed.batch(batch.map(({uid,roomId,forming})=>({
+   uid,roomId,forming,recover:regular&&Boolean(sharedQueue)
+  })));
+  const byUid=new Map(),ambiguous=new Set();
+  for(const row of rows){
+   if(byUid.has(row.subscriber_uid))ambiguous.add(row.subscriber_uid);
+   byUid.set(row.subscriber_uid,row);
+  }
+  for(const x of batch){
+   const row=byUid.get(x.uid);
+   // Extra probes may advance a first snapshot, never shorten the
+   // failure budget or initiate lease recovery ahead of the normal tick.
+   if(!regular&&(!row||ambiguous.has(x.uid)))continue;
+   if(ambiguous.has(x.uid))x.fail();else x.deliver(row,regular);
+  }
+ }catch{if(regular)for(const x of batch)x.fail();}
+ finally{
+  if(regular)nextRegularObserve=performance.now()+OBSERVE_INTERVAL_MS;
+  observeBusy=false;scheduleObservation();
+ }
 }
 function retireOtherObserver(uid,ws){
  const prior=observers.get(uid);
@@ -367,7 +403,7 @@ async function attachRemoteRoom(ws,uid,roomId,firstEvent='resume',stillCurrent=(
   if(!current())return stop();
   if(++errors>=4){ws.close(1013,'room feed unavailable');stop();}
  };
- const deliver=r=>{
+ const deliver=(r,regular=true)=>{
   if(!current())return stop();
   if(!r)return fail();
   try{
@@ -379,14 +415,20 @@ async function attachRemoteRoom(ws,uid,roomId,firstEvent='resume',stillCurrent=(
    if(first)startSeats.delete(ws);
    packet(r,first);if(revision>=0n)entry.forming=false;errors=0;if(r.status==='finished')stop();
   }
-  catch{fail();}
+  catch{if(regular)fail();}
  };
- const entry={ws,uid,roomId,forming:Boolean(sharedQueue&&initial.revision==='0'&&initial.deadline_ms===null),stop,fail,deliver,current,recoveryFailures:0,roll:()=>requestRelayRoll(ws,String(epoch),String(revision))};
+ const entry={ws,uid,roomId,forming:Boolean(sharedQueue&&initial.revision==='0'&&initial.deadline_ms===null),
+  probeFrom:Infinity,probeUntil:0,stop,fail,deliver,current,recoveryFailures:0,
+  roll:()=>requestRelayRoll(ws,String(epoch),String(revision))};
  if(store.rollMailbox)await bindRollSocket(ws,uid,roomId,()=>!shuttingDown&&stillCurrent());
  if(ws.readyState!==WebSocket.OPEN||shuttingDown||!stillCurrent())return false;
  observers.set(uid,entry);ws.observer=entry;
  try{
-  if(entry.forming)prepareStartSocket(ws,firstEvent,silent);
+  if(entry.forming){
+   const now=performance.now();
+   entry.probeFrom=now+FORMING_PROBE_MS;entry.probeUntil=now+FORMING_WINDOW_MS;
+   prepareStartSocket(ws,firstEvent,silent);
+  }
   else packet(initial,true);
  }catch(error){stop();throw error;}
  scheduleObservation();

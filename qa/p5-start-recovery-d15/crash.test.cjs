@@ -35,7 +35,12 @@ async function fixture(t,{size=5,offset=0}={}){
   t.after(async()=>{if(child.exitCode===null&&child.signalCode===null){child.kill('SIGTERM');await within(end,3500,'shutdown timeout').catch(()=>child.kill('SIGKILL'));}await end;});
   const [{port}]=await within(Promise.race([once(child,'message'),end.then(()=>{throw Error(log);})]),5000,'listener missing');
   assert.equal((await fetch('http://127.0.0.1:'+port+'/health',{signal:AbortSignal.timeout(1800)})).status,200);
-  return {port,pid:child.pid,log:()=>log,kill:async()=>{child.kill('SIGKILL');const [,signal]=await within(end,4000,'kill timeout');assert.equal(signal,'SIGKILL');},dead:()=>within(end,9000,'child did not stop after allocation'),stop:async()=>{child.kill('SIGTERM');await within(end,4000,'worker did not stop');}};
+  const command=async(op,data={})=>{
+   const pending=once(child,'message');child.send({op,...data});
+   const [result]=await within(pending,2000,'worker command timeout');
+   assert.equal(result.op,op);return result;
+  };
+  return {port,pid:child.pid,log:()=>log,command,kill:async()=>{child.kill('SIGKILL');const [,signal]=await within(end,4000,'kill timeout');assert.equal(signal,'SIGKILL');},dead:()=>within(end,9000,'child did not stop after allocation'),stop:async()=>{child.kill('SIGTERM');await within(end,4000,'worker did not stop');}};
  }
  async function connect(w,i){
   const ws=new WebSocket('ws://127.0.0.1:'+w.port+'/ws');
@@ -317,3 +322,33 @@ test('same-socket takeover refreshes an epoch at the same revision without a dup
  {timeout:18000},t=>activeOwnerCrash(t,{offset:1380,fast:true}));
 test('same-socket takeover after a natural owner lease expiry preserves two live observers',
  {timeout:54000},t=>activeOwnerCrash(t,{offset:1480,fast:false}));
+
+test('forming feed boost is temporary; failed optional reads do not disconnect a waiting seat',
+ {timeout:19000},async t=>{
+ const f=await lostWorker(t,'after',1580);
+ const [old]=await f.rows();
+ await f.pool.query("UPDATE game.rooms SET lease_until=clock_timestamp()-interval '1 second' WHERE room_id=$1",[old.room_id]);
+ const a=await f.worker(),b=await f.worker();
+ const first=await f.connect(a,0);first.join();
+ await first.wait(m=>m.type==='waiting'&&m.preparing);
+ // Four consecutive failures on the ordinary poll would normally close a
+ // socket. Optional queries cannot spend that failure budget.
+ await b.command('qa-fail-extra-feed',{count:5});
+ const second=await f.connect(b,1);second.join();
+ await second.wait(m=>m.type==='waiting'&&m.preparing);
+ await delay(650);
+ const counts=await b.command('qa-feed-counts');
+ assert.ok(counts.formingExtra>=4&&counts.formingExtra<=10,JSON.stringify(counts));
+ assert.equal(second.ws.readyState,WebSocket.OPEN);
+ assert.equal((await f.rows())[0].deadline_ms,null);
+ await delay(800);
+ const quiet=await b.command('qa-feed-counts');
+ assert.equal(quiet.formingExtra,counts.formingExtra);
+ assert.ok(quiet.regular>counts.regular);
+ const third=await f.connect(a,2),fourth=await f.connect(b,3);
+ third.join();fourth.join();
+ const packets=await Promise.all([first,second,third,fourth].map(c=>c.wait(m=>m.type==='state')));
+ assert.ok(packets.every(m=>m.roomId===old.room_id&&m.revision===0));
+ assert.equal(new Set(packets.map(m=>m.deadline)).size,1);
+ t.diagnostic('optional probes '+counts.formingExtra+' during boost; unchanged after 800ms; waiting socket stayed open and joined the same room');
+});
