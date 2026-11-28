@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** ทดสอบ Supavisor/TLS จริง: role ชื่อใหม่ล็อกอินผ่าน แต่ชื่อเดิมยังไม่ผ่าน. มี candidate เปลี่ยนชื่อ writer และตัวตรวจ predeploy; ยังไม่ Deploy และยังต้องตรวจ full writer scope จริง. รวม **79% โค้ด / 87% ทดสอบ / 54% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** Free4 c2227732 ผ่าน full scoped Supavisor/TLS preflight 176ms และปฏิเสธห้องผิด. ล้าง scope แล้ว; รออนุมัติ exact Staging รอบใหม่. รวม **79% โค้ด / 87% ทดสอบ / 54% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `d83b9750-a7c3-4429-909c-e2b96fbd1cb1` exact `56e41aa8`, online 1/1 และ startup log listening; e412376d pilot REMOVED. Desired metadata ยัง QA/2 replicas; ปิด flags/blank scoped secret แบบ skipDeploys/no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** รัน Node predeploy ด้วย writer ชื่อใหม่ที่ผูก scope จริงผ่าน Supavisor/TLS ให้ครบก่อนเสนอ Deploy; ห้าม Redeploy desired ค้าง.
+- **งานถัดไป:** ขออนุมัติ exact c2227732 สำหรับ Staging 2 replicas/15 นาที/≤$0.25; ก่อน Deploy ยืนยัน fresh credential ของรอบนั้นผ่าน Node probe อีกครั้ง.
 
 ---
 
@@ -2219,3 +2219,13 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - **Cleanup PASS:** receipts `20261128163844` create, `20261128163936` NOLOGIN/clear, `20261128164103` exact drop หลังปิดแค่ 1 idle backend ของ diagnostic. Readback roles/session 0, active rooms 0, ledger **3 แถว/70 แต้ม** คงเดิม. Codespace stop verified; $0.20/$5.00 repo budget observed before run, new compute **ประมาณ $0.01–$0.02** ตาม [GitHub Codespaces 2-core rates](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces), estimate only (ยอดจริงยังไม่แยก). Railway Staging read-only: baseline `d83b9750-a7c3-4429-909c-e2b96fbd1cb1` 1/1 running, ไม่ Deploy/เปลี่ยน Railway/Production/เงินจริง; no scheduled task.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง)** P0 **100/100/ไม่เกี่ยว**, P1 **90/95/80**, P2 **90/98/65**, P3 **88/98/46**, P4 **76/95/77**, P5 **98/99/20**, P6 **0/0/0**. รวม **79% / 87% / 54%** (79.10/87.35/54.32), คง readiness จน full scoped hosted preflight/game ผ่าน.
 - **NEXT:** ใช้ candidate ใหม่กับ writer ผูก scope, ทดสอบ Node predeploy-writer ผ่าน Supavisor :5432 ก่อนเสนอ rollout; ถ้า role/เทอม/TLS/RLS ไม่ครบให้หยุดโดยไม่สลับ traffic. ไม่ขอ Deploy ซ้ำก่อนหลักฐานครบ.
+
+
+### D15 — Full scoped writer ผ่าน same-path Supavisor ก่อน Deploy (28 พ.ย. 2026)
+
+- **Exact candidate** `c2227732441eec8f584b09c22c43908d662e6b1b`. Codespace เดิม 2-core; ใช้ detached Git archive ของ SHA นี้ ไม่แตะ working tree. Branch tip ที่ fetch เห็น `4a7b2f7e` ไม่ใช่ revision ที่รันและไม่อยู่ในข้อเสนอ. Build packages จาก lockfile และเรียก `qa/p5-hosted-d15/predeploy-writer.cjs` จริง; ใช้ Supavisor session pooler host/port :5432, CA/TLS verification, Node `pg` options เดียวกับ candidate Railway, จาก Codespaces (ไม่ใช่ VM ของ Railway).
+- **Hosted DB preflight PASS 176ms:** Supabase Staging `tpwmcozkzlvolehozzri`, writer ชื่อใหม่ derive จาก binding UUID จริง, scope RO-readiness private one room / 4 verified accounts / role-and-session match / RLS / exact expiry. Node รายงาน `pass:true` และ exit 0. **Negative control PASS:** ใช้ credential เดิมแต่เปลี่ยน request room → `P5_SCOPE_MARKER_MISMATCH`, exit 1. นี่คือเวลาตรวจครบของ DB probe ตัวอย่างเดียว ไม่ใช่ gameplay latency หรือ capacity. ไม่ส่ง credentials หรือ UID ลง GitHub/ผลทดสอบ. ไม่มี Google reauth/การเล่น 2+2/โหลดบน Railway รอบนี้.
+- Scoped PREPARE receipt `20261128164831` (8-minute login, connection limit 2, render ชื่อ role จาก pinned template). หลัง probe NOLOGIN/PASSWORD NULL receipt `20261128164940`; ปิดเฉพาะ idle backend ของ role นี้ 1, observed sessions 0; user ยืนยันการ์ด cleanup receipt `20261128165010`. Readback ไม่มี role/scratch schemas/active rooms/sessions; ledger **3 แถว/70 แต้ม** คงเดิม; ไม่มีการสร้าง seat หรือ connection binding ในเกม. ห้ามนำ credentials รอบนี้กลับมาใช้.
+- **ต้นทุน:** Codespace เดิมหยุดแล้ว (หน้า GitHub แสดง stopped), 2-core compute ประมาณ **$0.01–$0.02** จากการใช้ไม่กี่นาทีตาม [อัตรา GitHub](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces); ไม่ใช่ยอดบิลจริง. ไม่มี Railway rollout/replica changes หรือแพ็กเกจใหม่; Railway Staging ยังคง active `d83b9750-a7c3-4429-909c-e2b96fbd1cb1`, exact `56e41aa8`, **1/1** และ rollback available. ห้าม Redeploy desired ที่ค้าง. ไม่แตะ Production/เงินจริง/UI v12/scheduled task.
+- **อนุมัติรอบถัดไปเท่านั้น:** เสนอ exact `c2227732441eec8f584b09c22c43908d662e6b1b` บน Railway Staging เดิม 2 replicas ชั่วคราว, 15 นาที, ≤$0.25 จากเครดิตเดิม, 1 ห้องและ Google QA เดิม 4 คน, ไม่รับเงินจริง/ไม่โหลดใหญ่. คาด ~$0.05 ตาม [ราคา Railway](https://docs.railway.com/pricing/plans) ภายใต้ limits เดิม; ไม่ใช่ quote. ก่อนสลับ service ต้องสร้าง fresh writer คนละ scope ใหม่ แล้ว probe **credential ตัวเดียวกับที่จะ Deploy** ให้ผ่านอีกครั้ง ไม่ใช้ proof ของบัญชีที่ถอนแล้วแทน; เปิด no-fallback, stop/rollback กลับ exact baseline, ถอนสิทธิ์และ exact cleanup พร้อมตรวจ ledger. ถ้า preflight ไม่ผ่านไม่ Deploy. ทดสอบ 2+2, rejoin แยก listener, 4 rolls และ receipts, เก็บ latency/cost ที่วัดได้.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว**, P1 **90/95/80**, P2 **90/98/65**, P3 **88/98/46**, P4 **76/95/77**, P5 **98/99/20**, P6 **0/0/0**. รวม **79% / 87% / 54%** (79.10/87.35/54.32). DB gate ผ่านแล้ว แต่ไม่เพิ่ม readiness จน hosted gameplay ผ่าน. รอบ $0.25 ของ e412376d สิ้นสุดแล้ว ไม่โอนอนุมัติมายัง candidate นี้.
