@@ -390,6 +390,11 @@ replace_hook('  const data=LEADERBOARD_DATA[mode];',
              '''  if(luckyPreviousArchive)$('boardScopeChip').textContent='อันดับชั่วคราว (ข้อมูลทดสอบ) · '+mode.toUpperCase();
   const data=luckyPreviousArchive?.rowsFor(mode)??LEADERBOARD_DATA[mode];''')
 
+# The v12 event log replaces the initial helper line. A missing
+# optional node must never interrupt mode changes or leave old ranks visible.
+replace_hook("  $('needPlayersLine').textContent='รอข้อมูลห้องจากเซิร์ฟเวอร์';",
+             "  const needLine=$('needPlayersLine'); if(needLine)needLine.textContent='รอข้อมูลห้องจากเซิร์ฟเวอร์';")
+
 # Replace the v12 local-only nickname handler, keeping the original name field/button.
 replace_hook("$('saveName').addEventListener('click',()=>{const name=$('playerName').value.trim(); if(name.length<2){toast('กรุณาใส่ชื่ออย่างน้อย 2 ตัวอักษร'); return;} state.name=name; try{localStorage.setItem('lucky-new-ui-name',name)}catch{} $('welcomeName').textContent=name; if($('localPlayer0'))$('localPlayer0').value=name; toast('บันทึกชื่อบนอุปกรณ์นี้แล้ว'); renderPlayerSlots();});",
  """$('saveName').addEventListener('click',()=>{const name=$('playerName').value.trim().slice(0,20);if(name.length<2){toast('กรุณาใส่ชื่ออย่างน้อย 2 ตัวอักษร');return;}luckyPersistPlayerName(name);});""")
