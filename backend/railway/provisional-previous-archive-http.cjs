@@ -5,11 +5,11 @@ const {readProvisionalArchive,verifyArchiveReaderRole}=require('./provisional-ar
 const PATH='/api/leaderboard/previous';
 // Unmounted, operator-wired candidate. Neither opens a port nor falls back to
 // the gameplay connection. Accept a trusted clock and the preceding period only.
-async function createProvisionalPreviousArchiveHttp({archivePool,expectedReaderLogin,verifyIdentity,store,clock=Date.now}){
+async function createProvisionalPreviousArchiveHttp({archivePool,expectedReaderLogin,verifyIdentity,store,clock=Date.now,readerContract={read:readProvisionalArchive,verify:verifyArchiveReaderRole}}){
  if(typeof archivePool?.connect!=='function'||typeof verifyIdentity!=='function'||
     typeof store?.getVipEntitlement!=='function'||typeof clock!=='function')
   throw Error('ARCHIVE_ROUTE_DEPENDENCIES');
- await verifyArchiveReaderRole(archivePool,expectedReaderLogin);
+ await readerContract.verify(archivePool,expectedReaderLogin);
  const protectedRead=createProtectedLeaderboardRead({verifyIdentity,store,async read(mode){
   const period=previousPeriod(mode,clock());
   const client=await archivePool.connect();
@@ -18,8 +18,8 @@ async function createProvisionalPreviousArchiveHttp({archivePool,expectedReaderL
    const begin=await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
    if(begin.command!=='BEGIN'||client.getTransactionStatus()!=='T')throw Error('ARCHIVE_READER_BEGIN');
    // Verify role and policy on the same connection/snapshot as the read.
-   await verifyArchiveReaderRole(client,expectedReaderLogin);
-   const result=await readProvisionalArchive(client,period);
+   await readerContract.verify(client,expectedReaderLogin);
+   const result=await readerContract.read(client,period);
    const rolled=await client.query('ROLLBACK');
    if(rolled.command!=='ROLLBACK'||client.getTransactionStatus()!=='I')throw Error('ARCHIVE_READER_END');
    return result;

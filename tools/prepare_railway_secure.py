@@ -23,7 +23,9 @@ AUTH.mkdir(parents=True, exist_ok=True)
 
 for name in ('secure-server.cjs','health-readiness.cjs','health-http-handler.cjs','startup-lifecycle.cjs','socket-shutdown.cjs','socket-heartbeat.cjs','postgres-store.cjs','rules.js',
              'board-maps.cjs','board-definitions.json','multi-board-rules.cjs',
-             'rule-transition-guard.cjs','free4-pilot.cjs'):
+             'rule-transition-guard.cjs','free4-pilot.cjs','provisional-archive-pilot.cjs',
+             'provisional-previous-archive-http.cjs','leaderboard-http-handler.cjs',
+             'current-leaderboard.cjs','provisional-archive-reader.cjs','v12-leaderboard-rows.cjs'):
     shutil.copy2(ROOT/'backend/railway'/name,APP/name)
 for name in ('supabase-access-token.cjs','room-access.cjs'):
     shutil.copy2(ROOT/'backend/auth'/name,AUTH/name)
@@ -86,6 +88,8 @@ bootstrap="""<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.4
 'use strict';
 // Authentication wiring only; original Lucky Game layout and styles unchanged.
 let luckyPilotTab=false;
+let luckyPreviousArchive=null;
+/* __LUCKY_PREVIOUS_ARCHIVE_CLIENT__ */
 function luckyPilotAuth(){
  if(window.top!==window.self)throw Error('Pilot requires a top-level tab');
  const storage=window.sessionStorage;
@@ -118,6 +122,7 @@ let luckyClientPromise = fetch('/api/supabase-config',{cache:'no-store'})
  .then(config=>{
    if(!window.supabase || !window.supabase.createClient)throw Error('Supabase JS unavailable');
    if(!config.url || !config.publishableKey)throw Error('Missing Supabase public config');
+   if(config.previousArchive==='qa-provisional')luckyPreviousArchive=createPreviousArchiveClient(()=>renderLeaderboard());
    if(config.pilotTabIsolation===true){
     luckyPilotTab=true;
     return window.supabase.createClient(config.url,config.publishableKey,{auth:luckyPilotAuth()});
@@ -269,12 +274,16 @@ function luckyMountGoogleControls(){
    const client=await luckyClientPromise;
    const {error}=await client.auth.signOut();
    if(error)throw error;
+   luckyPreviousArchive?.setSession(null);
    show(null);
   }catch{leaf.textContent='ออกจากระบบไม่สำเร็จ กรุณาลองใหม่';}
   finally{logout.disabled=false;}
  });
  luckyClientPromise.then(async client=>{
-  client.auth.onAuthStateChange((_event,session)=>show(session?.user||null));
+  client.auth.onAuthStateChange((_event,session)=>{
+   luckyPreviousArchive?.setSession(session);
+   show(session?.user||null);
+  });
   const {data,error}=await client.auth.getUser();
   if(error && error.name!=='AuthSessionMissingError')throw error;
   show(data?.user||null);
@@ -287,6 +296,8 @@ if(document.readyState==='loading'){
 }else{luckyMountGoogleControls();}
 </script>
 """
+archive_client=(ROOT/'backend/railway/provisional-archive-client.js').read_text(encoding='utf8')
+bootstrap=bootstrap.replace('/* __LUCKY_PREVIOUS_ARCHIVE_CLIENT__ */',archive_client,1)
 anchor="<script>/* Lucky Game pure turn rules:"
 if html.count(anchor)!=1:
     raise RuntimeError('Script injection anchor changed; manual review required')
@@ -374,6 +385,10 @@ def replace_hook(source, replacement):
     if html.count(source) != 1:
         raise RuntimeError('Expected exactly one v12 hook: ' + source[:70])
     html = html.replace(source, replacement, 1)
+
+replace_hook('  const data=LEADERBOARD_DATA[mode];',
+             '''  if(luckyPreviousArchive)$('boardScopeChip').textContent='อันดับชั่วคราว (ข้อมูลทดสอบ) · '+mode.toUpperCase();
+  const data=luckyPreviousArchive?.rowsFor(mode)??LEADERBOARD_DATA[mode];''')
 
 # Replace the v12 local-only nickname handler, keeping the original name field/button.
 replace_hook("$('saveName').addEventListener('click',()=>{const name=$('playerName').value.trim(); if(name.length<2){toast('กรุณาใส่ชื่ออย่างน้อย 2 ตัวอักษร'); return;} state.name=name; try{localStorage.setItem('lucky-new-ui-name',name)}catch{} $('welcomeName').textContent=name; if($('localPlayer0'))$('localPlayer0').value=name; toast('บันทึกชื่อบนอุปกรณ์นี้แล้ว'); renderPlayerSlots();});",
