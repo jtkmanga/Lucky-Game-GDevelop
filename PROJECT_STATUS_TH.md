@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** Archive-reader hosted startup ผ่านและ Google QA เห็นอันดับ Free จำลอง, anonymous ถูกปฏิเสธ. VIP UI ยังไม่ผ่านเพราะสลับโหมดแล้วค้าง Free; แก้โค้ดและทดสอบ local แล้ว. Railway คืน baseline และล้าง fixtures แล้ว. รวม **72% โค้ด / 77% ทดสอบ / 50% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** Railway Staging exact `5b95eb2e` ผ่าน VIP allow/deny, Free/VIP ไม่ปน และ anonymous 401 กับข้อมูลจำลอง. คืน baseline และล้าง fixture/grant แล้ว. เริ่ม P5 คิวรวมบน PostgreSQL local ผ่าน 4/4; ยังไม่เชื่อม worker จริง. รวม **73% โค้ด / 79% ทดสอบ / 52% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -12,9 +12,9 @@
 ## สถานะปัจจุบัน / เริ่มงานจากตรงนี้ (28 พ.ย. 2026, เวลาไทย)
 
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
-- **Railway Staging:** ตัวที่รันจริง `56e41aa8` (rollback `8ef66040`, 1 replica, SUCCESS, /health ready). Desired source ยัง pin writer QA `ddd56468` แต่ปิด profile/credential แล้ว. ห้าม Redeploy จาก desired เดิม.
-- **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 สิทธิ์/จับคู่ และ VIP2 จบเกมบันทึก +10 ผ่าน writer guard บนฐานแยก. ยังไม่เปิด hosted archive หรือ VIP leaderboard.
-- **งานถัดไป:** ตรวจรับ VIP allow/deny บน Staging ด้วย UI fix `5b95eb2e` หลังยืนยัน exact deploy. ก่อน P5 load ต้องแก้ shared queue/owner-aware resume.
+- **Railway Staging:** runtime `0b747042-0947-4e16-8bea-5a644f5f15b8` exact `56e41aa8` SUCCESS / 1 replica / health ready `draft-auth-required`; desired source ยัง pin archive QA `5b95eb2e` แต่ flags ปิดและ credentials ถูกยกเลิกแล้ว ห้าม Redeploy desired ตรง.
+- **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
+- **งานถัดไป:** ต่อ P5 จาก transaction prototype ไปยัง room creation ที่ commit พร้อม assignment จริง และ relay ไปยัง owner ที่ถือ lease; ทำ loopback packaged สอง worker ผ่านก่อนเสนอ hosted scale.
 
 ---
 
@@ -2008,3 +2008,13 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - คืน Railway `23b4b289-c21a-4cbe-b8d3-e6529e1d8d36` SUCCESS ที่ `56e41aa8b6d70fc024e59d97bcad47de6a558f88`, /health ready และ Auth baseline; QA deployment REMOVED. ปิด QA flags แบบ skipDeploys, retire ทั้งสอง credential, reset default read-only / VALID UNTIL ของ gameplay role. หลังระบบยืนยัน cleanup migration `20261128142033` readback **0 temporary role/schema/grants / 0 playing/archive / 3 ledger events รวม 70**. ไม่แตะ Production, จ่ายเงินจริง, main, UI markup หรือเพิ่ม replica. Desired source ยัง pin QA ปิดแล้ว; ห้าม Redeploy ค่าค้าง.
 - แก้สาเหตุ `5b95eb2e2d339a13e5d4dbea65470965cfd67235` บน `qa/isolated-archive-reader-ui-mode-fix-d15`: อัปเดตบรรทัด help เฉพาะเมื่อ node ยังอยู่ เพื่อให้ render/clear rank และส่งคำขอของโหมดใหม่ต่อ. **10/10 local PASS** รวมทดสอบจาก generated v12 JavaScript ใน fixture DOM ที่ event log ลบบรรทัดแล้ว: Free 30 เคลียร์ทันที, VIP 9 แสดงถูกโหมด, VIP 403 ไม่เหลือ Free และคำตอบ Free ช้าไม่แทรก. ไม่เปลี่ยน markup/CSS, ยังไม่ Deploy ตัวแก้. เครื่องมือ Dot, GitHub, Railway, Supabase, Cloud Browser และ Node local.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/42** · P4 **75/92/72** · P5 **25/0/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **72% / 77% / 50%** (71.60/76.85/50.32). ให้เครดิต readiness เฉพาะ hosted health+Free/anonymous ไม่ใช่ VIP/final archive หรือ launch approval.
+
+
+### D15 — ผ่าน hosted VIP archive และเริ่ม P5 shared queue (28 พ.ย. 2026)
+
+- Owner + Railway card exact `5b95eb2e2d339a13e5d4dbea65470965cfd67235`, deployment `e88b45f5-da3f-4082-b4da-69348aec3dcc`/patch `cd8ab5a0-8af9-4112-8e8e-e40b4f41466c`. Isolated Supabase fixture setup migration `20261128142542`: Free 30/VIP 9 สองแถวจำลอง, 1 temporary QA VIP grant, temporary read-only credentials. ตอน start เจอ 502 และ log `28P01` ของ reader ทั้งสอง; หลัง VM พร้อม /health ยืนยัน ready `archive-qa` โดยไม่เปลี่ยนสิทธิ์/credential อีก. ไม่สรุปสาเหตุของ transient.
+- Browser สอง Google sessions เดิม: VIP ที่มีสิทธิ์เห็น **VIP 9**; ผู้ไม่มีสิทธิ์เห็น **Free 30** จากนั้นสลับเป็น VIP แล้วแถว Free ถูกเคลียร์ทันทีและคงหน้าไม่มีข้อมูลเมื่อจบคำขอ. Anonymous GET ไม่ส่ง rows. Railway HTTP logs ของ exact deployment: previous-reader **200 ×3, 403 ×1, 401 ×1**. ใช้ UI v12 เดิม; ไม่เปิด hosted official archive/epoch, ไม่ทดสอบ midnight reset, ไม่เปิดเกม/ซื้อขายจาก QA profile, ไม่ให้ข้อมูลจำลองกลายเป็นคะแนนจริง.
+- Rollback `0b747042-0947-4e16-8bea-5a644f5f15b8` SUCCESS exact `56e41aa8b6d70fc024e59d97bcad47de6a558f88`, /health ready `draft-auth-required`; QA REMOVED, no staged patch. ปิด desired QA flags แบบ skipDeploys, ยกเลิกสอง passwords/revert temporary read-only, cleanup migration `20261128142900` หลังเจ้าของยืนยัน. ตรวจซ้ำ **0 QA grants / 0 fixture schema/role / 0 playing/archive / 3 ledger events รวม 70 คะแนน**. ไม่มี main/Production/เงินจริง/replica ใหม่/Codespaces/schedule; ไม่ได้วัดต้นทุนราย deploy.
+- เริ่มงานต่อทันที: QA `3e46d745e4033fd14bb203d1bc7551dbaa2ef592` บน `qa/shared-matchmaking-transaction-d15`, PostgreSQL 17.12 local **4/4 PASS**. สอง connections รวมคิว Free 2+2 แล้วแข่ง reserve ได้ batch เดียว; replay same ID ไม่สร้างซ้ำ; cancel socket เก่าไม่ลบตัวแทน; แยกโหมดและหมดอายุ; rollback ไม่กินคิว; ปฏิเสธ transaction isolation ที่ใช้ snapshot เก่า. เป็น reservation prototype ไม่ใช่ game room/worker relay และไม่ใช่โหลดจริง. ใช้ Dot, GitHub, Railway, Supabase, Browser และ PostgreSQL local.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **32/12/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **73% / 79% / 52%** (72.50/78.65/52.21); isolated QA ไม่ใช่การอนุมัติเปิด Production. P5 readiness ยังคง 0 จนเชื่อม runtime และตรวจจริง.
+- **NEXT:** รวม reservation + durable room + mode/UID assignment/lease ในธุรกรรมเดียว และทดสอบ resume ผ่าน worker ที่ไม่ใช่ owner โดยยังคง owner epoch fence. ไม่เพิ่ม replica/โหลด/ค่าใช้จ่ายจาก prototype นี้.
