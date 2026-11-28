@@ -35,10 +35,13 @@ const {prepareManualRecoveryDecision}=require('../supabase/manual-room-recovery.
 const {readFree4Pilot}=require('./free4-pilot.cjs');
 const {readHosted,authenticate:authenticateHosted}=require('./staging-free4-host.cjs');
 const hosted=readHosted();
+const {createJoinPhaseProbe}=require('./p5-join-phases.cjs');
+const joinPhase=createJoinPhaseProbe({flag:process.env.LUCKY_P5_JOIN_PHASES,hosted});
+const timed=(phase,operation)=>joinPhase?joinPhase.span(phase,operation):operation();
 const pilot=readFree4Pilot(process.env);
 const supabaseConfig=hosted?{origin:hosted.origin,key:hosted.key}:readConfig();
 const store=createRailwayStore(process.env.DATABASE_URL,
- pilot ? {roomId:pilot.roomId,cutoffMs:pilot.cutoffMs} : null,{hosted});
+ pilot ? {roomId:pilot.roomId,cutoffMs:pilot.cutoffMs} : null,{hosted,joinPhase});
 const PORT=Number(process.env.PORT||8080);
 const WEB=path.resolve(__dirname,'public');
 const MAX_CONNECTIONS=500; // conservative until authorized capacity validation
@@ -215,12 +218,14 @@ const send=(ws,obj)=>{
  if(hosted&&obj.type==='state'){
   const qaListener=OWNER_ID.slice(0,12);
   ws.send(JSON.stringify({...obj,qaListener}));
+  joinPhase?.frame(ws,obj);
   if((obj.event?.type==='start'||obj.event?.type==='resume')&&
      Number.isInteger(obj.seat)&&obj.seat>=0&&obj.seat<4&&Number.isSafeInteger(obj.revision))
    console.log('P5_QA_DELIVERY '+JSON.stringify({listener:qaListener,seat:obj.seat,revision:obj.revision,event:obj.event.type}));
   return;
  }
  ws.send(JSON.stringify(obj));
+ joinPhase?.frame(ws,obj);
 };
 function capacity(mode){return mode==='vip'?2:4;}
 function verifiedRoomSnapshot(room){
@@ -438,7 +443,7 @@ async function bindRollSocket(ws,uid,roomId,current,queueGeneration){
  if(!store.rollMailbox)return;
  const mailbox=store.rollMailbox;
  const generation=queueGeneration??crypto.randomUUID();
- if(!await mailbox.bind(roomId,uid,generation,{queued:queueGeneration!==undefined}))throw Error('Room roll session unavailable');
+ if(!await timed('seat_bind',()=>mailbox.bind(roomId,uid,generation,{queued:queueGeneration!==undefined})))throw Error('Room roll session unavailable');
  const dispose=()=>mailbox.detach(roomId,uid,generation).catch(()=>{});
  if(ws.readyState!==WebSocket.OPEN||!current()){await dispose();return false;}
  ws.rollBinding={roomId,uid,generation,dispose};return true;
@@ -519,7 +524,7 @@ async function admitWaiter(e){
  if(!e.release)e.release=observerSlots.acquire(e.uid);
  if(!e.release)return; // local waiting; no durable FIFO row/room deadline
  e.attempted=true;
- const task=sharedQueue.register(e.uid,'free',e.generation);
+ const task=timed('register',()=>sharedQueue.register(e.uid,'free',e.generation));
  e.registerTask=task;
  try{
   const r=await task;
@@ -545,7 +550,7 @@ function scheduleSharedQueue(){
     const candidate=pendingAllocation||writeScope?.roomId||crypto.randomUUID();
     // Reconcile the same ID after a lost COMMIT reply.
     pendingAllocation=candidate;
-    const allocation=await sharedQueue.allocate('free',candidate);
+    const allocation=await timed('allocate',()=>sharedQueue.allocate('free',candidate));
     if(!allocation?.deferred){
      pendingAllocation=null;
      if(allocation)await restoreRoom(allocation.roomId);
@@ -588,7 +593,7 @@ function scheduleSharedQueue(){
 async function enterSharedQueue(ws,uid,name){
  if(!sharedWaiters.has(uid)&&sharedWaiters.size>=64)
   return send(ws,{type:'error',message:'คิวเต็ม กรุณาลองใหม่'});
- await store.player(uid,name);
+ await timed('player',()=>store.player(uid,name));
  if(ws.readyState!==WebSocket.OPEN||shuttingDown)return;
  if(!sharedWaiters.has(uid)&&sharedWaiters.size>=64)
   return send(ws,{type:'error',message:'คิวเต็ม กรุณาลองใหม่'});
@@ -898,9 +903,11 @@ async function handle(ws,msg){
   if(mode!=='free'&&mode!=='vip')return send(ws,{type:'error',message:'โหมดไม่ถูกต้อง'});
   if(sharedQueue&&mode!=='free')return send(ws,{type:'error',message:'รุ่นทดสอบนี้รองรับเฉพาะ Free4'});
   // Every join and resume must supply a valid Supabase access token.
+  const authAt=!resumeOnly?joinPhase?.start():undefined;
   const auth=hosted?await authenticateHosted(hosted,msg):await requirePlayerIdentity(msg);
   if(writeScope&&(!writeScope.allows(auth.uid,mode)||(resumeOnly&&requestedRoom!==writeScope.roomId)))
    return send(ws,{type:'error',message:'บัญชีหรือห้องนี้ไม่อยู่ในรอบทดสอบ'});
+  if(!resumeOnly)joinPhase?.accepted(ws,authAt);
   if(pilot&&(pilotQuarantined||!pilot.admits(auth.uid,mode)))
    return send(ws,{type:'error',message:'บัญชีนี้ไม่ได้รับอนุญาตให้เข้าห้องทดสอบ'});
   await requireRoomAccess(auth,mode,store);
@@ -1192,6 +1199,7 @@ async function recoverOrphanedRoomsAtStartup(){
 }
 let scopedExpiryTimer;
 function stopScopedWindow(){
+ joinPhase?.close();
  shuttingDown=true;startupReady=false;socketHeartbeat.stop();
  clearTimeout(observeTimer);clearTimeout(relayTimer);clearTimeout(queueTimer);
  for(const r of rooms.values()){r.halted=true;clearTimeout(r.timer);clearTimeout(r.leaseTimer);}
@@ -1224,6 +1232,7 @@ beginListening({
 });
 let shutdownStarted=false;
 process.on('SIGTERM',()=>{
+ joinPhase?.close();
  if(shutdownStarted)return;
  shutdownStarted=true;
  shuttingDown=true;startupReady=false;

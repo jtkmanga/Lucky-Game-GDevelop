@@ -3,8 +3,8 @@ const Rules=require('./multi-board-rules.cjs');
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function id(x){if(typeof x!=='string'||!UUID.test(x))throw Error('invalid UUID');return x.toLowerCase();}
 function mode(x){if(x!=='free')throw Error('Experimental shared queue is Free4 only');return x;}
-async function withTx(pool,fn){
- const c=await pool.connect();
+async function withTx(pool,fn,probe=null,phase=null){
+ const c=await (probe&&phase?probe.span(phase,()=>pool.connect()):pool.connect());
  let good=false,committing=false;
  try{
   await c.query('BEGIN ISOLATION LEVEL READ COMMITTED');
@@ -25,13 +25,13 @@ async function lock(c){await c.query('SELECT pg_advisory_xact_lock(451750,1282)'
 async function tryLock(c){
  return (await c.query('SELECT pg_try_advisory_xact_lock(451750,1282) AS acquired')).rows[0]?.acquired===true;
 }
-function allocator(pool,owner,scope=null){
+function allocator(pool,owner,scope=null,probe=null){
  owner=id(owner);
  return {
   async register(uid,kind,generation){
    uid=id(uid);kind=mode(kind);generation=id(generation);
    return withTx(pool,async c=>{
-    await lock(c);
+    await (probe?probe.span('register_lock',()=>lock(c)):lock(c));
     // One round trip under the advisory lock. A resumable room fences all
     // writes. An expired registration gets a new FIFO position; an active
     // replacement keeps its position and only changes generation/expiry.
@@ -61,7 +61,7 @@ function allocator(pool,owner,scope=null){
     if(row.prior_count===1)return {state:'assigned',roomId:row.room_id};
     if(!row.queued)throw Error('registration not confirmed');
     return {state:'waiting'};
-   });
+   },probe,'register_checkout');
   },
   async cancel(uid,generation){
    uid=id(uid);generation=id(generation);
@@ -148,7 +148,7 @@ function allocator(pool,owner,scope=null){
     const row=saved.rows[0];
     if(row.seats!==count||row.removed!==count)throw Error('incomplete room transaction');
     return {roomId,replay:false};
-   });
+   },probe,'allocate_checkout');
   },
   // Fresh entries and durable seats only need a read. Near expiry, renew
   // in the existing serialized path, with the same UID/generation fence.

@@ -56,7 +56,7 @@ async function createLockedVipRoom(pool, uids, insert, reservationCurrent){
   }
  }
 }
-function createRailwayStore(connectionString,config=null,{atomicVip=false,hosted=null}={}){
+function createRailwayStore(connectionString,config=null,{atomicVip=false,hosted=null,joinPhase=null}={}){
  if(!connectionString&&!hosted)throw Error('DATABASE_URL required');
  const pilot=pilotBinding(config);
  const scope=hosted?.scope??loadScope();
@@ -67,7 +67,7 @@ function createRailwayStore(connectionString,config=null,{atomicVip=false,hosted
  const mailbox=!pilot&&(scope||enableRollMailbox())?rollMailbox(pool):null;
  return {
   ...(scope?{writeScope:scope}:{}),
-  ...(shared?{sharedQueue(owner){return allocator(pool,owner,scope);}}:{}),
+  ...(shared?{sharedQueue(owner){return allocator(pool,owner,scope,joinPhase);}}:{}),
   ...(mailbox?{rollMailbox:mailbox}:{}),
   ...(!pilot&&(scope||enableRoomFeed())?{readRemoteRoomFeed:makeRoomFeedReader(pool,{recover:shared})}:{}),
   async health(){
