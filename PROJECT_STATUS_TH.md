@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** Free4 local ยกเลิกหลังจัดที่นั่งแต่ก่อน bind ได้แล้ว; 10/10 และ 100 local soak ผ่าน. ยืนยัน Railway baseline ยัง 1/1, รุ่นนี้ไม่ Deploy. รวม **79% โค้ด / 87% ทดสอบ / 54% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** ตรวจฐาน Supabase แยกและ Railway rollback/เครดิตแล้วแบบ read-only. Free4 e412376d ยังไม่ Deploy; รออนุมัติรอบ Staging exact SHA/2 replicas/15 นาที/≤$0.25. รวม **79% โค้ด / 87% ทดสอบ / 54% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `11bb1101-cd06-4dfe-bb9c-d5139ec28684` exact `56e41aa8`, health ready และ deployment Details **1 replica**, pilot REMOVED. Service desired metadata ยังค้าง QA SHA/2 replicas จาก provider rollback; ปิด flags/blank secret แบบ skipDeploys/no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** เตรียม hosted preflight แบบ read-only สำหรับรุ่นล่าสุด ตรวจฐานแยก/rollback/วงเงินก่อนขออนุมัติรอบ Staging ใหม่; ไม่ Redeploy desired ที่ค้าง.
+- **งานถัดไป:** ขออนุมัติรอบ Staging หนึ่งครั้งตาม SHA และวงเงินท้ายไฟล์ ก่อน apply scoped writer และ Deploy; ห้าม Redeploy desired ที่ค้าง.
 
 ---
 
@@ -2186,3 +2186,15 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - **ค่าใช้จ่ายคลาวด์ใหม่จากงานนี้ $0** (ไม่ได้อ่านยอด billing ใหม่): ใช้ Dot/GitHub, Node/PG local, Railway read-only. ไม่ Deploy/migrate/เปลี่ยน replica, main, Production หรือเงินจริง. UI v12 byte-identical `d63ea39bc1db1796fe3f9cf268886df0f93e7ac122be1068d0c1f754dbe38975`; ไม่ตั้ง Scheduled Task.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **98/99/20** · P6 **0/0/0**. รวม **79% / 87% / 54%** (79.10/87.35/54.32).
 - **NEXT:** ทำ hosted preflight แบบ read-only เพื่อเสนอ exact Staging acceptance และวงเงินรอบใหม่สำหรับรุ่นนี้; ยืนยันฐาน Supabase แยก/rollback baseline, ไม่ใช้ desired config ค้างหรือสิทธิ์จาก pilot รุ่นเก่า และยังไม่ทดสอบโหลดใหญ่.
+
+
+### D15 — ตรวจฐานแยกและวงเงินก่อน Free4 Staging รอบใหม่ (28 พ.ย. 2026)
+
+- **Candidate คงเดิม** `e412376d001390933b2b5f23942830f83172f3de` / `qa/p5-queue-cancel-d15`. Reuse exact local 10/10, fixed-room restricted writer 1/1 และ 100 sockets queue p95 **290.01ms**; ไม่รันซ้ำและไม่อ้างว่าเป็น hosted performance.
+- **Railway Staging read-only PASS:** service online มี **1/1 replica** จริง, ไม่มี pending work; active `11bb1101-cd06-4dfe-bb9c-d5139ec28684` exact `56e41aa8b6d70fc024e59d97bcad47de6a558f88` และ API `canRollback=true`. Desired config ยังค้าง branch `qa/p5-hosted-free4-tab-isolation-d15` และ 2 replicas; **ห้ามกด Redeploy จาก desired**. Browser deployment details ยืนยัน baseline 1 และ trial popover แสดง **28 วัน / $4.96** คงเหลือ (ยอดแสดงแบบปัดเศษ ไม่ใช่ค่าใช้จ่ายเฉพาะ service). Staging 1h, 61 points: average CPU 0.00279 (provider sample), RAM 0.0530 GB; ไม่แปลง CPU_LIMIT 10/20 จาก connector เป็น vCPU เพราะหน่วยไม่ชัด.
+- **Supabase Staging read-only PASS:** ref `tpwmcozkzlvolehozzri` (แยกจาก baseline Auth `llbkxnazkliskzcureec`), ACTIVE_HEALTHY, PostgreSQL 17.12. ตรวจพบ marker ฐานแยกที่ตรง ref และห้องปิด 1, roster อ้างอิงจาก Free4 ที่จบแล้วตรง 4 profiles/Auth identities (ไม่ส่งออก UID), playing/archive 0, ledger **3 แถว/70 แต้ม**. Scratch schemas 3 ชุดและ trial writer role ไม่มีอยู่, writer sessions 0. ยังไม่วาง migration/role ใหม่ และยังไม่ยืนยัน Google sessions สดของทั้งสี่บัญชี.
+- **เสนอรอบเดียว:** exact candidate ข้างต้น, Railway Staging เดิม 2 replicas ชั่วคราว, Supabase Staging แยก, 1 Free4 room / บัญชี Google ทดสอบเดิม 4 บัญชี, **ไม่เกิน 15 นาที และอนุมัติวงเงินเพิ่มสูงสุด $0.25 จาก trial เดิม**. ไม่มีแผนเสียเงิน/ซื้อเครดิต/แตะ Production/รับเงินจริง/โหลดใหญ่/ฝืนปิด instance. ทดสอบเข้าห้องและ rejoin จนยืนยัน 2+2, 4 rolls ตามลำดับ, revision/receipts ตรงกัน, วัด join→preparing→state ถ้าเก็บได้ และ score baseline ไม่เปลี่ยน. ไม่ตั้งเป้า force-cancel scoped room ที่จะทำให้รอบเดียวจบก่อนตรวจ 2+2.
+- **ประมาณการเท่านั้น:** [Railway resource pricing](https://docs.railway.com/pricing/plans) อัตรา CPU $0.000463/vCPU-min, RAM $0.000231/GB-min, egress $0.05/GB. เผื่อรวมช่วงทับซ้อน baseline ถึง 5 vCPU/2.5 GB ตลอด 15 นาทีและ egress 0.1 GB ประมาณ **$0.0484 (~$0.05)**. เป็นสมมติฐานเผื่อ ไม่ใช่ quote หรือ hard cap ของ provider; ก่อนรันต้องยืนยัน limits/เวลา/เครดิตได้จริง ไม่แตะ workspace spend limit ของบริการอื่น. หยุดก่อน 12 นาทีเพื่อเหลือเวลา rollback ให้แล้วเสร็จใน 15 นาที; ยุติทันทีเมื่อ SHA/health/role/data/credit ไม่ตรงหรือควบคุมขอบเขตไม่ได้.
+- **Rollback/cleanup:** บันทึก active exact baseline ก่อนเปลี่ยน, stage ค่า scoped และ verify diff เท่านั้นหลังอนุมัติ; accept เฉพาะ exact SHA. SHA256 PREPARE `273b9a3957d0c103ccc2a1d8115dc16aab4fa6f9885f65179fe0a6775cd8c7da`, CLEANUP `ce937b81249bd045bfca65f1812b34f22ea5798e8472e29042aefe5134224125`; prepare มี room/roster/window guard และ login อายุสั้น. คืน [deployment snapshot](https://docs.railway.com/deployments/deployment-actions) `11bb1101` แล้วตรวจ SHA/health/**1 running**/no patch; ปิด scoped login รอ sessions 0 ก่อน exact cleanup; ตรวจ ledger 3/70, ไม่มี temp rows/schema/role และเก็บยอด trial ก่อน/หลัง. ห้ามลบ baseline หรือเปิดเผย secret/UID.
+- **ผลวันนี้:** no change Railway/Supabase, no hosted rollout/test, no scheduled task, **ค่าใช้จ่ายใหม่ของ preflight $0**. P0 **100/100/ไม่เกี่ยว**, P1 **90/95/80**, P2 **90/98/65**, P3 **88/98/46**, P4 **76/95/77**, P5 **98/99/20**, P6 **0/0/0**. รวม **79% โค้ด / 87% ทดสอบ / 54% พร้อมจริง** (79.10/87.35/54.32) จนกว่าจะมีผล hosted acceptance ใหม่.
+- **NEXT (owner gate):** อนุมัติ exact candidate + สอง replicas/15 นาที/≤$0.25 และ scoped writes/cleanup รอบเดียวข้างต้น; ถ้าไม่อนุมัติ ห้าม stage/apply/accept หรือใช้งบเดิมของ SHA เก่า.
