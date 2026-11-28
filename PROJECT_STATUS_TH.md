@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** พบและแก้การปิด socket จากผลอ่านคิวเก่าใน Free4; candidate `78809af0` ผ่าน regression และ 100 sockets ในเครื่อง แต่ยังไม่ Deploy. Hosted รุ่นเดิมยัง NO-GO ด้าน latency; readiness รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**.
+**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** `78809af0` ผ่านเล่น Free4 บน Railway 2+2 และทอยสี่ตา แต่ **ไม่ผ่าน ≤10s**: fourth click → all boards **11.759–12.894s**. คืน `56e41aa8` 1/1 และยืนยันล้าง scope แล้ว. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -12,9 +12,9 @@
 ## สถานะปัจจุบัน / เริ่มงานจากตรงนี้ (28 พ.ย. 2026, เวลาไทย)
 
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
-- **Railway Staging:** active `cbcb983e-2cf9-4a9a-81d0-83f4ce6a07af` exact `56e41aa8`, online 1/1; `ea3522f1` REMOVED. Desired metadata ยัง QA/2 replicas; ปิด runtime flag/blank scoped secret แบบ skipDeploys, ไม่มี patch. **ห้าม Redeploy desired ตรง.**
+- **Railway Staging:** active `ff9598b0-f489-483f-83d2-5418263130da` exact `56e41aa8`, online 1/1; candidate `78809af0` REMOVED. Desired metadata ยัง QA/2 replicas; flag off, scoped vars blank, skipDeploys, no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** ขออนุมัติ exact `78809af0` บน Railway Staging / 2 replicas / 1 Free4 / 4 Google QA เดิม / ≤15 นาที / ≤$0.25 Trial. หลังตรวจ fresh writer/Railway TLS ก่อน Deploy วัดด้วยวิธี continuous DOM; ไม่มีหลายห้อง hosted จนผ่านและมีวงเงินแยก.
+- **งานถัดไป:** เพิ่มการวัดแบบไม่เก็บข้อมูลส่วนตัว แยก Auth/DB checkout/register/allocate/bind ในระบบแยกและหาสาเหตุก่อนเสนอ hosted instrumented run. ไม่รันหลายห้อง hosted หรือเปิด Production.
 
 ---
 
@@ -2297,3 +2297,16 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - **ต้นทุนและสถานะ:** ค่าใช้จ่ายคลาวด์เพิ่ม $0; ยังไม่เปิด Codespace, ไม่ deploy/load/เขียน DB Staging, ไม่แตะ Production/main/เงินจริง. Railway read-only ยืนยัน exact baseline `56e41aa8` active `cbcb983e`, 1/1, canRollback, no patch. งบ pilot `ea3522f1` ก่อนหน้าปิดแล้ว; ห้ามใช้ต่อกับ SHA ใหม่.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว**, P1 **90/95/80**, P2 **90/98/65**, P3 **88/98/46**, P4 **76/95/77**, P5 **99/99/30**, P6 **0/0/0**. รวม **79% / 87% / 55%** (79.20/87.35/55.37), ไม่เพิ่มจากการซ้อม local.
 - **NEXT:** เมื่อได้ scope ใหม่ exact `78809af0`: fresh scoped writer + same Node/pg/session pooler/TLS CA probe ก่อน Deploy, one-room Free4 2+2. จับ click→board ต่อเนื่องด้วยนาฬิกาเดียวบนสี่แท็บ โดย poll ฝั่งเครื่องวัดผ่านเส้น 10s ไม่หยุดทิ้งช่องอ่านหลายวินาที, เก็บ 1st visible จากแต่ละแท็บและ coverage; waiting 4/4 เป็น proxy ไม่ใช่ WS preparing. ตรวจ 4 receipts/ledger, rollback ก่อนนาที 12, cleanup/readback ก่อน cutoff ≤15m. ทดสอบหลายห้อง/100 hosted เป็นขอบเขตต่างหาก.
+
+
+### D15 — Hosted Free4 78809af0: functional PASS; latency NO-GO (29 พ.ย. 2026 เวลาไทย)
+
+- เจ้าของอนุมัติ exact `78809af0ba2c16669bdf1ae4b1c88e6ce9629cbb` Staging, 2 replicas ชั่วคราว (iad, 1 vCPU/500 MB), Google QA เดิม 4, 1 Free4, ≤15 นาทีรวมคืนระบบ, Trial ≤$0.25. ไม่แก้ main, Production, UI v12, ไม่รับเงินจริงและไม่สร้างหลายห้อง.
+- **Preflight 146ms PASS:** exact git archive/Node/pg/CA บน Codespace 2-core เดิม, TLS Supavisor session pooler 5432, fresh role/scope/expiry/RLS; prepare `20261128173905`; ยืนยัน stopped ทันทีหลัง probe. Railway candidate `a9081d40-0e45-4fce-9d30-fa4d83d673f5` 2/2 boot/listen. ยืนยัน Auth isolated และ session แยกทั้งสี่แท็บ.
+- **การเล่น PASS:** 1 ห้อง/4 seats, 2+2 ใน rev0 (A seats 1/3; B seats 0/2), เริ่มห้อง/ตาตรงกันทุก UI. ได้ทอย 4 ตาบน UI ทุกแท็บซิงก์ **2.511 / 2.349 / 2.330 / 2.439s**; receipts rev1–4/actor0–3, no timeout/awards, ledger 3 แถว/70 คงเดิม. 4 samples ไม่ใช่ p95. Server rev0 send spread ~242ms ไม่ใช่เวลาจับคู่.
+- **เกณฑ์ 10 วินาทีไม่ผ่าน:** DOM reads ต่อเนื่อง **169/173/173/173** ครั้ง ระยะคลิกที่ 4→กระดานครบ **[11,759,12,894]ms**, ขอบล่างเกิน 10s. ภายใน driver stopwatch เริ่มที่คลิกพร้อมกัน; รายแท็บ board interval **12,547–12,632 / 12,812–12,895 / 12,757–12,837 / 12,741–12,837ms**. Click dispatch bracket สูงสุด 1,052ms จึงรายงานช่วงอนุรักษนิยม ไม่อ้างค่ากลางเป็นผลจริง. ไม่สรุป improvement บน hosted จาก pilot ก่อนหน้า [12.157,26.588] เพราะช่วงคาบกันและความถี่อ่านต่างกัน.
+- **หลักฐานแบ่งช่วง:** UI รอผู้เล่นครั้งแรกปรากฏ **4.206–6.516s** จากเริ่ม driver; แสดงรอ 4/4 **9.297–11.608s** (proxy ไม่ใช่ server preparing event). ฝั่งแท็บที่เห็นบอร์ดช้าที่สุด 4/4→board **1.204–1.371s**. ชี้ให้เริ่มตรวจ Auth/ลงคิว และรอการครบที่นั่งก่อนปรับ render; ไม่อ้างว่า Auth หรือข้ามภูมิภาคเป็นต้นเหตุที่ยืนยันแล้ว. Railway app logs 0 `55P03`/boot `28P01`; coverage DB ก่อน rollback เพียง 1 log row, ไม่มี error ที่พบในช่วงเล่น; `28P01` ของ writer หนึ่งครั้งหลัง retire. ไม่อ้างว่า DB ไม่เคย timeout จาก log ที่ไม่ครบ.
+- **คืนระบบ:** active `ff9598b0-f489-483f-83d2-5418263130da` exact `56e41aa8b6d70fc024e59d97bcad47de6a558f88` 1/1; candidate REMOVED, no patch; เคลียร์ scoped vars และ flag off ด้วย skipDeploys (desired ยังค้าง QA/2, ห้าม Redeploy). retire `20261128174219`, ปิด 6 idle sessions ของ writer scope, cleanup `20261128174251`. readback marker1, scoped/playing/receipts/scratch/writer/sessions 0, ledger 3/70.
+- **ต้นทุน:** candidate created→REMOVED **144.751s**; prepare-to-cleanup ~230s (<15m). Trial UI ก่อน/หลัง **$4.96** ปัดเศษ, ไม่ใช่ต้นทุน $0. Codespaces ก่อนเปิด repo $0.35/$5, account $4.53/$10; exact bill รอบนี้ยังไม่ยืนยัน. ไม่ซื้อเครดิต/อัปเกรด.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว**, P1 **90/95/80**, P2 **90/98/65**, P3 **88/98/46**, P4 **76/95/77**, P5 **99/99/30**, P6 **0/0/0**. รวม **79% / 87% / 55%** (79.20/87.35/55.37). Gate NO-GO; approval นี้ใช้จบรอบแล้ว.
+- **NEXT:** สร้าง phase probe แบบ opt-in เฉพาะ scope ที่ปลอดภัยและซ้อม local: เก็บระยะของ server Auth verification, pool checkout/query ของ player/register, เข้า allocator ถึง bind ครบ และ send state. เทียบข้อมูล UI แยก clock ฝั่ง client/server; ไม่บันทึก UID/token. พิสูจน์ช่วงคอขวดก่อนขอ pilot ใหม่; ยังไม่ขยายหลายห้อง.
