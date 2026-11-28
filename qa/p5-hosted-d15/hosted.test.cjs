@@ -103,6 +103,15 @@ async function fixture(t,{size=5,offset=0}={}){
  await worker({expectedFailure:'P5_HOST_ROLE_EXPIRY'});
  await arm(cfg.cutoffMs);
  const a=await worker(),b=await worker();assert.notEqual(a.pid,b.pid);
+ // The exact deployed UI uses a shared persistent Supabase client unless
+ // this response enables independent PKCE/sessionStorage for each QA tab.
+ for(const w of [a,b]){
+  const response=await fetch('http://127.0.0.1:'+w.port+'/api/supabase-config',{signal:AbortSignal.timeout(1000)});
+  assert.equal(response.status,200);
+  const config=await response.json();
+  assert.equal(config.url,'https://'+REF+'.supabase.co');
+  assert.equal(config.pilotTabIsolation,true,'four simultaneous Google sessions require tab isolation');
+ }
  return {a,b,pool,connect,worker,cfg,operator};
 }
 
@@ -143,6 +152,14 @@ test('packaged two-listener fixed-room Free4 uses dedicated writer; expiry shuts
  const live=await pool.query('SELECT room_id,revision::int FROM game.rooms ORDER BY revision');
  assert.deepEqual(live.rows,[{room_id:uid(120),revision:0},{room_id:uid(121),revision:0},{room_id:cfg.roomId,revision:4}]);
  assert.deepEqual([...new Map(joined.map(p=>[p.qaListener,joined.filter(q=>q.qaListener===p.qaListener).length])).values()].sort(),[2,2]);
+ const audit=(a.log()+b.log()).split('P5_QA_DELIVERY ').slice(1).map(x=>JSON.parse(x.split('\n')[0]));
+ assert.equal(audit.length,4);
+ for(const entry of audit){
+  assert.deepEqual(Object.keys(entry).sort(),['event','listener','revision','seat']);
+  assert.equal(entry.event,'start');
+  assert.equal(entry.revision,0);
+  assert.equal(entry.listener,joined[entry.seat].qaListener);
+ }
  const closing=sockets.map(c=>once(c.ws,'close'));
  const ends=await within(Promise.all(closing),Math.max(1000,cfg.cutoffMs-Date.now()+1600),'deadline did not close live sockets');
  assert.deepEqual(ends.map(x=>x[0]),[4001,4001,4001,4001]);

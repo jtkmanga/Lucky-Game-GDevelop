@@ -208,8 +208,16 @@ async function restoreRoom(roomId){
  try{return await task;}finally{restoreTasks.delete(roomId);}
 }
 const send=(ws,obj)=>{
- if(ws?.readyState===WebSocket.OPEN && ws.bufferedAmount<262144)
-   ws.send(JSON.stringify(hosted&&obj.type==='state'?{...obj,qaListener:OWNER_ID.slice(0,12)}:obj));
+ if(ws?.readyState!==WebSocket.OPEN||ws.bufferedAmount>=262144)return;
+ if(hosted&&obj.type==='state'){
+  const qaListener=OWNER_ID.slice(0,12);
+  ws.send(JSON.stringify({...obj,qaListener}));
+  if((obj.event?.type==='start'||obj.event?.type==='resume')&&
+     Number.isInteger(obj.seat)&&obj.seat>=0&&obj.seat<4&&Number.isSafeInteger(obj.revision))
+   console.log('P5_QA_DELIVERY '+JSON.stringify({listener:qaListener,seat:obj.seat,revision:obj.revision,event:obj.event.type}));
+  return;
+ }
+ ws.send(JSON.stringify(obj));
 };
 function capacity(mode){return mode==='vip'?2:4;}
 function verifiedRoomSnapshot(room){
@@ -905,7 +913,7 @@ const server=http.createServer((req,res)=>{
   const config={
    url:supabaseConfig.origin,
    publishableKey:supabaseConfig.key,
-   ...(pilot ? {pilotTabIsolation:true} : {}),
+   ...((pilot||hosted) ? {pilotTabIsolation:true} : {}),
    mode:'supabase'
   };
   if(!config.publishableKey){res.writeHead(503);res.end('Supabase web config missing');return;}
