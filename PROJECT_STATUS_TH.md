@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** VIP2 ผ่าน hosted Railway + Supabase Staging แยก: ปฏิเสธผู้ไม่มีสิทธิ์, คิว 1/2, เริ่มห้อง 2 ที่นั่งเดียว และลูกเต๋าตรงกันทั้งสองแท็บ. คืน Staging และปิดสิทธิ์ทดสอบแล้ว. รวม **67% โค้ด / 71% ทดสอบ / 44% พร้อมจริง**. ไม่แตะ Production.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** VIP2 ผ่านบน Railway Staging และคืนเวอร์ชันเดิมแล้ว. Archive ผ่านการทดสอบ Free/VIP หลาย session บน PostgreSQL 17 แบบแยก พร้อมตัวตรวจรอบที่ขาด; ยังไม่เปิดบน Staging หรือ Production. รวม **68% โค้ด / 73% ทดสอบ / 44% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** ตัวที่รันจริง `56e41aa8` (rollback `8baeecfc`, 1 replica, SUCCESS, /health ready). Desired source ยัง pin VIP QA `5897a976` แต่ปิด profile และ credential แล้ว. ไม่มี pending patch; ห้าม Redeploy จาก desired เดิม.
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box แบบ fixture (+50 ครั้งเดียว), อันดับ Free ผ่านหน้า v12, และ VIP2 (denied → wait → 2 seats → 1 roll). ไม่ซ้ำโดยไม่มีเหตุผล. VIP endgame/อันดับ VIP/Archive ยังไม่ผ่าน hosted.
-- **งานถัดไป:** archive cutover lab ที่ `85b14c3b`; ยืนยัน write fence กัน writer เก่าและทดสอบ writer/closer หลาย physical sessions ก่อนติดตั้ง trigger หรือเปิดผลถาวร. SQL Bangkok boundary บนฐาน managed ผ่าน 4/4 แล้ว.
+- **งานถัดไป:** ประกอบ writer fence + startup proof เป็น build ทดลองที่ fail-closed, ตรวจ session affinity และ role แยกก่อนขอทดสอบแบบไม่เผยแพร่ archive บน Staging. รอบที่ขาดเกินหน้าต่างของ closer ต้องแยกกระบวนการ catch-up ไม่ถือว่าเสร็จ.
 
 ---
 
@@ -1916,3 +1916,12 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - เริ่ม archive: commit `85b14c3bfc7952e6645f84b4948bdfc4889d8eb3` บน `qa/isolated-archive-cutover-d15` เพิ่ม writer inventory, reviewed-only trigger proposal และ sequence ตัดย้าย. จาก build พบ INSERT private score ledger ที่ runtime ใช้หนึ่งทาง แต่ constructor ยังไม่บังคับ period fence; managed มี 0 archive rows / 0 active ledger triggers, runtime INSERT ตรงได้. SQL managed **4/4 PASS** สำหรับ 1 ms ก่อนและตรงเส้นเที่ยงคืน Free/VIP. ยังไม่ติดตั้ง trigger หรือเปิด archive; ต้องพิสูจน์หลาย session และปิดทาง writer รุ่นเก่าก่อน cutover.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/97/60** · P3 **72/75/25** · P4 **70/85/65** · P5 **25/0/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **67% / 71% / 44%** (67.40/70.65/44.21). ไม่ใช่ go-live approval. เครื่องมือ: Dot, GitHub, Supabase, Railway และ Cloud Browser; ไม่อ้าง Work/Codex Cloud แยก.
 - **NEXT:** ทดสอบ I/T/I transaction, late writer, exclusive closer และ guard สำหรับ unfenced INSERT จาก fixture PostgreSQL 17 แยกก่อนเสนอ staged cutover; ใช้หลักฐาน native ที่มีแล้วไม่รัน Free4/VIP2 ซ้ำ.
+
+
+### D15 — PostgreSQL 17 พิสูจน์การตัดรอบและเก็บคะแนนที่ commit ช้า (28 พ.ย. 2026)
+
+- QA commit `f0f8e36ac46dfae44ae94b46b7f26b3a444c2dc2` บน `qa/native-archive-cutover-d15`, harness blob `f8fff16e66c26830808e3a21ea54738d2f58293d`. ทดสอบ PostgreSQL **17.12** (Debian package ที่ตรวจด้วย signed apt metadata; แตกเฉพาะ workspace ไม่ติดตั้ง system-wide), `pg` **8.23.1**, random loopback + SCRAM, ยืนยันคนละ backend PID. Unix socket ถูกปฏิเสธจึงใช้ loopback ที่ระบบอนุญาต. ปิดและเก็บกวาด cluster ชั่วคราว. ไม่มี Codespaces, ไม่มีบริการใหม่/ค่าใช้จ่ายเพิ่มจากงานนี้.
+- Free/VIP ทั้งสองเคส: writer เก่าถูกปฏิเสธทั้งธุรกรรม ไม่ขยับ room revision/receipt/ledger; ผิดคีย์หรือ backdate ถูกปฏิเสธ. ตอน writer ที่ถือ lock ค้างก่อน commit, closer ตอบ `ARCHIVE_GATE_BUSY` และ archive ยังว่าง. หลัง commit เห็น revision+1, 1 receipt, 1 award; snapshot = 10 คะแนนครั้งเดียว, writer ถูกปิดหลัง freeze. Closer **I→T→I** และทดสอบจงใจทำ acknowledgement หายหลัง COMMIT จริง: อ่านผลคืนได้และลองใหม่ไม่แทรกซ้ำ. Gameplay role อ่าน archive ไม่ได้; dedicated reader อ่านได้; UPDATE snapshot ถูกปฏิเสธ. ทดสอบข้ามรอบโดยเลื่อนเฉพาะนาฬิกาของ closer และ append guard ใน fixture ไม่ได้รอเที่ยงคืนจริงหรือแก้นาฬิการะบบ.
+- ทำงานถัดไปแล้ว: `1ae4c818793c16e1c02d625c45dd1cbdd2a5aa09` บน `qa/archive-coverage-plan-d15`. ตัวตรวจแบบอ่านอย่างเดียวแยกรอบล่าสุดที่ closer เดิมทำได้จากรอบเก่าที่หลุดเพราะ downtime; ไม่เชื่อข้อมูลไม่ครบ/ซ้ำ/ขอบผิด และปฏิเสธผลเกินเพดาน 64 ช่วง. ยังไม่ใช่ระบบ backfill และไม่เปิด scheduler. รันชุดรวม **6/6 PASS** (native 2 โหมดย่อย + parent และ planner 3 เคส); ไม่ทดสอบ VIP2 ซ้ำ.
+- Railway connector ยัง `8baeecfc-cfe1-4039-8b67-7892388f0978` SUCCESS ที่ `56e41aa8`. ไม่เปลี่ยน Supabase managed, Railway runtime/config, UI v12, main, Production หรือการชำระเงิน. ผลย้อนหลังยัง provisional; ยังต้องแก้ wiring/session affinity, แยก role และซ้อม cutover/rollback ที่ไม่เปิด writer รุ่นเดิมใต้ archive ที่ freeze แล้ว. ทำผ่าน Dot, shell local และ GitHub; ไม่อ้าง Work/Codex แยก.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/97/60** · P3 **75/85/25** · P4 **70/85/65** · P5 **25/0/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **68% / 73% / 44%** (68.00/72.65/44.21). ไม่เพิ่มคะแนนพร้อมจริงเพราะยังไม่มีผล hosted archive.
