@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** เร่งช่วงกำลังเตรียมห้อง Free4 local; A/B 100 connections queue p95 451 → 310ms. Recovery/guard 8/8 ผ่าน. รุ่นนี้ยังไม่ Deploy. รวม **79% โค้ด / 87% ทดสอบ / 54% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** Free4 local ยกเลิกหลังจัดที่นั่งแต่ก่อน bind ได้แล้ว; 10/10 และ 100 local soak ผ่าน. ยืนยัน Railway baseline ยัง 1/1, รุ่นนี้ไม่ Deploy. รวม **79% โค้ด / 87% ทดสอบ / 54% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `11bb1101-cd06-4dfe-bb9c-d5139ec28684` exact `56e41aa8`, health ready และ deployment Details **1 replica**, pilot REMOVED. Service desired metadata ยังค้าง QA SHA/2 replicas จาก provider rollback; ปิด flags/blank secret แบบ skipDeploys/no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** แก้ race เมื่อผู้เล่นกดยกเลิกหลังจัดที่นั่งแต่ก่อน bind; ทดสอบว่าไม่มีห้องซ้ำและไม่ปิดห้องที่เริ่มแล้ว.
+- **งานถัดไป:** เตรียม hosted preflight แบบ read-only สำหรับรุ่นล่าสุด ตรวจฐานแยก/rollback/วงเงินก่อนขออนุมัติรอบ Staging ใหม่; ไม่ Redeploy desired ที่ค้าง.
 
 ---
 
@@ -2175,3 +2175,14 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - ไม่ Deploy หรือแก้ Railway/Supabase/replicas/main/Production/เงินจริง; **ไม่มีค่าใช้จ่ายคลาวด์ใหม่จากงานนี้** (ไม่ได้อ่านยอด billing ใหม่). Dot, GitHub, Node/PG local เท่านั้น. UI v12 byte-identical SHA256 `d63ea39bc1db1796fe3f9cf268886df0f93e7ac122be1068d0c1f754dbe38975`. คำเตือน Railway desired config และ hosted write gate คงเดิม.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **97/99/20** · P6 **0/0/0**. รวม **79% / 87% / 54%** (79.00/87.35/54.32).
 - **NEXT:** reproduce แล้วปิด race การยกเลิกช่วงจัดที่นั่งแล้วแต่ WebSocket ยังไม่ bind; ให้ cancel ใช้ generation เดิมเท่านั้นและไม่ปิดห้องที่เริ่มเล่นแล้ว. จากนั้นเตรียม exact hosted verification ตามขอบเขตและงบที่อนุมัติ.
+
+
+### D15 — Free4 ยกเลิกได้แม้จัดที่นั่งแล้วแต่ยังไม่ bind (28 พ.ย. 2026)
+
+- Candidate `e412376d001390933b2b5f23942830f83172f3de` / `qa/p5-queue-cancel-d15`, parent `fd933fe6d5e5a59663b24373da22b726b39d5241`; GitHub read-back ตรง 7 ไฟล์. Explicit cancel จัดลำดับร่วมกับ allocator ใต้ advisory lock; ลบเฉพาะแถวคิว generation เดิม หรือปิดเฉพาะห้อง Free4 ของ generation ที่จัดจริงเมื่อ rev0/deadline NULL. Room row lock ตรวจ connection ใหม่หลังรอ lock; first bind ใช้ exact queue generation และไม่แทน binding ของ resume ที่ใหม่กว่า. ปิดห้อง/ปล่อย lease แบบ atomic; ผู้เล่นคิวหรือ observer ที่ได้รับที่นั่งแล้วได้รับ cancelled. Disconnect cleanup ยังไม่ปิดห้องแทนการกดยกเลิก. ไม่เพิ่ม schema หรือแตะ VIP.
+- **Packaged Node + PostgreSQL 17 native 10/10 PASS**. ทดสอบหยุด bind หลัง allocator COMMIT ผ่านทาง WebSocket: parent ไม่ตอบยกเลิก; candidate ตอบ **13ms** ขณะ bind ยังถูกค้าง, 0 turn receipts/ไม่มี deadline และทั้งสี่กลับเข้าคิวบน socket เดิมได้เข้าห้องใหม่ **เพียงห้องเดียว**. สั่งด้วย queue generation เก่าหลังมี resume ถูกปฏิเสธทั้ง bind และ cancel; cancel หลังเริ่มไม่แตะ deadline. Natural same-socket takeover ยังผ่าน **208ms หลัง lease หมด**. **Local fixed-room hosted-profile fixture 1/1 PASS**: 2+2, 4-roll sync 1,069ms, no score writes.
+- **Local 100 connections PASS**: 61.742s active / 25 rooms / 125 rolls / 75 timeouts / 50 resumes / 800 matching snapshots. Queue p95 **290.01ms** (previous 310.28ms; different run, no speedup claim), preparing→state p95 182.57ms, rolls 330.11ms, resume 16.71ms, skip lag max 252ms, 0 deadlocks, 10 peak DB connections. ไม่อ้าง hosted/10K จาก local.
+- ตรวจ **Railway Staging read-only ใหม่**: active `11bb1101-cd06-4dfe-bb9c-d5139ec28684` SHA `56e41aa8`, online **1/1 running**, no pending work; desired source ยัง `qa/p5-hosted-free4-tab-isolation-d15` และ **2** replicas. ไม่ Redeploy desired ตรง. บันทึก run/abort/rollback/cost gates ใน `qa/p5-hosted-d15/NEXT-ACCEPTANCE-TH.md`. Hosted write / isolated target / exact approved cost-scope ยังไม่เปิดสำหรับรุ่นนี้.
+- **ค่าใช้จ่ายคลาวด์ใหม่จากงานนี้ $0** (ไม่ได้อ่านยอด billing ใหม่): ใช้ Dot/GitHub, Node/PG local, Railway read-only. ไม่ Deploy/migrate/เปลี่ยน replica, main, Production หรือเงินจริง. UI v12 byte-identical `d63ea39bc1db1796fe3f9cf268886df0f93e7ac122be1068d0c1f754dbe38975`; ไม่ตั้ง Scheduled Task.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **98/99/20** · P6 **0/0/0**. รวม **79% / 87% / 54%** (79.10/87.35/54.32).
+- **NEXT:** ทำ hosted preflight แบบ read-only เพื่อเสนอ exact Staging acceptance และวงเงินรอบใหม่สำหรับรุ่นนี้; ยืนยันฐาน Supabase แยก/rollback baseline, ไม่ใช้ desired config ค้างหรือสิทธิ์จาก pilot รุ่นเก่า และยังไม่ทดสอบโหลดใหญ่.
