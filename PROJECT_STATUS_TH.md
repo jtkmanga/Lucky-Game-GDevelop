@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** VIP2 ผ่านบน Railway Staging และคืนเวอร์ชันเดิมแล้ว. Archive ผ่านการทดสอบ Free/VIP หลาย session บน PostgreSQL 17 แบบแยก พร้อมตัวตรวจรอบที่ขาด; ยังไม่เปิดบน Staging หรือ Production. รวม **68% โค้ด / 73% ทดสอบ / 44% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** รุ่นทดสอบ Railway เชื่อมตัวป้องกันคะแนนผิดรอบและการตรวจฐานก่อนเปิดห้องแล้ว; local/package/native **45/45 PASS**. ยังไม่ใช้ migration หรือ Deploy รุ่นนี้บน Staging. รวม **69% โค้ด / 74% ทดสอบ / 44% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** ตัวที่รันจริง `56e41aa8` (rollback `8baeecfc`, 1 replica, SUCCESS, /health ready). Desired source ยัง pin VIP QA `5897a976` แต่ปิด profile และ credential แล้ว. ไม่มี pending patch; ห้าม Redeploy จาก desired เดิม.
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box แบบ fixture (+50 ครั้งเดียว), อันดับ Free ผ่านหน้า v12, และ VIP2 (denied → wait → 2 seats → 1 roll). ไม่ซ้ำโดยไม่มีเหตุผล. VIP endgame/อันดับ VIP/Archive ยังไม่ผ่าน hosted.
-- **งานถัดไป:** ประกอบ writer fence + startup proof เป็น build ทดลองที่ fail-closed, ตรวจ session affinity และ role แยกก่อนขอทดสอบแบบไม่เผยแพร่ archive บน Staging. รอบที่ขาดเกินหน้าต่างของ closer ต้องแยกกระบวนการ catch-up ไม่ถือว่าเสร็จ.
+- **งานถัดไป:** เมื่อเจ้าของยืนยัน migration และ deploy รุ่น `ddd56468` ที่ pin แล้ว จึงซ้อม writer-only บน Staging แยก: ตรวจ runtime session affinity และคะแนนหนึ่งรายการโดยไม่สร้าง archive; จากนั้นคืน snapshot. Catch-up ยังแยกเป็นงานถัดไป.
 
 ---
 
@@ -1925,3 +1925,13 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - ทำงานถัดไปแล้ว: `1ae4c818793c16e1c02d625c45dd1cbdd2a5aa09` บน `qa/archive-coverage-plan-d15`. ตัวตรวจแบบอ่านอย่างเดียวแยกรอบล่าสุดที่ closer เดิมทำได้จากรอบเก่าที่หลุดเพราะ downtime; ไม่เชื่อข้อมูลไม่ครบ/ซ้ำ/ขอบผิด และปฏิเสธผลเกินเพดาน 64 ช่วง. ยังไม่ใช่ระบบ backfill และไม่เปิด scheduler. รันชุดรวม **6/6 PASS** (native 2 โหมดย่อย + parent และ planner 3 เคส); ไม่ทดสอบ VIP2 ซ้ำ.
 - Railway connector ยัง `8baeecfc-cfe1-4039-8b67-7892388f0978` SUCCESS ที่ `56e41aa8`. ไม่เปลี่ยน Supabase managed, Railway runtime/config, UI v12, main, Production หรือการชำระเงิน. ผลย้อนหลังยัง provisional; ยังต้องแก้ wiring/session affinity, แยก role และซ้อม cutover/rollback ที่ไม่เปิด writer รุ่นเดิมใต้ archive ที่ freeze แล้ว. ทำผ่าน Dot, shell local และ GitHub; ไม่อ้าง Work/Codex แยก.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/97/60** · P3 **75/85/25** · P4 **70/85/65** · P5 **25/0/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **68% / 73% / 44%** (68.00/72.65/44.21). ไม่เพิ่มคะแนนพร้อมจริงเพราะยังไม่มีผล hosted archive.
+
+
+### D15 — รุ่นทดสอบ writer ระบุฐานและปฏิเสธ startup เมื่อ contract ไม่ครบ (28 พ.ย. 2026)
+
+- QA commit `ddd56468322e7163626e364a7dc37352e2449ecc` บน `qa/isolated-archive-writer-runtime-d15`; ยืนยันไฟล์ GitHub ทั้ง 8 ตรงกับที่ทดสอบ. เชื่อม constructor `createArchiveWriterCandidate` เข้าหน้าเดียวใน packaged listener โดยบังคับ flag, exact Railway Staging project/environment, isolated Session Pooler, VIP2 binding ที่ยังไม่หมดอายุ และ atomic VIP. ไม่มีทางเริ่มแบบ writer เก่าหาก contract ไม่ผ่าน. ไม่ bundle closer/reader/backfill/DDL และไม่เปิด scheduler. UI v12 HTML SHA-256 `d63ea39bc1db1796fe3f9cf268886df0f93e7ac122be1068d0c1f754dbe38975` ตรง hosted VIP2.
+- Startup ตรวจ catalog ว่า exact function bodies, ALWAYS INSERT trigger แบบไม่มีเงื่อนไข, private role, schema และสิทธิ์ archive แยก. ทดสอบ Free/VIP ที่คนละ physical backend, PID เดิมก่อน/ใน/หลัง rollback, predicate จริง และทิ้ง session คืน lock. Native แสดง startup ปฏิเสธเมื่อปิด trigger หรือให้ gameplay อ่าน snapshot. เมื่อเปิด exact contract ผ่านและ observer ยืนยันไม่มี lock ค้าง. ยังไม่พิสูจน์ Supavisor session affinity บน hosted.
+- สร้าง reviewed-only `managed-writer-only.PROPOSAL.sql`, blob `560a1025a79ae04dc7e260189c0a1d96c7646f4a`: ทดสอบ DDL ใน PostgreSQL 17.12 แยกภายใต้ schema/table owner แบบ CREATEROLE/non-superuser, ไม่ให้สิทธิ์อ่าน/เขียน archive แก่ gameplay และไม่สร้าง snapshot. ชุดรวม **45/45 PASS** (native startup/late award, packaging, coverage และ 36 regressions), ไม่รัน VIP2 hosted ซ้ำ.
+- Supabase managed read-only ยืนยัน isolated binding ปิด/idle, 0 playing, 0 archived, ยังไม่มี predicate/trigger/role ใหม่. Railway เดิม snapshot `8baeecfc-cfe1-4039-8b67-7892388f0978` SUCCESS, 1 replica, ไม่พบ patch. Desired source ยัง pin QA VIP เก่าและ inactive อย่า Redeploy จากนั้น. ไม่ apply migration, deploy, เปลี่ยน config, แตะ Production, รับเงินจริง, ใช้ Codespaces หรือ merge main.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/97/60** · P3 **80/88/25** · P4 **72/87/65** · P5 **25/0/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **69% / 74% / 44%** (69.40/73.65/44.21). ใช้ Dot, GitHub, Supabase/Railway แบบอ่านและ local native runner. ไม่อ้าง Work/Codex Cloud.
+- **NEXT:** ขอ Railway exact deploy approval พร้อมขอบเขต migration แยก: 1 replica, 2 บัญชี QA เดิม, 1 ห้อง, no archive/purchase/public/production; ดู `qa/archive-cutover-d15/WRITER_PREVIEW.md`. ไม่สร้าง patch หรือ credentials ค้างระหว่างรอ. หลัง hosted writer ผ่าน จึงทดสอบ closer/catch-up และ archive read ใน scope แยก.
