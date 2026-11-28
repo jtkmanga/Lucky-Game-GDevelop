@@ -5,6 +5,7 @@ const {spawnSync}=require('node:child_process'), {createHash,randomBytes}=requir
 const root=path.resolve(__dirname,'../..');
 const {createRoomLeaseStore,createArchiveWriterCandidate}=require('../../backend/supabase/room-lease-store.cjs');
 const {archivePreviousCandidate}=require('../../backend/railway/verified-archive-closer.cjs');
+const {readProvisionalArchive,verifyArchiveReaderRole}=require('../../backend/railway/provisional-archive-reader.cjs');
 const {getPeriod,previousPeriod}=require('../../backend/storage/score-periods.cjs');
 const packagedFence=process.env.LUCKY_QA_ARCHIVE_PACKAGED==='1'?
  require('../../railway-runtime/backend/supabase/archive-writer-startup.cjs'):null;
@@ -23,7 +24,9 @@ const paths={
  'qa/archive-cutover-d15/require-score-period.PROPOSAL.sql':'c90834d81dc3357820b70706f37f1622722b12e8',
  'qa/award-period-open/proposal.sql':'fc1f2bbf4882b35f777bf04e43a86b8f93a3ca23',
  'qa/archive-append/proposal.sql':'dae2225c455491c1085f5bf7d35f062b8d833ace',
- 'backend/railway/verified-archive-closer.cjs':'40ab78bf5552c231ed0dc5f61c1ba46e7a140294',
+ 'backend/railway/verified-archive-closer.cjs':'04d9f69479d466ef5408d52ec69986df1c49c145',
+ 'qa/archive-append/role-rehearsal.PROPOSAL.sql':'01611f5f6ee015575bf4f64c55c6e8ec085a691c',
+ 'backend/railway/provisional-archive-reader.cjs':'7529523869848e768a9cb60a7ab91b765556999b',
  'qa/archive-append/bounded-catchup.PROPOSAL.sql':'6c4a8b894d645ede7731d74316d733a3bd5fe885',
  'qa/archive-append/verified-epoch.PROPOSAL.sql':'79732a8a6dbef712864f3413996787bd14fdcea6',
  'backend/railway/v12-leaderboard-rows.cjs':'5154aaa260f9a77e9ebf769023c7346ecbf04888',
@@ -106,6 +109,7 @@ test('PG17 archive fence and late award cutover',{timeout:35000},async t=>{
  offline("SET lucky.disposable_append_qa='on';\n"+append.replace('statement_timestamp()',closerClock));
  offline("SET lucky.disposable_append_qa='on';\n"+pinned('qa/archive-append/verified-epoch.PROPOSAL.sql'));
  offline("SET lucky.disposable_append_qa='on';\n"+pinned('qa/archive-append/bounded-catchup.PROPOSAL.sql').replace('statement_timestamp()',closerClock));
+ offline("SET lucky.disposable_append_qa='on';\n"+pinned('qa/archive-append/role-rehearsal.PROPOSAL.sql').replace('statement_timestamp()',closerClock));
  offline(`CREATE ROLE fixture_closer LOGIN; GRANT lucky_qa_archive_writer TO fixture_closer;
  CREATE ROLE fixture_reader LOGIN; GRANT lucky_qa_archive_reader TO fixture_reader;`);
  offline(['free','vip'].map((mode,i)=>`
@@ -126,6 +130,18 @@ test('PG17 archive fence and late award cutover',{timeout:35000},async t=>{
  const boot=getPool('fixture_bootstrap'),raw=getPool('lucky_game_server_login'),
    closer=getPool('fixture_closer'),reader=getPool('fixture_reader');
  assert.equal((await boot.query('SELECT host(inet_server_addr()) addr')).rows[0].addr,'127.0.0.1');
+ await t.test('reader startup accepts dedicated role only and refuses authority drift',async()=>{
+  await verifyArchiveReaderRole(reader,'fixture_reader');
+  await assert.rejects(verifyArchiveReaderRole(closer,'fixture_closer'),/READER_CONTRACT/);
+  await boot.query('GRANT SELECT(display_name) ON game.players TO lucky_qa_archive_reader');
+  try{await assert.rejects(verifyArchiveReaderRole(reader,'fixture_reader'),/READER_CONTRACT/);}
+  finally{await boot.query('REVOKE SELECT(display_name) ON game.players FROM lucky_qa_archive_reader');}
+  await boot.query('CREATE POLICY fixture_partial_archive_visibility ON game.leaderboard_archives AS RESTRICTIVE FOR SELECT USING(false)');
+  try{await assert.rejects(verifyArchiveReaderRole(reader,'fixture_reader'),/READER_CONTRACT/);}
+  finally{await boot.query('DROP POLICY fixture_partial_archive_visibility ON game.leaderboard_archives');}
+  await verifyArchiveReaderRole(reader,'fixture_reader');
+ });
+
  if(packagedFence)await t.test('packaged writer startup fails closed and proves both session modes',async()=>{
   const assertStartup=packagedFence.createArchiveFencedLeaseStore(raw,null).assertStartup;
   await boot.query('ALTER TABLE game.score_events DISABLE TRIGGER require_score_period');
@@ -226,6 +242,30 @@ test('PG17 archive fence and late award cutover',{timeout:35000},async t=>{
   // retains the actual PostgreSQL clock and lock for the target data.
   simulatedClock=new Date(actual.endMs+6*span+250).toISOString();
   const catchup=()=>archivePreviousCandidate(decoratedCloser,mode,{selectedStart:verifiedFrom});
+  const aggregate='SELECT score FROM game.qa_archive_ranked_totals($1,$2,$3)';
+  const bounds=[mode,actual.startMs,actual.endMs];
+  const read=()=>readProvisionalArchive(reader,{mode,startMs:actual.startMs});
+  assert.equal((await read()).status,'missing');
+  for(const role of [reader,closer]){
+   await assert.rejects(role.query('SELECT display_name FROM game.players'),{code:'42501'});
+   await assert.rejects(role.query('SELECT uid,points FROM game.score_events'),{code:'42501'});
+   await assert.rejects(role.query('SELECT email FROM auth.users'),{code:'42501'});
+  }
+  await assert.rejects(reader.query(aggregate,bounds),{code:'42501'});
+  const privacy=await closer.connect();
+  try{
+   await privacy.query("SELECT set_config('lucky.qa.archive_clock',$1,false)",[simulatedClock]);
+   await assert.rejects(privacy.query(aggregate,bounds),/verified closed-period lock/);
+   await privacy.query('SELECT pg_advisory_lock($1,$2)',
+    [ns[mode],Math.floor((actual.startMs+7*3600000)/86400000)]);
+   await assert.rejects(privacy.query(
+    "INSERT INTO game.leaderboard_archives(mode,period_start_ms,period_end_ms,snapshot) VALUES($1,$2,$3,$4::jsonb)",
+    [...bounds,JSON.stringify([['🥇','👤','fixture-private-identity','10']])]),/anonymous rank list/);
+   await boot.query('CREATE POLICY fixture_partial_visibility ON game.score_events AS RESTRICTIVE FOR SELECT USING(false)');
+   try{await assert.rejects(privacy.query(aggregate,bounds),/complete score visibility/);}
+   finally{await boot.query('DROP POLICY fixture_partial_visibility ON game.score_events');}
+  }finally{privacy.release(true);}
+
   for(const invalid of [verifiedFrom+1,actual.endMs+6*span,actual.startMs-span]){
    await assert.rejects(archivePreviousCandidate(decoratedCloser,mode,{selectedStart:invalid}),
     {message:'ARCHIVE_CATCHUP_BOUNDS'});
@@ -267,6 +307,9 @@ test('PG17 archive fence and late award cutover',{timeout:35000},async t=>{
   await assert.rejects(raw.query('SELECT snapshot FROM game.leaderboard_archives'),{code:'42501'});
   const rows=(await reader.query('SELECT snapshot FROM game.leaderboard_archives WHERE mode=$1',[mode])).rows;
   assert.equal(rows.length,1);assert.deepEqual(rows[0].snapshot,[['🥇','👤','ผู้เล่น','10']]);
+  assert.deepEqual(await read(),{status:'available',provisional:true,period:actual,rows:[['🥇','👤','ผู้เล่น','10']]});
+  await assert.rejects(closer.query("UPDATE game.leaderboard_archives SET snapshot='[]' WHERE mode=$1",[mode]),{code:'42501'});
+  await assert.rejects(reader.query("UPDATE game.leaderboard_archives SET snapshot='[]' WHERE mode=$1",[mode]),{code:'42501'});
   loseAck=false;
   // Lab closer advanced the boundary, but the writer still sees the real old
   // transaction clock. The published row must independently block that writer.

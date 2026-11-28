@@ -14,11 +14,9 @@ const PERIOD = `WITH sample AS MATERIALIZED (SELECT clock_timestamp() AS t),
     (extract(epoch FROM (s::timestamp AT TIME ZONE 'Asia/Bangkok'))*1000)::bigint AS lo,
     (extract(epoch FROM (e::timestamp AT TIME ZONE 'Asia/Bangkok'))*1000)::bigint AS hi,
     s-date '1970-01-01' AS key FROM prior`;
-const RANK = `SELECT sum(e.points)::bigint AS score FROM game.players p
-  JOIN game.score_events e ON e.uid=p.uid WHERE e.mode=$1
-  AND e.created_at >= to_timestamp($2::double precision/1000)
-  AND e.created_at < to_timestamp($3::double precision/1000)
-  GROUP BY p.uid,p.display_name ORDER BY score DESC,p.uid LIMIT 50`;
+// The closer can execute the narrowly scoped aggregate but cannot SELECT the
+// players or raw ledger, and the function never returns account identifiers.
+const RANK = 'SELECT score FROM game.qa_archive_ranked_totals($1::text,$2::bigint,$3::bigint)';
 
 async function previous(client,mode) {
   const {rows}=await client.query(PERIOD,[mode]);
