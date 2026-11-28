@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** P5 packaged secure-server local สองตัว: Free4 ได้สถานะ roll และข้ามตา 20 วินาทีตรงกัน; 100 WebSocket local พร้อมกัน / 25 ห้อง ได้ผลหนึ่งเทิร์นตรงกัน. Non-owner ยังอ่านอย่างเดียว ไม่ใช่ hosted capacity หรือ production acceptance. รวม **75% โค้ด / 82% ทดสอบ / 52% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** P5 Free4 ทอยได้ทุกที่นั่งผ่านสอง packaged workers local, ย้าย owner แล้วเล่นต่อในห้องเดิม, 100 WebSockets / 25 ห้อง / 100 เทิร์นรวม 50 จาก non-owner. ยังไม่ใช่ผลบน Railway หรือความจุระยะยาว. รวม **76% โค้ด / 83% ทดสอบ / 52% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** runtime `0b747042-0947-4e16-8bea-5a644f5f15b8` exact `56e41aa8` SUCCESS / 1 replica / health ready `draft-auth-required`; desired source ยัง pin archive QA `5b95eb2e` แต่ flags ปิดและ credentials ถูกยกเลิกแล้ว ห้าม Redeploy desired ตรง.
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** ทำช่องส่งคำสั่งทอยจาก worker ที่ไม่ได้ถือ lease ให้ยืนยันตัวตน + UID/session generation/epoch/revision และอ่าน receipt หลัง commit ไม่ชัดเจน; ทดสอบการทอยของทุกที่นั่งข้าม worker และ owner handover ก่อน hosted load.
+- **งานถัดไป:** เชื่อม shared queue รุ่น atomic เข้ากับ packaged secure-server โดยให้มี allocator เดียว; ทดสอบผู้เล่นเข้าคิว 2+2 คนละ worker แล้วเข้าห้องเดียว เล่นครบ 4 ตาและกลับเข้าห้องเดิมโดยไม่เริ่มที่ owner ก่อน.
 
 ---
 
@@ -2048,3 +2048,12 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - ใช้ PostgreSQL committed room feed แบบ read-only แยก Free จาก VIP/acceptance pilot; query batch เดียวต่อ poll ต่อ listener, สูงสุด 32 observers/250ms, มี scope UID+room, revision/epoch และ backpressure/cleanup guards. ถ้าพลาด intermediate revision จะ sync full snapshot ล่าสุด ไม่รับประกัน animation ทีละเทิร์น. Non-owner **ยังทอยไม่ได้**; test ทอยจาก owner เท่านั้น. ยังขาด distributed session generation/remote command transport, lease handover ขณะมี observers และ pool/latency/load จริง. ไม่เปิด feed บน Railway, ไม่ apply managed migrations/เพิ่ม replica/ไป Production/main/เงินจริง/ค่าใช้จ่าย. ใช้ Dot, GitHub, Node WebSocket, PostgreSQL local.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **55/48/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **75% / 82% / 52%** (74.80/82.25/52.21); readiness ยัง **52%**. ไม่ใช่อนุมัติเปิดจริง.
 - **NEXT:** authenticated channel สำหรับ remote roll, bind UID/session generation/active lease owner/epoch/revision, recover จาก receipt เมื่อไม่ทราบผล, ให้ทุก seat เล่นข้าม worker ได้และตรวจ owner handover ก่อนเสนอ hosted capacity gate.
+
+
+### D15 — Packaged Free4 ส่งคำสั่งทอยข้าม worker และย้าย owner ได้ใน local QA (28 พ.ย. 2026)
+
+- Source `ec5de1bd91b6db0bd66d147a2e3bb657ddeab45b` / `qa/p5-fenced-roll-mailbox-d15` (10 ไฟล์ GitHub readback ตรง), parent `67cff893cdcaf561aa5363ffed4567a4d220862e`. Build และ v12 HTML ยัง SHA256 `d63ea39bc1db1796fe3f9cf268886df0f93e7ac122be1068d0c1f754dbe38975` เท่า base. ใช้ Dot, GitHub, Node WebSocket และ native PostgreSQL 17.12 local; workers ใช้ restricted login, synthetic auth และ disposable loopback only. ไม่มี HTTP peer endpoint, ไม่ส่ง bearer token ข้าม listener; mailbox/observer ปิดใน source default และเปิดได้ใน QA preload เท่านั้น.
+- Private PostgreSQL mailbox ผูก room/verified UID/socket generation/current owner/lease epoch/revision. Owner เท่านั้นทอยด้วยกติกาจริง. Transaction ล็อก generation row และเช็ก UID ของ actor/lease/DB deadline อีกครั้ง; room revision, receipt, awards และลบคำสั่ง commit พร้อมกัน. จำกัด 16 commands/poll และล้าง expired commands เป็นชุดจำกัด. หาก client ไม่ได้ผลให้ดู state ที่ commit แล้ว ไม่ทอยซ้ำอัตโนมัติ. ยังไม่ได้พิสูจน์ lost-ack recovery สำหรับ sockets ที่ต่อเดิม, unattended handover, WAN partition หรือระบบแยก peer credentials.
+- **2/2 PASS สอง fresh runs**: 4 seats ทอยจากสอง listeners ลำดับ 0–3, ไม่มี receipt เพิ่มจากคำสั่งก่อนตา/ซ้ำ/generation เก่า. หยุด owner เดิมจริง, ทำ lease หมดอายุด้วย fixture แล้ว reconnect ผ่านสอง workers; room/seat เดิมและทอย revision 5 ที่ epoch 2 มี receipt เดียว. อีกกรณี **100 live WebSocket connections / 25 rooms / 100 committed rolls** รวม **50 ผ่าน non-owner listeners**, ทุก socket ของแต่ละห้องเห็น revision/state เดียวกันครบสี่รอบ, valid mailbox ไม่เหลือในชุดโหลด. Previous no-mailbox regression **2/2 PASS** รวม 20s skip จริงและ 100 WebSockets snapshots. แบบสั้น local ไม่ใช่ hosted capacity/soak/10K; คิวรอบทดสอบยังเริ่มที่ owner แล้วย้าย 2 sockets ภายหลัง.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **62/55/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **76% / 83% / 52%** (75.50/82.95/52.21). คง readiness เพราะยังไม่มี hosted gate; ไม่แก้ Railway/Supabase, managed migrations/main/Production/UI v12/เงินจริง, ไม่เพิ่ม replica/ค่าใช้จ่าย.
+- **NEXT:** integrate shared atomic allocator with the actual packaged join path, avoid legacy concurrent writer, verify cross-worker 2+2 intake before any hosted test; then exercise bounded session retention, reconnect/lost-ack and sustained local load before proposing hosted scope.
