@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** ตัวป้องกันคะแนนผ่านบน Railway/Supabase Staging แยก: เกม VIP2 จริงจบด้วย +10 เข้าฐานหนึ่งรายการตรง receipt. Railway กลับ baseline; guard คงอยู่เฉพาะฐานแยก. Archive ยังไม่เปิด. รวม **70% โค้ด / 75% ทดสอบ / 48% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** Catch-up อันดับ Free/VIP ผ่าน PostgreSQL 17 แยก จำกัดปิดได้ทีละรอบและเฉพาะ 7 รอบปิดล่าสุดที่ยืนยันครอบคลุม. ยังไม่เปิด archive บน Staging. รวม **70% โค้ด / 76% ทดสอบ / 48% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** ตัวที่รันจริง `56e41aa8` (rollback `8ef66040`, 1 replica, SUCCESS, /health ready). Desired source ยัง pin writer QA `ddd56468` แต่ปิด profile/credential แล้ว. ห้าม Redeploy จาก desired เดิม.
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 สิทธิ์/จับคู่ และ VIP2 จบเกมบันทึก +10 ผ่าน writer guard บนฐานแยก. ยังไม่เปิด hosted archive หรือ VIP leaderboard.
-- **งานถัดไป:** แยก closer/read roles และทดสอบ cold/missed-window catch-up provisional โดยใช้ epoch gate `0a22500d` และไม่ประกาศผลก่อนรอบแรกที่ยืนยันว่าครอบคลุมทุก writer. ไม่ยุ่ง Railway baseline หรือทดสอบเกมเดิมซ้ำ.
+- **งานถัดไป:** จัด rehearsals ของ closer/reader บน Staging แยกโดยใช้ข้อมูลจำลองและ epoch ที่ยืนยันขอบเขตชัดเจน; ออกผล provisional เท่านั้น. ต้องพิสูจน์สิทธิ์และชี้รอบที่ค้างได้ก่อนเปิดผลถาวรหรือเริ่ม schedule.
 
 ---
 
@@ -1945,3 +1945,12 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - งานถัดไปเริ่มและผ่าน native: `0a22500d963b34e0d673746507d00b2a2d43aa46` บน `qa/archive-verified-epoch-d15`. Unmounted closer อ่าน per-mode verified epoch ใต้ exclusive period lock ก่อน aggregate และ trigger เพิ่มเติมปฏิเสธ pre-epoch อีกชั้น. PostgreSQL 17.12 lab **3/3 PASS** รวม Free/VIP: epoch หาย/ขอบไม่ตรง/ช่วงก่อน epoch ถูกปฏิเสธ, แม้เรียก INSERT ด้วย lock ที่ถูกต้อง, 0 archives ก่อนรอบมีสิทธิ์, รอบแรกที่ครบจึงรับ late award หนึ่งครั้ง. ไม่ตั้ง epoch จริงหรือเปิด archive. สาขาแยกไม่เปลี่ยน deployed writer SHA.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **82/92/35** · P4 **72/90/70** · P5 **25/0/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **70% / 75% / 48%** (69.80/75.25/48.42). ใช้ Dot, GitHub, Railway, Supabase, Cloud Browser, local PG; ไม่อ้าง Work/Codex Cloud.
 - **NEXT:** ทำ bounded catch-up และแยก archive-only closer/reader permissions ก่อน staged rehearsal แบบไม่เผยแพร่ผล; อย่าข้าม proof ของ coverage หรือเปิด archive ถาวรจาก writer-only acceptance.
+
+
+### D15 — กู้รอบอันดับที่พลาดปิดโดยจำกัดขอบเขต (28 พ.ย. 2026)
+
+- QA `c6bc1e406a6961d303af5c4f8b1f1878e2474b61` บน `qa/archive-bounded-catchup-d15` ต่อจาก verified epoch lab `0a22500`. Unmounted closer ปิดได้ครั้งละหนึ่งช่วงเวลาไทยที่ระบุแน่นอน ภายใน 7 รอบที่ปิดแล้วของโหมดเดียวกัน และต้องเริ่มไม่ก่อน epoch ที่ตรวจสอบแล้ว. ทั้ง app และ trigger ตรวจขอบ; trigger ตรวจ exclusive period lock และ epoch แยกชั้น. Existing defaults ปิดรอบก่อนหน้าตามเดิมเมื่อไม่ได้ระบุ catch-up. ไม่มี HTTP endpoint, schedule หรือ automatic backfill.
+- PostgreSQL **17.12** + pg **8.23.1** native หลาย physical sessions: Free/VIP จริงบน cluster แยกผ่านขอบรอบที่ 7, ปฏิเสธรอบที่ 8, รอบเปิดและคีย์ lock ผิดจาก SQL; epoch หาย/ก่อน epoch ถูกปฏิเสธ. เมื่อ writer ค้างยังไม่สร้าง archive, หลัง COMMIT ของ writer snapshot รับ +10 ครั้งเดียว. อ่านคืนหลังจงใจทำ COMMIT acknowledgement หายและลองใหม่ไม่เพิ่มรายการ. แยกสิทธิ์ gameplay ไม่มี snapshot read, reader ไม่มี archive INSERT, closer ไม่มี ledger INSERT. จำลองนาฬิกาเฉพาะฝั่ง closer/append guard ไม่ได้รอเที่ยงคืนจริง.
+- Planner แบบอ่านอย่างเดียวเลือกเพียงรอบเก่าสุดที่ยังอยู่ในขอบเพื่อ review และรายงาน `hold_aged_out` ถ้ามีช่องว่างเก่าเกินขอบ แทนการข้ามเงียบ. รวม **8/8 PASS** (2 native mode subtests + parent, planner 5). Managed Supabase read-only: writer guard ยังทำงาน, 0 playing, 0 archive, ไม่มี verified epoch, gameplay ไม่มี archive access. ไม่ติดตั้ง closer/reader, migration, deploy, เปลี่ยน UI v12, Production, เงินจริง, main, Codespaces หรือ schedule. ใช้ Dot/shell native/GitHub/Supabase read-only.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **84/95/35** · P4 **72/90/70** · P5 **25/0/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **70% / 76% / 48%** (70.20/75.85/48.42). ไม่เพิ่ม readiness hosted จากผล native.
+- **NEXT:** สร้าง staging-only provisional rehearsal ของ closer/read roles กับข้อมูลทดสอบแยก ตรวจไม่มีทางอ่านข้อมูลบัญชีและไม่มี overwrite; ไม่เดา epoch จริงหรืออนุญาต backfill เกินขอบจากหลักฐานนี้.
