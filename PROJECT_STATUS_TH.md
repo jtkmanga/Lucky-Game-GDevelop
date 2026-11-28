@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** Free4 isolated Staging preflight ผ่าน native; สลับผิดปลายทาง/หมดเวลาไม่เริ่ม และ writer RLS native จำกัดหนึ่งห้อง ไม่เขียนคะแนน. Shared Free4 regression 3/3. ยังไม่ใช่ hosted profile ที่เล่นได้. รวม **77% โค้ด / 85% ทดสอบ / 52% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** Scoped Free4 local 2+2 ใช้ dedicated writer, ทอยครบสี่ตาในห้องเดียว, คะแนนไม่เปลี่ยน, หมดเวลา DB ปฏิเสธและ sockets ปิด. ยังปิด profile บน hosted. รวม **77% โค้ด / 86% ทดสอบ / 52% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** runtime `0b747042-0947-4e16-8bea-5a644f5f15b8` exact `56e41aa8` SUCCESS / 1 replica / health ready `draft-auth-required`; desired source ยัง pin archive QA `5b95eb2e` แต่ flags ปิดและ credentials ถูกยกเลิกแล้ว ห้าม Redeploy desired ตรง.
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** ทำ roster/cutoff ACL ของ shared queue/mailbox และผูก dedicated writer กับ packaged QA/Auth แบบปิดโดยปริยาย; ตรวจสอง listener + sterile rollback แล้วจึงเสนอ exact hosted pilot 4 accounts พร้อมขอบเขตงบ.
+- **งานถัดไป:** ทำ hosted-only capability ที่ผูก Google Auth/TLS/dedicated writer กับ Railway+Supabase exact scope และทำ managed migration+rollback ที่ตรวจ digest/สิทธิ์ได้ ก่อนเสนอ pilot 4 accounts/2 clients ต่อ listener.
 
 ---
 
@@ -2086,3 +2086,12 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - Writer ยังไม่มี queue/mailbox scoped ACL, ไม่ wire เป็น hosted runtime, migration/replica/deploy/Google acceptance ยังไม่เริ่ม. Scale follow-up: ความเสี่ยง observer skew ที่ cap 64 จาก code review เท่านั้น, ต้องทดสอบก่อน load ramp แยกจาก pilot 4 accounts. ไม่แตะ Railway/Supabase managed/Production/UI/main/เงินจริง/งบ. ใช้ Dot, GitHub, Node และ PostgreSQL local.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **76/78/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **77% / 85% / 52%** (76.90/85.25/52.21); readiness คง **52%**.
 - **NEXT:** scoped queue/mailbox writes + runtime binding/verified QA Auth + end-to-end two listeners/rollback; exact hosted 4-account pilot หลังผ่านและได้อนุมัติเฉพาะแผน ไม่ขอเปิดเครื่องหรือเพิ่ม replica จาก preflight อย่างเดียว.
+
+
+### D15 — Scoped Free4 writer, shared queue และ roll mailbox ผ่านจริงสอง listeners ในเครื่อง (28 พ.ย. 2026)
+
+- Source `322da5e954c124209a08e6dc8aea885362f22d50` / `qa/p5-scoped-two-listener-runtime-d15` (10 ไฟล์ GitHub readback ตรง), parent `167196863f3ecfa0b52d0fb5ecdf8c8bd5353fb2`. Native PostgreSQL **17.12** และ actual packaged Node WebSockets, **physical dedicated writer login** ไม่รับสิทธิ์ role เดิม; restricted SELECT ชื่อ QA ที่มีอยู่แล้วโดยไม่แก้ profile. Scope loader ปิดใน baseline และเปิดได้เฉพาะ disposable loopback preload; auth tickets เป็น synthetic, ไม่ใช่ Google/TLS hosted.
+- Queue/seat/roll relay มี DB RLS ตาม Free4 roster, room, cutoff; command ผูก UID/socket generation/current actor/lease epoch/revision. ตรวจ marker, clock, login, roster digest, required RLS/ชื่อ policy และไม่มี Auth/orders/score writes. ชื่อ policy ไม่แทนการ review definitions/digest. Scope มี fixed room ID และไม่มีคะแนน. เมื่อหมดเวลา ปิด poll, lease updates, WebSockets และ health กลับ 503; DB cutoff เป็นอีกชั้น.
+- **Scope scenario 1/1 PASS:** 2+2 เข้า fixed room จากสอง listeners, บัญชีที่ 5 ไม่เข้าคิว, wrong binding ปฏิเสธก่อนฟัง port, policy drift ถูกปฏิเสธ; สี่คนเห็นสี่ roll receipts ตรงกัน ไม่มีคะแนนและ relay ไม่ตกค้าง, four-roll sync **1,006ms** local smoke. หลัง cutoff sockets ทั้งสี่ close 4001, health 503 ทั้งคู่, writer อ่าน/แก้ห้องไม่ได้และเพิ่มคิวไม่ได้. Guarded local cleanup ลบเฉพาะ QA room/receipts/slots/generations/binding; unrelated row revision 0 คงเดิม. รัน preflight เดิม **7/7 PASS** และ unscoped shared regression **3/3 PASS** รวม 100 local sockets/25 rooms/100 roll receipts/400 snapshots (local burst **4,167ms**). ผล soak เดิมยังเป็น benchmark ระยะยาวล่าสุด. v12 HTML hash `d63ea39bc1db1796fe3f9cf268886df0f93e7ac122be1068d0c1f754dbe38975` คงเดิม.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **81/83/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **77% / 86% / 52%** (77.40/85.75/52.21). ไม่มี Railway/Supabase managed writes, deploy, Production/main/UI v12/เงินจริง/replica/spend. ใช้ Dot, GitHub, Node และ PostgreSQL native.
+- **NEXT:** ทำ hosted-only profile ที่ pin Google QA Auth/TLS restriction, migrate/rollback rehearsal ผ่าน exact managed SQL review โดยไม่ใช้ fixtures, และยืนยัน end-to-end startup failure/credential expiry. ขออนุมัติเฉพาะ hosted 4-account+replica/budget เมื่อ artifact พร้อม; ยังไม่ใช่ 100 hosted CCU/10K capacity หรือสิทธิ์เปิด Production.
