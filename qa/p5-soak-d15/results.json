@@ -1,0 +1,127 @@
+{
+  "date": "2026-11-28",
+  "runtime_sha": "81d50bbb3710a795685616ca431127f3595610e4",
+  "node": "24.22.3",
+  "postgres": "17.12",
+  "pg_client": "8.23.1",
+  "ws": "8.22.2",
+  "scope": "local loopback, synthetic tickets only; not hosted",
+  "trials": [
+    {
+      "profile": "baseline_instrumentation",
+      "result": {
+        "activeMs": 61551,
+        "rooms": 25,
+        "peakOpen": 100,
+        "rolls": 125,
+        "skips": 75,
+        "resumes": 50,
+        "matchingSnapshots": 800,
+        "queueMs": {
+          "n": 100,
+          "p50": 105.89,
+          "p95": 111.56,
+          "max": 121.53
+        },
+        "rollMs": {
+          "n": 500,
+          "p50": 118.61,
+          "p95": 251.07,
+          "max": 368.42
+        },
+        "skipLagMs": {
+          "n": 300,
+          "p50": 35,
+          "p95": 197,
+          "max": 213
+        },
+        "resumeMs": {
+          "n": 50,
+          "p50": 6.71,
+          "p95": 20.9,
+          "max": 23.41
+        },
+        "poolMs": {
+          "n": 3158,
+          "p50": 0.06,
+          "p95": 0.68,
+          "max": 18.62
+        },
+        "advisoryLockQueryMs": {
+          "n": 202,
+          "p50": 0.12,
+          "p95": 0.64,
+          "max": 1.29
+        },
+        "dbDelta": {
+          "xact_commit": 3411,
+          "blks_hit": 163993,
+          "blks_read": 16,
+          "deadlocks": 0
+        },
+        "samples": 321,
+        "peakWorkerConnections": 10,
+        "peakWorkerActive": 2,
+        "lockWaitSamples": 0
+      }
+    },
+    {
+      "profile": "final_exact_harness",
+      "result": {
+        "activeMs": 61585,
+        "rooms": 25,
+        "peakOpen": 100,
+        "rolls": 125,
+        "skips": 75,
+        "resumes": 50,
+        "matchingSnapshots": 800,
+        "queueMs": {
+          "n": 100,
+          "p50": 106.7,
+          "p95": 114.69,
+          "max": 119.24
+        },
+        "rollMs": {
+          "n": 500,
+          "p50": 119.81,
+          "p95": 317.66,
+          "max": 318.74
+        },
+        "skipLagMs": {
+          "n": 300,
+          "p50": 33,
+          "p95": 236,
+          "max": 252
+        },
+        "resumeMs": {
+          "n": 50,
+          "p50": 7.68,
+          "p95": 13.07,
+          "max": 15.71
+        },
+        "poolMs": {
+          "n": 3156,
+          "p50": 0.06,
+          "p95": 0.6,
+          "max": 18.08
+        },
+        "advisoryLockQueryMs": {
+          "n": 202,
+          "p50": 0.13,
+          "p95": 0.82,
+          "max": 4.67
+        },
+        "dbDelta": {
+          "xact_commit": 3426,
+          "blks_hit": 211240,
+          "blks_read": 16,
+          "deadlocks": 0
+        },
+        "samples": 321,
+        "peakWorkerConnections": 10,
+        "peakWorkerActive": 2,
+        "lockWaitSamples": 0
+      }
+    }
+  ]
+}
