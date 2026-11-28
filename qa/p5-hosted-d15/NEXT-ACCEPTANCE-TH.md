@@ -1,0 +1,9 @@
+# Free4: เกณฑ์ยืนยันรุ่นล่าสุดบน Staging (ยังไม่อนุมัติให้เริ่ม)
+
+การทดสอบในเครื่องพิสูจน์กู้ห้อง, การยกเลิกก่อนเริ่ม และความเร็วในการเริ่มเกม แต่ไม่พิสูจน์ค่าใช้จ่ายหรือความจุบน Railway. รุ่นที่บันทึกใน PROJECT_STATUS_TH.md ยังไม่ใช่รุ่นที่รันอยู่.
+
+1. อ่าน deployment และ service config ฝั่ง Staging แบบ read-only. ยืนยัน project/environment/service, exact active SHA, จำนวน instance ที่รันจริง (ไม่ใช้ desired replicas แทน) และ rollback point. ถ้า desired config ต่างจาก active หรือคำสั่ง Redeploy อาจใช้ QA/empty variables ให้ถือเป็น stop condition.
+2. ตรวจว่า Supabase ปลายทางเป็นฐาน Staging แยกที่ระบุไว้, ไม่มีข้อมูลจริงอยู่ในห้องทดสอบ, และ writer อ่าน/เขียนได้เฉพาะห้อง UUID เดียวกับบัญชีทดสอบที่เจ้าของอนุญาต. ใช้แพ็กเกจเดิม; มีแผนถอน login/สิทธิ์ชั่วคราวและตรวจ sessions = 0 หลังจบ. ไม่ใช้ Production fallback.
+3. ล็อก exact commit, ห้อง, roster, เวลา cut-off และวงเงินที่ยืนยันแล้วก่อนเขียนหรือ Deploy. กำหนด abort เมื่อ provider แสดงค่าใช้จ่ายเกินขอบเขต, พบข้อมูลนอกขอบเขต, เล่นจริงกระทบ baseline, หรือ rollback/readback ใช้ไม่ได้. การอนุมัติ pilot SHA เก่าไม่ถือเป็น budget ของงานโหลดรอบใหม่. ห้ามเปิด connection flood หรือลด RLS เพื่อให้ผ่าน.
+4. รอบแรกยืนยัน shared Free4 ห้องเดียวบนสอง replicas โดยใช้บัญชีทดสอบเดิมเมื่อยืนยันได้: 2+2 คน, room/revision/seat/deadline ตรงกัน, roll/receipt ไม่ซ้ำ, วัด join→preparing→state และเทียบกับ local โดยแยกปัจจัยเครือข่าย. หากจะหยุด instance จริงเพื่อจำลองการล้ม ต้องยืนยันการควบคุม instance และขอบเขตผลกระทบก่อน. อย่าปิดห้อง scoped ตั้งแต่ต้นรอบโดยคาดว่าจะสร้างห้องที่สองในสิทธิ์เดิม.
+5. คืน active baseline, ยืนยันจำนวน instance ที่รันจริง, ลบ scoped rows/role ตามแผนที่ยืนยัน, อ่าน ledger baseline และบันทึกเวลา/ค่าใช้จ่ายที่วัดได้. หากดูต้นทุนระดับ deployment ไม่ได้ ให้ใช้การเปลี่ยนเครดิตที่วัดได้อย่างชัดเจนหรือระบุว่าไม่ทราบ. ขยาย 100/1,000/10,000 เฉพาะหลัง gate ก่อนหน้าผ่านและมี scope/budget/capacity ยืนยันใหม่.

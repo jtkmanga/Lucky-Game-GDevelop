@@ -52,7 +52,7 @@ if(phase==='before'||phase==='after'){
 if(phase==='off'){
  const pg=require(require.resolve('pg',{paths:[base]})),query=pg.Client.prototype.query;
  const counts={regular:0,formingExtra:0};
- let failExtra=0;
+ let failExtra=0,holdBinding=false,resumeBinding=null;
  pg.Client.prototype.query=function(sql,...args){
   if(typeof sql==='string'&&sql.startsWith('SELECT q.uid AS subscriber_uid')){
    const binds=args[0];
@@ -67,9 +67,21 @@ if(phase==='off'){
     }
    }
   }
+  if(holdBinding&&typeof sql==='string'&&sql.includes('INSERT INTO qa_roll_relay.connections')){
+   holdBinding=false;
+   const run=()=>query.call(this,sql,...args);
+   process.send({op:'qa-binding-held'});
+   const callback=args.at(-1);
+   if(typeof callback==='function'){resumeBinding=run;return;}
+   return new Promise((resolve,reject)=>{resumeBinding=()=>Promise.resolve(run()).then(resolve,reject);});
+  }
   return query.call(this,sql,...args);
  };
  process.on('message',msg=>{
+  if(msg?.op==='qa-hold-binding'){holdBinding=true;process.send({op:msg.op});}
+  if(msg?.op==='qa-release-binding'){
+   const resume=resumeBinding;resumeBinding=null;resume?.();process.send({op:msg.op});
+  }
   if(msg?.op==='qa-feed-counts')process.send({op:msg.op,...counts});
   if(msg?.op==='qa-fail-extra-feed'){failExtra=msg.count;process.send({op:msg.op});}
  });

@@ -35,12 +35,21 @@ async function fixture(t,{size=5,offset=0}={}){
   t.after(async()=>{if(child.exitCode===null&&child.signalCode===null){child.kill('SIGTERM');await within(end,3500,'shutdown timeout').catch(()=>child.kill('SIGKILL'));}await end;});
   const [{port}]=await within(Promise.race([once(child,'message'),end.then(()=>{throw Error(log);})]),5000,'listener missing');
   assert.equal((await fetch('http://127.0.0.1:'+port+'/health',{signal:AbortSignal.timeout(1800)})).status,200);
+  const event=async op=>{
+   let listener;
+   const pending=new Promise(resolve=>{
+    listener=m=>{if(m?.op===op)resolve(m);};
+    child.on('message',listener);
+   });
+   try{return await within(pending,5000,'worker command timeout: '+op);}
+   finally{child.off('message',listener);}
+  };
   const command=async(op,data={})=>{
-   const pending=once(child,'message');child.send({op,...data});
-   const [result]=await within(pending,2000,'worker command timeout');
+   const pending=event(op);child.send({op,...data});
+   const result=await pending;
    assert.equal(result.op,op);return result;
   };
-  return {port,pid:child.pid,log:()=>log,command,kill:async()=>{child.kill('SIGKILL');const [,signal]=await within(end,4000,'kill timeout');assert.equal(signal,'SIGKILL');},dead:()=>within(end,9000,'child did not stop after allocation'),stop:async()=>{child.kill('SIGTERM');await within(end,4000,'worker did not stop');}};
+  return {port,pid:child.pid,log:()=>log,command,event,kill:async()=>{child.kill('SIGKILL');const [,signal]=await within(end,4000,'kill timeout');assert.equal(signal,'SIGKILL');},dead:()=>within(end,9000,'child did not stop after allocation'),stop:async()=>{child.kill('SIGTERM');await within(end,4000,'worker did not stop');}};
  }
  async function connect(w,i){
   const ws=new WebSocket('ws://127.0.0.1:'+w.port+'/ws');
@@ -351,4 +360,75 @@ test('forming feed boost is temporary; failed optional reads do not disconnect a
  assert.ok(packets.every(m=>m.roomId===old.room_id&&m.revision===0));
  assert.equal(new Set(packets.map(m=>m.deadline)).size,1);
  t.diagnostic('optional probes '+counts.formingExtra+' during boost; unchanged after 800ms; waiting socket stayed open and joined the same room');
+});
+
+test('explicit queue cancel commits after allocation before bind, then all four can requeue',
+ {timeout:19000},async t=>{
+ const offset=1680;
+ const {pool,connect,worker}=await fixture(t,{size:4,offset});
+ const a=await worker(),b=await worker();
+ await b.command('qa-hold-binding');
+ const paused=b.event('qa-binding-held');
+ void paused.catch(()=>{});
+ const players=[];
+ for(let i=0;i<4;i++){
+  const c=await connect(i===1?b:a,i);players.push(c);c.join();
+  await c.wait(m=>m.type==='waiting');
+ }
+ await paused;
+ const readRooms=async()=> (await pool.query(`SELECT room_id,status,revision::int,deadline_ms,lease_owner
+  FROM game.rooms WHERE seats @> jsonb_build_array(jsonb_build_object('uid',$1::text))
+  ORDER BY created_at`,[uid(offset)])).rows;
+ const [old]=await readRooms();
+ assert.equal(old.status,'playing');assert.equal(old.deadline_ms,null);
+ assert.equal((await pool.query('SELECT count(*)::int n FROM qa_roll_relay.connections WHERE room_id=$1 AND uid=$2',
+  [old.room_id,uid(offset+1)])).rows[0].n,0);
+ await delay(120);
+ const begun=Date.now();
+ players[1].send({type:'cancel'});
+ await players[1].wait(m=>m.type==='cancelled',1700);
+ const resultMs=Date.now()-begun;
+ await b.command('qa-release-binding');
+ await Promise.all(players.map(c=>c.wait(m=>m.type==='cancelled',4000)));
+ assert.ok(players.every(c=>!c.msgs.some(m=>m.type==='state')));
+ const [closed]=await readRooms();
+ assert.deepEqual(closed,{room_id:old.room_id,status:'closed',revision:0,deadline_ms:null,lease_owner:null});
+ assert.equal((await pool.query('SELECT count(*)::int n FROM game.turn_receipts WHERE room_id=$1',[old.room_id])).rows[0].n,0);
+ await delay(140);
+ for(const c of players)c.join();
+ const restarted=await Promise.all(players.map(c=>c.wait(m=>m.type==='state',5500)));
+ assert.notEqual(restarted[0].roomId,old.room_id);
+ assert.ok(restarted.every(m=>m.roomId===restarted[0].roomId));
+ assert.equal(new Set(restarted.map(m=>m.seat)).size,4);
+ assert.deepEqual((await readRooms()).map(r=>r.status),['closed','playing']);
+ t.diagnostic('explicit cancel acknowledged in '+resultMs+'ms while bind held; zero receipts; exactly one replacement room');
+});
+
+test('old queue generation cannot replace resumed binding or cancel a started room',
+ {timeout:19000},async t=>{
+ const offset=1780;
+ const f=await formingAfterCrash(t,offset);
+ const {pool,old,clients,a,b,connect}=f;
+ const {allocator}=require('../../backend/railway/shared-free-queue.cjs');
+ const {rollMailbox}=require('../../backend/railway/roll-mailbox.cjs');
+ const {randomUUID}=require('node:crypto');
+ const writer=new Pool({connectionString:process.env.LUCKY_QA_WORKER_URL});
+ t.after(()=>writer.end());
+ const queue=allocator(writer,randomUUID()),mail=rollMailbox(writer);
+ const exact=async n=>(await pool.query(`SELECT a.generation AS queued,b.generation AS bound
+  FROM qa_durable_match.seats a JOIN qa_roll_relay.connections b USING(room_id,uid)
+  WHERE a.room_id=$1 AND a.uid=$2`,[old.room_id,uid(offset+n)])).rows[0];
+ const {queued,bound}=await exact(1);
+ assert.notEqual(queued,bound);
+ assert.equal(await mail.bind(old.room_id,uid(offset+1),queued,{queued:true}),false);
+ assert.equal(await queue.cancelIntent(uid(offset+1),queued),false);
+ assert.deepEqual(await exact(1),{queued,bound});
+ assert.equal((await f.rows())[0].deadline_ms,null);
+ const fourth=await connect(b,3);fourth.join(old.room_id);
+ const started=await Promise.all([...clients,fourth].map(c=>c.wait(m=>m.type==='state')));
+ const deadline=started[0].deadline;
+ assert.ok(deadline>0);
+ assert.equal(await queue.cancelIntent(uid(offset+1),queued),false);
+ assert.equal((await f.rows())[0].deadline_ms,String(deadline));
+ assert.ok([...clients,fourth].every(c=>!c.msgs.some(m=>m.type==='cancelled')));
 });

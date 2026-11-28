@@ -51,6 +51,32 @@ function allocator(pool,owner,scope=null){
     return (await c.query('DELETE FROM qa_durable_match.waiting WHERE uid=$1 AND generation=$2',[uid,generation])).rowCount===1;
    });
   },
+  async cancelIntent(uid,generation){
+   uid=id(uid);generation=id(generation);
+   return withTx(pool,async c=>{
+    await lock(c); // serialize with queue removal and seat allocation
+    const removed=await c.query('DELETE FROM qa_durable_match.waiting WHERE uid=$1 AND generation=$2',[uid,generation]);
+    if(removed.rowCount)return true;
+    const assigned=await c.query(`SELECT r.room_id,r.status
+      FROM qa_durable_match.seats s JOIN game.rooms r USING(room_id)
+      WHERE s.uid=$1 AND s.generation=$2 AND r.mode='free'
+       AND r.revision=0 AND r.deadline_ms IS NULL AND r.status IN ('playing','closed')
+       AND r.seats->s.seat::int->>'uid'=s.uid::text
+      FOR UPDATE OF r`,[uid,generation]);
+    if(!assigned.rowCount)return false;
+    const room=assigned.rows[0];
+    if(room.status==='closed')return true; // idempotent after ambiguous COMMIT
+    // A resumed or replaced socket may have bound while this transaction
+    // waited for the row. Read its generation with a fresh statement, under
+    // the same room lock used to exclude new bindings.
+    const closed=await c.query(`UPDATE game.rooms r
+      SET status='closed',lease_owner=NULL,lease_until=NULL,updated_at=clock_timestamp()
+      WHERE r.room_id=$1 AND r.status='playing' AND r.revision=0 AND r.deadline_ms IS NULL
+       AND NOT EXISTS(SELECT FROM qa_roll_relay.connections b
+        WHERE b.room_id=r.room_id AND b.uid=$2 AND b.generation<>$3)`,[room.room_id,uid,generation]);
+    return closed.rowCount===1;
+   });
+  },
   async allocate(kind,roomId){
    kind=mode(kind);roomId=id(roomId);
    if(scope&&roomId!==scope.roomId)throw Error('P5_SCOPE_WRONG_ROOM');
@@ -100,10 +126,10 @@ function allocator(pool,owner,scope=null){
        AND w.expires_at>statement_timestamp()
      RETURNING w.uid
     )
-    SELECT x.uid,k.uid IS NOT NULL AS waiting,r.room_id
+    SELECT x.uid,k.uid IS NOT NULL AS waiting,r.room_id,r.status AS room_status
     FROM wanted x LEFT JOIN keep k USING(uid)
     LEFT JOIN qa_durable_match.seats s ON s.uid=x.uid AND s.generation=x.generation
-    LEFT JOIN game.rooms r ON r.room_id=s.room_id AND r.status='playing' AND r.mode='free'`,
+    LEFT JOIN game.rooms r ON r.room_id=s.room_id AND r.mode='free' AND (r.status='playing' OR (r.status='closed' AND r.revision=0 AND r.deadline_ms IS NULL))`,
     [interests.map(x=>id(x.uid)),interests.map(x=>id(x.generation))]);
    return result.rows;
    });

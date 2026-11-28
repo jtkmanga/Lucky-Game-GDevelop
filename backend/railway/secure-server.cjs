@@ -364,7 +364,7 @@ function retireOtherObserver(uid,ws){
  const prior=observers.get(uid);
  if(prior&&prior.ws!==ws){prior.stop();prior.ws.close(4000,'duplicate session');}
 }
-async function attachRemoteRoom(ws,uid,roomId,firstEvent='resume',stillCurrent=()=>true,silent=false){
+async function attachRemoteRoom(ws,uid,roomId,firstEvent='resume',stillCurrent=()=>true,silent=false,generation){
  if(!store.readRemoteRoomFeed)return false;
  const release=observerSlots.acquire(uid);
  if(!release)return false;
@@ -372,8 +372,6 @@ async function attachRemoteRoom(ws,uid,roomId,firstEvent='resume',stillCurrent=(
  try{
  const initial=await store.readRemoteRoomFeed.one(uid,roomId);
  if(!initial||initial.status!=='playing'||ws.readyState!==WebSocket.OPEN||shuttingDown||!stillCurrent())return false;
- const prior=observers.get(uid);
- if(prior){prior.stop();prior.ws.close(4000,'duplicate session');}
  let stopped=false, revision=-1n, epoch=0n, errors=0;
  const current=()=>!stopped&&observers.get(uid)===entry&&ws.readyState===WebSocket.OPEN&&!shuttingDown;
  const stop=()=>{
@@ -420,8 +418,9 @@ async function attachRemoteRoom(ws,uid,roomId,firstEvent='resume',stillCurrent=(
  const entry={ws,uid,roomId,forming:Boolean(sharedQueue&&initial.revision==='0'&&initial.deadline_ms===null),
   probeFrom:Infinity,probeUntil:0,stop,fail,deliver,current,recoveryFailures:0,
   roll:()=>requestRelayRoll(ws,String(epoch),String(revision))};
- if(store.rollMailbox)await bindRollSocket(ws,uid,roomId,()=>!shuttingDown&&stillCurrent());
+ if(store.rollMailbox&& !await bindRollSocket(ws,uid,roomId,()=>!shuttingDown&&stillCurrent(),generation))return false;
  if(ws.readyState!==WebSocket.OPEN||shuttingDown||!stillCurrent())return false;
+ retireOtherObserver(uid,ws);
  observers.set(uid,entry);ws.observer=entry;
  try{
   if(entry.forming){
@@ -435,14 +434,14 @@ async function attachRemoteRoom(ws,uid,roomId,firstEvent='resume',stillCurrent=(
  attached=true;return true;
  }finally{if(!attached)release();}
 }
-async function bindRollSocket(ws,uid,roomId,current){
+async function bindRollSocket(ws,uid,roomId,current,queueGeneration){
  if(!store.rollMailbox)return;
  const mailbox=store.rollMailbox;
- const generation=crypto.randomUUID();
- if(!await mailbox.bind(roomId,uid,generation))throw Error('Room roll session unavailable');
+ const generation=queueGeneration??crypto.randomUUID();
+ if(!await mailbox.bind(roomId,uid,generation,{queued:queueGeneration!==undefined}))throw Error('Room roll session unavailable');
  const dispose=()=>mailbox.detach(roomId,uid,generation).catch(()=>{});
- if(ws.readyState!==WebSocket.OPEN||!current()){await dispose();return;}
- ws.rollBinding={roomId,uid,generation,dispose};
+ if(ws.readyState!==WebSocket.OPEN||!current()){await dispose();return false;}
+ ws.rollBinding={roomId,uid,generation,dispose};return true;
 }
 async function requestRelayRoll(ws,epoch,revision){
  const b=ws.rollBinding;
@@ -482,17 +481,20 @@ function dropQueue(entry){
 function queueCurrent(entry){
  return !shuttingDown&&sharedWaiters.get(entry.uid)===entry&&entry.ws.readyState===WebSocket.OPEN;
 }
-async function deliverSharedRoom(ws,uid,roomId,event,stillCurrent=()=>true){
+async function deliverSharedRoom(ws,uid,roomId,event,stillCurrent=()=>true,generation){
  const room=await restoreRoom(roomId);
  if(ws.readyState!==WebSocket.OPEN||shuttingDown||!stillCurrent())return false;
- if(!room)return attachRemoteRoom(ws,uid,roomId,event,stillCurrent);
+ if(!room)return attachRemoteRoom(ws,uid,roomId,event,stillCurrent,false,generation);
  const local=room.seats.find(s=>s.uid===uid);
  if(!local||room.halted||room.game.over||room.mode!=='free')return false;
  const old=local.ws;
+ if(!await bindRollSocket(ws,uid,roomId,()=>local.ws===old&&!room.halted&&stillCurrent(),generation))return false;
+ if(ws.readyState!==WebSocket.OPEN||local.ws!==old||room.halted||!stillCurrent()){
+  if(ws.rollBinding?.roomId===roomId){ws.rollBinding.dispose();ws.rollBinding=null;}
+  return false;
+ }
  if(old&&old!==ws){old.session=null;old.close(4000,'duplicate session');}
  local.ws=ws;ws.session=local;
- await bindRollSocket(ws,uid,roomId,()=>local.ws===ws&&stillCurrent());
- if(ws.readyState!==WebSocket.OPEN||local.ws!==ws||room.halted||!stillCurrent())return false;
  retireOtherObserver(uid,ws);
  if(sharedQueue&&room.revision===0&&room.deadline===null){prepareStartSocket(ws,event);return true;}
  send(ws,{type:'state',roomId,revision:room.revision,seat:local.index,game:verifiedRoomSnapshot(room),
@@ -553,9 +555,13 @@ function scheduleSharedQueue(){
    for(const e of batch){
     if(!queueCurrent(e)||e.cancelling||!e.release)continue;
     const row=byUid.get(e.uid),roomId=e.assignedRoom??row?.room_id;
+    if(row?.room_status==='closed'){
+     dropQueue(e);releaseWaiter(e);send(e.ws,{type:'cancelled'});continue;
+    }
     if(roomId){
      try{
-      if(await deliverSharedRoom(e.ws,e.uid,roomId,e.assignedRoom?'resume':'start',()=>queueCurrent(e)&&!e.cancelling)){
+      if(await deliverSharedRoom(e.ws,e.uid,roomId,e.assignedRoom?'resume':'start',
+         ()=>queueCurrent(e)&&!e.cancelling,e.assignedRoom?undefined:e.generation)){
        dropQueue(e);releaseWaiter(e); // observer acquired its own same-UID slot
       }else if(queueCurrent(e)&&e.assignedRoom&&
          (await store.readRemoteRoomFeed.one(e.uid,roomId,true))?.status==='closed'&&queueCurrent(e)){
@@ -1061,7 +1067,7 @@ async function handle(ws,msg){
    e.cancelling=true;
    try{
     await e.registerTask?.catch(()=>{});
-    const cancelled=!e.attempted||await sharedQueue.cancel(e.uid,e.generation);
+    const cancelled=!e.attempted||await sharedQueue.cancelIntent(e.uid,e.generation);
     if(cancelled&&queueCurrent(e)){dropQueue(e);releaseWaiter(e);send(ws,{type:'cancelled'});}
    }finally{e.cancelling=false;}
   }

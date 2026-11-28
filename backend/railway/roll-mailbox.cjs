@@ -2,11 +2,18 @@
 function enableRollMailbox(){return false;} // only QA preload replaces this
 function rollMailbox(pool){
  return {
-  async bind(roomId,uid,generation){
-   const q=await pool.query(`INSERT INTO qa_roll_relay.connections(room_id,uid,generation)
-    SELECT room_id,$2,$3 FROM game.rooms WHERE room_id=$1 AND status='playing' AND mode='free'
+  async bind(roomId,uid,generation,{queued=false}={}){
+   const q=await pool.query(`WITH bindable AS MATERIALIZED (
+     SELECT room_id FROM game.rooms WHERE room_id=$1 AND status='playing' AND mode='free'
       AND lease_until>clock_timestamp() AND seats @> jsonb_build_array(jsonb_build_object('uid',$2::uuid::text))
-    ON CONFLICT(room_id,uid) DO UPDATE SET generation=excluded.generation`,[roomId,uid,generation]);
+      ${queued?`AND EXISTS(SELECT FROM qa_durable_match.seats a
+       WHERE a.room_id=game.rooms.room_id AND a.uid=$2 AND a.generation=$3::uuid)`:""}
+     FOR KEY SHARE
+    )
+    INSERT INTO qa_roll_relay.connections(room_id,uid,generation)
+    SELECT room_id,$2,$3 FROM bindable
+    ON CONFLICT(room_id,uid) DO UPDATE SET generation=excluded.generation
+    ${queued?"WHERE qa_roll_relay.connections.generation=excluded.generation":""}`,[roomId,uid,generation]);
    return q.rowCount===1;
   },
   async detach(roomId,uid,generation){
