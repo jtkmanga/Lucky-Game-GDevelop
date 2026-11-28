@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** ตรวจฐาน Supabase แยกและ Railway rollback/เครดิตแล้วแบบ read-only. Free4 e412376d ยังไม่ Deploy; รออนุมัติรอบ Staging exact SHA/2 replicas/15 นาที/≤$0.25. รวม **79% โค้ด / 87% ทดสอบ / 54% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** Free4 e412376d ขึ้น Staging 2 replicas แต่ Supavisor ปฏิเสธล็อกอินก่อนเริ่มเกม. คืน baseline 1/1 และล้างรอบทดสอบแล้ว. รวม **79% โค้ด / 87% ทดสอบ / 54% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -12,9 +12,9 @@
 ## สถานะปัจจุบัน / เริ่มงานจากตรงนี้ (28 พ.ย. 2026, เวลาไทย)
 
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
-- **Railway Staging:** active `11bb1101-cd06-4dfe-bb9c-d5139ec28684` exact `56e41aa8`, health ready และ deployment Details **1 replica**, pilot REMOVED. Service desired metadata ยังค้าง QA SHA/2 replicas จาก provider rollback; ปิด flags/blank secret แบบ skipDeploys/no patch. **ห้าม Redeploy desired ตรง.**
+- **Railway Staging:** active `d83b9750-a7c3-4429-909c-e2b96fbd1cb1` exact `56e41aa8`, online 1/1 และ startup log listening; e412376d pilot REMOVED. Desired metadata ยัง QA/2 replicas; ปิด flags/blank scoped secret แบบ skipDeploys/no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** ขออนุมัติรอบ Staging หนึ่งครั้งตาม SHA และวงเงินท้ายไฟล์ ก่อน apply scoped writer และ Deploy; ห้าม Redeploy desired ที่ค้าง.
+- **งานถัดไป:** ยืนยันการล็อกอินของ writer ชั่วคราวผ่าน Supavisor/TLS ก่อนเสนอรอบ Staging ใหม่; ยังไม่สลับ deployment.
 
 ---
 
@@ -2198,3 +2198,13 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - **Rollback/cleanup:** บันทึก active exact baseline ก่อนเปลี่ยน, stage ค่า scoped และ verify diff เท่านั้นหลังอนุมัติ; accept เฉพาะ exact SHA. SHA256 PREPARE `273b9a3957d0c103ccc2a1d8115dc16aab4fa6f9885f65179fe0a6775cd8c7da`, CLEANUP `ce937b81249bd045bfca65f1812b34f22ea5798e8472e29042aefe5134224125`; prepare มี room/roster/window guard และ login อายุสั้น. คืน [deployment snapshot](https://docs.railway.com/deployments/deployment-actions) `11bb1101` แล้วตรวจ SHA/health/**1 running**/no patch; ปิด scoped login รอ sessions 0 ก่อน exact cleanup; ตรวจ ledger 3/70, ไม่มี temp rows/schema/role และเก็บยอด trial ก่อน/หลัง. ห้ามลบ baseline หรือเปิดเผย secret/UID.
 - **ผลวันนี้:** no change Railway/Supabase, no hosted rollout/test, no scheduled task, **ค่าใช้จ่ายใหม่ของ preflight $0**. P0 **100/100/ไม่เกี่ยว**, P1 **90/95/80**, P2 **90/98/65**, P3 **88/98/46**, P4 **76/95/77**, P5 **98/99/20**, P6 **0/0/0**. รวม **79% โค้ด / 87% ทดสอบ / 54% พร้อมจริง** (79.10/87.35/54.32) จนกว่าจะมีผล hosted acceptance ใหม่.
 - **NEXT (owner gate):** อนุมัติ exact candidate + สอง replicas/15 นาที/≤$0.25 และ scoped writes/cleanup รอบเดียวข้างต้น; ถ้าไม่อนุมัติ ห้าม stage/apply/accept หรือใช้งบเดิมของ SHA เก่า.
+
+
+### D15 — Free4 e412376d บน Staging หยุดที่ Supavisor auth; rollback/cleanup ผ่าน (28 พ.ย. 2026)
+
+- เจ้าของอนุมัติ exact `e412376d001390933b2b5f23942830f83172f3de` / สอง replicas / 15 นาที / ≤$0.25 / 4 บัญชีทดสอบ / ฐานแยกและ cleanup. Commit patch `f656c4e0-94c8-4abe-b6c1-991b052c8bcb` เฉพาะ service Staging เดิม ผู้ใช้ยืนยันผ่านการ์ด. Stage pin SHA/2 replicas iad/limits 1 vCPU และ 500 MB ต่อ replica, isolated writer/auth, no shared variables. Supabase isolated `tpwmcozkzlvolehozzri` prepare receipt `20261128162642` สร้าง scope หนึ่งห้องและ role อายุสั้น; readback พบ LOGIN/cutoff ตรง, role ไม่เป็นสมาชิก authenticator.
+- **Hosted FAIL ที่ startup ก่อนเริ่มเกม:** Railway deployment `525d1393-d28e-44be-ba89-f14701cf9e6f` ตรง SHA และ boot 2 VMs แต่ทั้งสอง fail closed `28P01`; Supavisor จัดประเภท **password authentication failed** สองครั้งเวลา 16:27:40 UTC. ยังไม่ทราบว่า provisioning/cache/credentials delivery ส่วนใดทำให้เกิดการปฏิเสธ; ไม่สรุปว่ารหัสไม่ตรงหรือ cache อย่างใดอย่างหนึ่ง. **ไม่ได้รัน** Google reauthentication/Free4 2+2/turn receipts/latency/load รอบนี้. ไม่มี retry redeploy และไม่ได้เปิด permissive auth, fallback database หรือเปลี่ยน UI v12/Production/เงินจริง.
+- **Rollback PASS** ตามแผน: exact baseline SHA `56e41aa8b6d70fc024e59d97bcad47de6a558f88` restored เป็น active deployment `d83b9750-a7c3-4429-909c-e2b96fbd1cb1`, status SUCCESS **1/1 running**, no pending patch, log บอก listening on 8080. Pilot REMOVED; สร้าง 16:27:22.707 → ถูกถอด 16:29:32.327 UTC (**129.620 s** ของ deployment envelope). Service desired source ยัง `qa/p5-queue-cancel-d15` / 2 replicas; **ห้าม Redeploy desired โดยตรง**. ปิด pilot flag และล้าง scoped vars แบบ skipDeploys; ไม่เกิด deploy เพิ่ม.
+- **Cleanup PASS**: writer NOLOGIN/PASSWORD NULL receipt `20261128162941` และ sessions 0; pre-clean scoped seat/connection/command rows 0. ผู้ใช้ยืนยันการ์ดล้างเฉพาะรอบนี้, receipt `20261128163208`; readback ไม่มี 3 scratch schemas/role/sessions/playing room, baseline marker 1 และ ledger **3 แถว/70 แต้ม** คงเดิม.
+- **ค่าใช้จ่าย:** มาตรวัด trial workspace หน้า Railway แสดง **$4.96 ก่อนและหลัง** (delta ที่แสดง $0.00 แบบปัดเศษ; ไม่ใช่ยอดจริงของ pilot และไม่อ้างว่าฟรี). ไม่ซื้อเครดิต/ไม่เปลี่ยนแพ็กเกจ. ไม่มีตัวเลข hosted game latency; ใช้หลักฐาน local รอบก่อน 10/10 และ 100 sockets queue p95 290.01ms เท่านั้น. P0 **100/100/ไม่เกี่ยว**, P1 **90/95/80**, P2 **90/98/65**, P3 **88/98/46**, P4 **76/95/77**, P5 **98/99/20**, P6 **0/0/0**. รวม **79% โค้ด / 87% ทดสอบ / 54% พร้อมจริง** (79.10/87.35/54.32); ไม่เพิ่ม readiness จากการ deploy ไม่ผ่าน.
+- **NEXT:** ยืนยัน exact temporary login ผ่าน Supavisor session pooler/TLS ก่อนสลับ traffic หรือเริ่มรอบ hosted ใหม่ (ไม่ใช้แค่ pg_roles); แยก authentication/provisioning timing จาก runtime delivery, ใช้ขอบเขต credential/role และ timeout เดิม, ไม่ใช้ fallback/ไม่ลด TLS. ต้องมี readback preflight ผ่านก่อนเสนอรอบ hosted ใหม่; อนุมัติรอบ e412376d นี้ใช้แล้วและปิดครบ.
