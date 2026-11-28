@@ -20,4 +20,5 @@ sql="$here/../../backend/supabase"
 printf "ALTER ROLE lucky_game_server_login PASSWORD '%s';\n" "$password" |
  "$PGBIN/psql" -Xq -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U lucky_queue_lab -d lucky_queue_qa
 export LUCKY_QA_WORKER_URL="postgresql://lucky_game_server_login:$password@127.0.0.1:$port/lucky_queue_qa"
-LUCKY_QA_DATABASE_URL="postgresql://lucky_queue_lab:$password@127.0.0.1:$port/lucky_queue_qa" node --test "$here/sync.test.cjs"
+case "${LUCKY_QA_QUEUE_CASE:-sync}" in sync|contention) ;; *) exit 2;; esac
+LUCKY_QA_DATABASE_URL="postgresql://lucky_queue_lab:$password@127.0.0.1:$port/lucky_queue_qa" node --test "$here/${LUCKY_QA_QUEUE_CASE:-sync}.test.cjs"

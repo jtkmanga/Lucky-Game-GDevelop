@@ -546,11 +546,14 @@ function scheduleSharedQueue(){
     // Reconcile the same ID after a lost COMMIT reply.
     pendingAllocation=candidate;
     const allocation=await sharedQueue.allocate('free',candidate);
-    pendingAllocation=null;
-    if(allocation)await restoreRoom(allocation.roomId);
+    if(!allocation?.deferred){
+     pendingAllocation=null;
+     if(allocation)await restoreRoom(allocation.roomId);
+    }
    }
    const registered=batch.filter(e=>queueCurrent(e)&&e.registered&&!e.cancelling);
    const status=await sharedQueue.watch(registered);
+   if(status===null)return; // no snapshot; retry without dropping waiters
    const byUid=new Map(status.map(row=>[row.uid,row]));
    for(const e of batch){
     if(!queueCurrent(e)||e.cancelling||!e.release)continue;

@@ -162,3 +162,32 @@ test('two workers recover one committed allocation when its acknowledgement disa
  assert.deepEqual(assigned.rows,[{n:4,u:4,r:1}]);
  assert.deepEqual(starts.map(x=>x.seat),[0,1,2,3]);
 });
+
+test('waiting sockets survive a contended allocator and recover one full room',
+ {timeout:18000},async t=>{
+ const offset=2100;
+ const {a,b,pool,connect}=await fixture(t,{size:4,offset});
+ const clients=[];
+ for(let i=0;i<3;i++){
+  const x=await connect(i%2?a:b,i);clients.push(x);x.join();
+  await x.wait(m=>m.type==='waiting');
+ }
+ const lock=await pool.connect();
+ let held=false,released;
+ try{
+  await lock.query('BEGIN');held=true;
+  await lock.query('SELECT pg_advisory_xact_lock(451750,1282)');
+  const last=await connect(a,3);clients.push(last);last.join();
+  await delay(2250);
+  assert.ok(clients.every(c=>c.ws.readyState===WebSocket.OPEN&&!c.msgs.some(m=>m.type==='state')));
+  await lock.query('COMMIT');held=false;released=Date.now();
+ }finally{if(held)await lock.query('ROLLBACK').catch(()=>{});lock.release();}
+ const result=await Promise.all(clients.map(c=>c.wait(m=>m.type==='state',5500)));
+ const room=result[0].roomId;
+ assert.deepEqual(result.map(m=>[m.roomId,m.revision,m.seat]),[0,1,2,3].map(i=>[room,0,i]));
+ const match=await pool.query(`SELECT room_id FROM game.rooms WHERE seats @>
+  jsonb_build_array(jsonb_build_object('uid',$1::text))`,[uid(offset)]);
+ assert.deepEqual(match.rows,[{room_id:room}]);
+ assert.equal((await pool.query('SELECT count(*)::int n FROM game.turn_receipts WHERE room_id=$1',[room])).rows[0].n,0);
+ t.diagnostic('held real lock 2250ms; sockets remained open and started the only FIFO room '+(Date.now()-released)+'ms after release');
+});

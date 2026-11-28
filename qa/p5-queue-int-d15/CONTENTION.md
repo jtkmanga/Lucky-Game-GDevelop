@@ -1,0 +1,7 @@
+# Free4 allocation contention (local QA only)
+
+Build the packaged server and run the usual `run-local.sh` using the disposable PostgreSQL 17 binaries. Set `LUCKY_QA_QUEUE_CASE=contention` to run the lock-fixture comparison. With the fixture copied to the unchanged parent workspace, set `LUCKY_QA_LOCK_EXPECT=legacy`; on the candidate leave that flag unset. Neither path can target a database other than the disposable loopback cluster.
+
+The fixture uses two separate database pools, 65 ms of synthetic delay per successful statement, and a real 2,250 ms transaction-scoped advisory lock. It checks that optional work defers without a false empty snapshot, then validates FIFO, generation replacement, fresh position after expiry, the active-room gate, and replay of the same allocation ID. The ordinary socket suite also holds the real lock across three waiting players and a fourth join while two packaged processes are live. No player is disconnected or shown a premature room, and release admits exactly one FIFO room.
+
+Register/cancel still require serialization and may time out if another writer holds the lock. Optional allocation/watch/prune use try-lock. The server preserves a pending allocation ID across a deferred attempt and does not interpret a deferred watch as cancellation. No DDL, new grants, or hosted load are part of this change. Synthetic statement latency and local performance do not establish hosted latency or capacity.

@@ -22,6 +22,9 @@ async function withTx(pool,fn){
  }finally{c.release(!good);}
 }
 async function lock(c){await c.query('SELECT pg_advisory_xact_lock(451750,1282)');}
+async function tryLock(c){
+ return (await c.query('SELECT pg_try_advisory_xact_lock(451750,1282) AS acquired')).rows[0]?.acquired===true;
+}
 function allocator(pool,owner,scope=null){
  owner=id(owner);
  return {
@@ -29,18 +32,34 @@ function allocator(pool,owner,scope=null){
    uid=id(uid);kind=mode(kind);generation=id(generation);
    return withTx(pool,async c=>{
     await lock(c);
-    // Fail safe for a durable room previously created without this queue.
-    const prior=await c.query(`SELECT room_id FROM game.rooms
-     WHERE status='playing' AND seats @> jsonb_build_array(jsonb_build_object('uid',$1::text)) LIMIT 2`,[uid]);
-    if(prior.rowCount>1)throw Error('multiple active rooms; operator reconciliation required');
-    if(prior.rowCount)return {state:'assigned',roomId:prior.rows[0].room_id};
-    await c.query('DELETE FROM qa_durable_match.seats WHERE uid=$1',[uid]);
-    const keep=await c.query(`UPDATE qa_durable_match.waiting SET generation=$3,expires_at=clock_timestamp()+interval '30 seconds'
-     WHERE uid=$1 AND mode=$2 AND expires_at>clock_timestamp()`,[uid,kind,generation]);
-    if(!keep.rowCount){
-     await c.query('DELETE FROM qa_durable_match.waiting WHERE uid=$1',[uid]);
-     await c.query("INSERT INTO qa_durable_match.waiting(uid,mode,generation,expires_at) VALUES($1,$2,$3,clock_timestamp()+interval '30 seconds')",[uid,kind,generation]);
-    }
+    // One round trip under the advisory lock. A resumable room fences all
+    // writes. An expired registration gets a new FIFO position; an active
+    // replacement keeps its position and only changes generation/expiry.
+    const result=await c.query(`WITH prior AS MATERIALIZED (
+     SELECT room_id FROM game.rooms WHERE status='playing'
+      AND seats @> jsonb_build_array(jsonb_build_object('uid',$1::uuid::text)) LIMIT 2
+    ), clear_stale_seat AS (
+     DELETE FROM qa_durable_match.seats WHERE uid=$1 AND NOT EXISTS(SELECT FROM prior)
+    ), queue_keep AS (
+     UPDATE qa_durable_match.waiting w
+     SET generation=$3,expires_at=statement_timestamp()+interval '30 seconds'
+     WHERE w.uid=$1 AND w.mode=$2 AND w.expires_at>statement_timestamp() AND NOT EXISTS(SELECT FROM prior)
+     RETURNING uid
+    ), queue_upsert AS (
+     INSERT INTO qa_durable_match.waiting(uid,mode,generation,expires_at)
+     SELECT $1,$2,$3,statement_timestamp()+interval '30 seconds'
+     WHERE NOT EXISTS(SELECT FROM prior) AND NOT EXISTS(SELECT FROM queue_keep)
+     ON CONFLICT(uid) DO UPDATE SET mode=excluded.mode,generation=excluded.generation,
+       expires_at=excluded.expires_at,position=DEFAULT
+     RETURNING uid
+    )
+    SELECT (SELECT count(*)::int FROM prior) AS prior_count,
+     (SELECT room_id FROM prior LIMIT 1) AS room_id,
+     (EXISTS(SELECT FROM queue_keep) OR EXISTS(SELECT FROM queue_upsert)) AS queued`,[uid,kind,generation]);
+    const row=result.rows[0];
+    if(row.prior_count>1)throw Error('multiple active rooms; operator reconciliation required');
+    if(row.prior_count===1)return {state:'assigned',roomId:row.room_id};
+    if(!row.queued)throw Error('registration not confirmed');
     return {state:'waiting'};
    });
   },
@@ -81,7 +100,7 @@ function allocator(pool,owner,scope=null){
    kind=mode(kind);roomId=id(roomId);
    if(scope&&roomId!==scope.roomId)throw Error('P5_SCOPE_WRONG_ROOM');
    return withTx(pool,async c=>{
-    await lock(c);
+    if(!await tryLock(c))return {deferred:true};
     const replay=await c.query('SELECT mode,lease_owner FROM game.rooms WHERE room_id=$1',[roomId]);
     if(replay.rowCount){
      if(replay.rows[0].mode!==kind||(!scope&&replay.rows[0].lease_owner!==owner))throw Error('room id belongs to another allocation');
@@ -117,7 +136,7 @@ function allocator(pool,owner,scope=null){
    if(!Array.isArray(interests)||interests.length>64)throw Error('Queue watch bound exceeded');
    if(!interests.length)return [];
    return withTx(pool,async c=>{
-   await lock(c);
+   if(!await tryLock(c))return null;
    const result=await c.query(`WITH wanted AS (
      SELECT * FROM unnest($1::uuid[],$2::uuid[]) z(uid,generation)
     ), keep AS (
@@ -136,7 +155,7 @@ function allocator(pool,owner,scope=null){
   },
   async prune(){
    await withTx(pool,async c=>{
-   await lock(c);
+   if(!await tryLock(c))return;
    await c.query(`DELETE FROM qa_durable_match.waiting
     WHERE ctid IN(SELECT ctid FROM qa_durable_match.waiting WHERE expires_at<=statement_timestamp()
        ORDER BY expires_at LIMIT 64)`);

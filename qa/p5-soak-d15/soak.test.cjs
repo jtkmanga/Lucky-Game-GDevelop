@@ -184,6 +184,7 @@ test('100 Free4 sockets through three real deadlines with 50 cross-listener reco
  const summary={activeMs,rooms:25,peakOpen:100,rolls:125,skips:75,resumes:50,matchingSnapshots:800,
   queueMs:percent(queueDelay),rollMs:percent(rollDelay),skipLagMs:percent(skipLag),resumeMs:percent(resumeDelay),
   poolMs:percent(metrics.flatMap(m=>m.pool)),advisoryLockQueryMs:percent(metrics.flatMap(m=>m.locks)),
+  optionalLockQueryMs:percent(metrics.flatMap(m=>m.optionalLocks)),
   queueStageMs:{joinToPreparing:percent(joinToPreparing),preparingToState:percent(preparingToState)},
   observerFeedMs:percent(metrics.flatMap(m=>m.observerFeed)),
   startupQueryMs:Object.fromEntries(['startupSeat','startupArm','startupRead'].map(k=>[k,percent(metrics.flatMap(m=>m[k]))])),

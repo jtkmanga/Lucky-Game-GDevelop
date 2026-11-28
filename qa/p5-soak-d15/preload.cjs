@@ -30,7 +30,7 @@ http.Server.prototype.listen=function(port,host){
 
 const {performance}=require('node:perf_hooks');
 const pg=require(require.resolve('pg',{paths:[base]}));
-const metrics={pool:[],locks:[],startupSeat:[],startupArm:[],startupRead:[],observerFeed:[]};
+const metrics={pool:[],locks:[],optionalLocks:[],startupSeat:[],startupArm:[],startupRead:[],observerFeed:[]};
 function record(dest,start){
  if(dest.length<30000)dest.push(performance.now()-start);
 }
@@ -52,6 +52,7 @@ wrap(pg.Pool.prototype,'connect',()=>metrics.pool);
 wrap(pg.Client.prototype,'query',a=>{
  const q=a[0];if(typeof q!=='string')return null;
  if(q.startsWith('SELECT q.uid AS subscriber_uid'))return metrics.observerFeed;
+ if(q.startsWith('SELECT pg_try_advisory_xact_lock'))return metrics.optionalLocks;
  if(q.startsWith('SELECT pg_advisory_xact_lock'))return metrics.locks;
  if(q.startsWith('UPDATE qa_roll_relay.connections c'))return metrics.startupSeat;
  if(q.includes('i(id,epoch,eligible)'))return metrics.startupArm;
