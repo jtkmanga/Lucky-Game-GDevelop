@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** ผ่าน hosted VIP/Free archive QA และล้าง fixtures แล้ว. P5 สอง Node processes สร้างห้อง/จองที่นั่งแบบ atomic บน PostgreSQL local, กลับที่นั่งเดิมหลังเปลี่ยน owner และจัดคิวจำลอง 100 คนครบ 25 ห้อง. ยังไม่ใช่ hosted WebSocket หรือ 100 CCU. รวม **74% โค้ด / 80% ทดสอบ / 52% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** Hosted VIP/Free archive QA ผ่านและล้าง fixtures แล้ว. P5 PostgreSQL local จัดคิว 100 คนจำลองครบ 25 ห้อง และทดสอบ WebSocket loopback กลับเข้า seat เดิมหลังย้าย owner ก่อนบันทึก 1 เทิร์น. ยังไม่ใช่ hosted WebSocket/100 CCU. รวม **74% โค้ด / 81% ทดสอบ / 52% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** runtime `0b747042-0947-4e16-8bea-5a644f5f15b8` exact `56e41aa8` SUCCESS / 1 replica / health ready `draft-auth-required`; desired source ยัง pin archive QA `5b95eb2e` แต่ flags ปิดและ credentials ถูกยกเลิกแล้ว ห้าม Redeploy desired ตรง.
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** เชื่อม private authenticated worker channel เข้ากับ WebSocket entry point จริง ใน QA สอง process: resume ตรง seat เดิม + หนึ่งเทิร์นผ่าน owner พร้อมปฏิเสธ epoch เก่า. ยังไม่เพิ่ม Railway replica หรือใช้ hosted load.
+- **งานถัดไป:** เชื่อม private authenticated peer transport และ session/room generation กับ secure-server จริง; ทดสอบ 4 WebSocket clients ข้ามสอง listeners รับ broadcast revision เดียวและ skip ตามเวลา ก่อนเสนอ hosted load.
 
 ---
 
@@ -2031,3 +2031,11 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - Queue/room/seat transaction ใช้ short global advisory lock เป็น correctness baseline, ไม่ใช้ร่วมกับ allocator เก่า. ยังต้องออกแบบ authenticated transport, session generation/epoch fencing ของ gameplay stream, expiry cleanup และ admission/backpressure; ไม่ถือว่า launch/scale gate ผ่าน. ไม่ Deploy, ไม่ apply managed schema, ไม่แก้ UI v12/main/Production/การชำระเงินจริง, ไม่เพิ่ม replica, บริการ หรือต้นทุนภายนอก. เครื่องมือ Dot, GitHub และ PostgreSQL/Node local; ไม่มี Work/Codex Cloud ใหม่.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **42/25/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **74% / 80% / 52%** (73.50/79.95/52.21); readiness คง **52%** เพราะหลักฐานเพิ่มเฉพาะ local.
 - **NEXT:** QA private authenticated worker channel + same client WebSocket path, 2 workers, resume และ 1 เทิร์นหลังย้าย owner; ไม่เพิ่ม replica/โหลด Hosted จนผ่านและมีขอบเขตอนุมัติจริง.
+
+
+### D15 — WebSocket local: กลับเข้าห้องหลังย้าย owner แล้วบันทึกหนึ่งเทิร์น (28 พ.ย. 2026)
+
+- Source `67114fc6fbb94e73ec58ef34fb438f6f6f3049e5` / `qa/p5-websocket-owner-turn-d15` (6 ไฟล์ GitHub readback ตรง), parent `cbe24b5146409cd2a72f32ab09d419be36fe1422`. **1 scenario PASS 3/3 fresh PostgreSQL 17.12 runs** จาก actual loopback WebSocket ผ่าน QA gateway ใช้ packet join/state/roll, synthetic ticket และ private IPC ไปสอง Node workers. ไม่มีการ mount ใน secure-server หรือใช้งาน Supabase Auth จริง.
+- ยืนยัน invalid ticket ไม่ถึง worker, UID/dice/epoch จาก packet ไม่ถูกใช้, resume ผ่าน path ที่ไม่ใช่ owner, ย้าย lease epoch 1→2, คำสั่งค้าง epoch เดิมไม่สร้าง receipt, กลับห้อง/seat/revision เดิม, server roll 1–6 แล้วบันทึก **revision 1/epoch 2/actor seat 0** ใน PostgreSQL ด้วย rules/transition guard/fenced commit เดิม, ทอยซ้ำทันทีไม่เพิ่ม receipt. Gateway จำกัดเวลารอและไม่ replay เมื่อไม่ทราบผล; ยังไม่ยืนยันตาราง timeout จริงหรือ broadcast หลาย socket.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **47/33/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **74% / 81% / 52%** (74.00/80.75/52.21). ไม่เพิ่ม readiness จาก QA local. ไม่แก้ Railway/Supabase/Production/main/UI v12/เงินจริง, ไม่เพิ่ม replica/ค่าใช้จ่าย/รัน hosted load. ใช้ Dot, GitHub, Node WebSocket และ PostgreSQL local.
+- **NEXT:** ผูก worker transport ที่ยืนยันตัวตนกับ secure-server จริง ทดสอบ 4 live QA sockets, owner handover, revision broadcast เท่ากันและ skip 20 วินาทีบน loopback สอง listeners; กลับมาประเมิน 100 CCU หลังผ่าน ไม่ถือว่าคิว 100 รายคือผู้เล่นออนไลน์พร้อมกัน 100 คน.
