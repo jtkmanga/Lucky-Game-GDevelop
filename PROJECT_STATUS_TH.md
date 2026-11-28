@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** Hosted VIP/Free archive QA ผ่านและล้าง fixtures แล้ว. P5 PostgreSQL local จัดคิว 100 คนจำลองครบ 25 ห้อง และทดสอบ WebSocket loopback กลับเข้า seat เดิมหลังย้าย owner ก่อนบันทึก 1 เทิร์น. ยังไม่ใช่ hosted WebSocket/100 CCU. รวม **74% โค้ด / 81% ทดสอบ / 52% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** P5 packaged secure-server local สองตัว: Free4 ได้สถานะ roll และข้ามตา 20 วินาทีตรงกัน; 100 WebSocket local พร้อมกัน / 25 ห้อง ได้ผลหนึ่งเทิร์นตรงกัน. Non-owner ยังอ่านอย่างเดียว ไม่ใช่ hosted capacity หรือ production acceptance. รวม **75% โค้ด / 82% ทดสอบ / 52% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** runtime `0b747042-0947-4e16-8bea-5a644f5f15b8` exact `56e41aa8` SUCCESS / 1 replica / health ready `draft-auth-required`; desired source ยัง pin archive QA `5b95eb2e` แต่ flags ปิดและ credentials ถูกยกเลิกแล้ว ห้าม Redeploy desired ตรง.
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** เชื่อม private authenticated peer transport และ session/room generation กับ secure-server จริง; ทดสอบ 4 WebSocket clients ข้ามสอง listeners รับ broadcast revision เดียวและ skip ตามเวลา ก่อนเสนอ hosted load.
+- **งานถัดไป:** ทำช่องส่งคำสั่งทอยจาก worker ที่ไม่ได้ถือ lease ให้ยืนยันตัวตน + UID/session generation/epoch/revision และอ่าน receipt หลัง commit ไม่ชัดเจน; ทดสอบการทอยของทุกที่นั่งข้าม worker และ owner handover ก่อน hosted load.
 
 ---
 
@@ -2039,3 +2039,12 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - ยืนยัน invalid ticket ไม่ถึง worker, UID/dice/epoch จาก packet ไม่ถูกใช้, resume ผ่าน path ที่ไม่ใช่ owner, ย้าย lease epoch 1→2, คำสั่งค้าง epoch เดิมไม่สร้าง receipt, กลับห้อง/seat/revision เดิม, server roll 1–6 แล้วบันทึก **revision 1/epoch 2/actor seat 0** ใน PostgreSQL ด้วย rules/transition guard/fenced commit เดิม, ทอยซ้ำทันทีไม่เพิ่ม receipt. Gateway จำกัดเวลารอและไม่ replay เมื่อไม่ทราบผล; ยังไม่ยืนยันตาราง timeout จริงหรือ broadcast หลาย socket.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **47/33/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **74% / 81% / 52%** (74.00/80.75/52.21). ไม่เพิ่ม readiness จาก QA local. ไม่แก้ Railway/Supabase/Production/main/UI v12/เงินจริง, ไม่เพิ่ม replica/ค่าใช้จ่าย/รัน hosted load. ใช้ Dot, GitHub, Node WebSocket และ PostgreSQL local.
 - **NEXT:** ผูก worker transport ที่ยืนยันตัวตนกับ secure-server จริง ทดสอบ 4 live QA sockets, owner handover, revision broadcast เท่ากันและ skip 20 วินาทีบน loopback สอง listeners; กลับมาประเมิน 100 CCU หลังผ่าน ไม่ถือว่าคิว 100 รายคือผู้เล่นออนไลน์พร้อมกัน 100 คน.
+
+
+### D15 — Actual packaged network local: 20s skip และ 100 sockets แบบสั้น (28 พ.ย. 2026)
+
+- Source `67cff893cdcaf561aa5363ffed4567a4d220862e` / `qa/p5-packaged-batched-room-feed-d15` (8 ไฟล์ GitHub readback ตรง), parent `67114fc6fbb94e73ec58ef34fb438f6f6f3049e5`. Runtime build สำเร็จและ generated v12 HTML เท่ากับ base ทุกไบต์ SHA256 `d63ea39bc1db1796fe3f9cf268886df0f93e7ac122be1068d0c1f754dbe38975`. สอง packaged secure-server processes, WebSocket /ws, PostgreSQL **17.12 local**, restricted DB login, actual room/lease/receipt; เฉพาะ QA auth/loopback/DB connection config ใช้ fixtures. Feed ปิดโดย default; ไม่มี env/client ที่เปิดได้.
+- **2/2 PASS** ใน fresh native run. (1) 4 sockets แบ่ง 2+2 หลัง rejoin ห้อง Free เดิม, seat และเกมตรงกัน, nonmember ไม่ได้ state; owner ทอย revision 1 เดียว แล้วนาฬิกาจริงครบ 20s skip revision 2 ตรงกัน ไม่มี dice/เปลี่ยนตำแหน่งใน skip และมี receipt timeout เดียว. (2) **100 loopback WebSocket พร้อมกัน** (นับ OPEN ก่อน/หลังย้ายและหลังรับผล), 25 ห้องแยกเจ้าของสอง processes, 2 observer seats ต่อห้อง, 1 authoritative roll ต่อห้อง, 100 matching snapshots และ 25 roll receipts. ไม่ใช่ hosted 100 CCU, ไม่ใช่ soak หรือสมมติฐาน 10K.
+- ใช้ PostgreSQL committed room feed แบบ read-only แยก Free จาก VIP/acceptance pilot; query batch เดียวต่อ poll ต่อ listener, สูงสุด 32 observers/250ms, มี scope UID+room, revision/epoch และ backpressure/cleanup guards. ถ้าพลาด intermediate revision จะ sync full snapshot ล่าสุด ไม่รับประกัน animation ทีละเทิร์น. Non-owner **ยังทอยไม่ได้**; test ทอยจาก owner เท่านั้น. ยังขาด distributed session generation/remote command transport, lease handover ขณะมี observers และ pool/latency/load จริง. ไม่เปิด feed บน Railway, ไม่ apply managed migrations/เพิ่ม replica/ไป Production/main/เงินจริง/ค่าใช้จ่าย. ใช้ Dot, GitHub, Node WebSocket, PostgreSQL local.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **55/48/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **75% / 82% / 52%** (74.80/82.25/52.21); readiness ยัง **52%**. ไม่ใช่อนุมัติเปิดจริง.
+- **NEXT:** authenticated channel สำหรับ remote roll, bind UID/session generation/active lease owner/epoch/revision, recover จาก receipt เมื่อไม่ทราบผล, ให้ทุก seat เล่นข้าม worker ได้และตรวจ owner handover ก่อนเสนอ hosted capacity gate.
