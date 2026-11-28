@@ -52,12 +52,15 @@ async function createLockedVipRoom(pool, uids, insert, reservationCurrent){
   }
  }
 }
-function createRailwayStore(connectionString,config=null,{atomicVip=false}={}){
+function createRailwayStore(connectionString,config=null,{atomicVip=false,archiveFence=false}={}){
  if(!connectionString)throw Error('DATABASE_URL required');
  const pilot=pilotBinding(config);
  if(pilot?.mode==='vip' && atomicVip!==true)throw Error('VIP pilot requires atomic pair admission');
- const pool=new Pool(poolConnectionOptions(connectionString));
- const leases=createRoomLeaseStore(pool,pilot);
+ if(archiveFence && (!pilot || pilot.mode!=='vip'||!atomicVip))
+  throw Error('Archive fence requires atomic isolated VIP profile');
+ const pool=new Pool({...poolConnectionOptions(connectionString),
+  ...(archiveFence?{statement_timeout:5000}:{})});
+ const leases=archiveFence?require('./archive-writer-startup.cjs').createArchiveFencedLeaseStore(pool,pilot):createRoomLeaseStore(pool,pilot);
  return {
   async health(){
    // Startup must confirm the actual session uses the restricted DB role;
@@ -85,8 +88,9 @@ function createRailwayStore(connectionString,config=null,{atomicVip=false}={}){
      'SELECT COUNT(*)::int AS matches FROM game.staging_acceptance_binding WHERE project_ref=$1 AND room_id=$2::uuid AND cutoff_ms=$3::bigint',
      [process.env.LUCKY_ISOLATED_STAGING_SUPABASE_REF,pilot.roomId,pilot.cutoffMs]);
     if(marker.rows[0]?.matches!==1)
-     throw Error('Isolated database is not bound to this Free4 acceptance run');
+     throw Error('Isolated database is not bound to this acceptance run');
    }
+   if(archiveFence)await leases.assertStartup();
   },
   acquireRoomLease:leases.acquire,
   inspectPilotFence:leases.inspectPilotFence,

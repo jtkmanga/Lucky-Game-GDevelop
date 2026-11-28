@@ -6,6 +6,8 @@ const root=path.resolve(__dirname,'../..');
 const {createRoomLeaseStore,createArchiveWriterCandidate}=require('../../backend/supabase/room-lease-store.cjs');
 const {archivePreviousCandidate}=require('../../backend/railway/archive-previous-candidate.cjs');
 const {getPeriod}=require('../../backend/storage/score-periods.cjs');
+const packagedFence=process.env.LUCKY_QA_ARCHIVE_PACKAGED==='1'?
+ require('../../railway-runtime/backend/supabase/archive-writer-startup.cjs'):null;
 const schema={
  '001_game_private_schema.sql':'b7439dfb87b1ed4d90d0d9d2a63a5749ee5070f6',
  '002_room_lease_draft.sql':'1e0f66daf316c839ba7c92acf83bd8602802fedf',
@@ -17,6 +19,7 @@ const uid=i=>'aaaaaaaa-0000-4000-8000-'+String(i).padStart(12,'0');
 const player=uid(1), owner=uid(99), db='lucky_qa_award_period';
 const ns={free:1279739393,vip:1279739394};
 const paths={
+ 'qa/archive-cutover-d15/managed-writer-only.PROPOSAL.sql':'560a1025a79ae04dc7e260189c0a1d96c7646f4a',
  'qa/archive-cutover-d15/require-score-period.PROPOSAL.sql':'c90834d81dc3357820b70706f37f1622722b12e8',
  'qa/award-period-open/proposal.sql':'fc1f2bbf4882b35f777bf04e43a86b8f93a3ca23',
  'qa/archive-append/proposal.sql':'dae2225c455491c1085f5bf7d35f062b8d833ace',
@@ -76,18 +79,33 @@ test('PG17 archive fence and late award cutover',{timeout:35000},async t=>{
   [mode,new Date(getPeriod(mode,now).endMs+250).toISOString()]));
  const closerClock="(CASE NEW.mode WHEN 'free' THEN timestamptz '"+clocks.free+
   "' ELSE timestamptz '"+clocks.vip+"' END)";
- offline("SET lucky.disposable_award_period_qa='on';\n"+pinned('qa/award-period-open/proposal.sql'));
+ 
  const append=pinned('qa/archive-append/proposal.sql');
  assert.equal(append.split('statement_timestamp()').length,2);
- offline("SET lucky.disposable_append_qa='on';\n"+append.replace('statement_timestamp()',closerClock));
- offline(`CREATE TABLE game.staging_acceptance_binding(project_ref text);
- INSERT INTO game.staging_acceptance_binding VALUES('tpwmcozkzlvolehozzri');
- CREATE ROLE fixture_closer LOGIN; GRANT lucky_qa_archive_writer TO fixture_closer;
- CREATE ROLE fixture_reader LOGIN; GRANT lucky_qa_archive_reader TO fixture_reader;
+ 
+ offline(`CREATE TABLE game.staging_acceptance_binding(project_ref text,room_id uuid);
+ INSERT INTO game.rooms(room_id,mode,seats,game_state,status)
+ VALUES ('${uid(50)}','free','[]','{}','closed');
+ INSERT INTO game.staging_acceptance_binding VALUES('tpwmcozkzlvolehozzri','${uid(50)}');
  INSERT INTO auth.users VALUES ('${player}');
  INSERT INTO game.players(uid,display_name,name_key) VALUES ('${player}','fixture','fixture');`);
- // Apply the exact candidate write-guard DDL before any fixtures are playing.
- offline(pinned('qa/archive-cutover-d15/require-score-period.PROPOSAL.sql'));
+ if(packagedFence){
+  offline(`CREATE ROLE fixture_migrator LOGIN CREATEROLE NOINHERIT NOBYPASSRLS NOSUPERUSER;
+  ALTER SCHEMA game OWNER TO fixture_migrator;
+  ALTER TABLE game.score_events OWNER TO fixture_migrator;
+  ALTER TABLE game.leaderboard_archives OWNER TO fixture_migrator;
+  ALTER TABLE game.staging_acceptance_binding OWNER TO fixture_migrator;
+  ALTER TABLE game.rooms OWNER TO fixture_migrator;`);
+  const preview=pinned('qa/archive-cutover-d15/managed-writer-only.PROPOSAL.sql');
+  offline("SET SESSION AUTHORIZATION fixture_migrator;\nBEGIN;\n"+preview+"\nCOMMIT;\nRESET SESSION AUTHORIZATION;");
+ }else{
+  offline("SET lucky.disposable_award_period_qa='on';\n"+pinned('qa/award-period-open/proposal.sql'));
+  offline(pinned('qa/archive-cutover-d15/require-score-period.PROPOSAL.sql'));
+ }
+ // Lab-only simulated closer and reader are never included in managed preview.
+ offline("SET lucky.disposable_append_qa='on';\n"+append.replace('statement_timestamp()',closerClock));
+ offline(`CREATE ROLE fixture_closer LOGIN; GRANT lucky_qa_archive_writer TO fixture_closer;
+ CREATE ROLE fixture_reader LOGIN; GRANT lucky_qa_archive_reader TO fixture_reader;`);
  offline(['free','vip'].map((mode,i)=>`
  INSERT INTO game.rooms(room_id,mode,seats,game_state,deadline_ms,status,lease_owner,lease_epoch,lease_until)
  VALUES ('${uid(10+i)}','${mode}','[{"uid":"${player}","name":"fixture"}]'::jsonb,
@@ -106,6 +124,25 @@ test('PG17 archive fence and late award cutover',{timeout:35000},async t=>{
  const boot=getPool('fixture_bootstrap'),raw=getPool('lucky_game_server_login'),
    closer=getPool('fixture_closer'),reader=getPool('fixture_reader');
  assert.equal((await boot.query('SELECT host(inet_server_addr()) addr')).rows[0].addr,'127.0.0.1');
+ if(packagedFence)await t.test('packaged writer startup fails closed and proves both session modes',async()=>{
+  const assertStartup=packagedFence.createArchiveFencedLeaseStore(raw,null).assertStartup;
+  await boot.query('ALTER TABLE game.score_events DISABLE TRIGGER require_score_period');
+  try{await assert.rejects(assertStartup(),/database contract could not be verified/);}
+  finally{await boot.query('ALTER TABLE game.score_events ENABLE ALWAYS TRIGGER require_score_period');}
+  await boot.query('GRANT SELECT(snapshot) ON game.leaderboard_archives TO lucky_game_runtime');
+  try{await assert.rejects(assertStartup(),/database contract could not be verified/);}
+  finally{await boot.query('REVOKE SELECT(snapshot) ON game.leaderboard_archives FROM lucky_game_runtime');}
+  await assertStartup();
+  for(const mode of ['free','vip']){
+   const key=Math.floor((getPeriod(mode,Date.now()).startMs+7*3600000)/86400000);
+   const check=await boot.connect();
+   try{
+    assert.equal((await check.query('SELECT pg_try_advisory_lock($1,$2) AS free',[ns[mode],key])).rows[0].free,true);
+    await check.query('SELECT pg_advisory_unlock($1,$2)',[ns[mode],key]);
+   }finally{check.release(true);}
+  }
+ });
+
  async function snapshot(r){
   return (await boot.query(`SELECT r.revision::int,
    (SELECT count(*)::int FROM game.turn_receipts WHERE room_id=r.room_id) AS receipts,

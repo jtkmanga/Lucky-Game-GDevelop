@@ -28,13 +28,14 @@ const {classifyRoomReconciliation}=require('../supabase/room-reconciliation.cjs'
 const {prepareManualRecoveryDecision}=require('../supabase/manual-room-recovery.cjs');
 
 const {readFree4Pilot}=require('./free4-pilot.cjs');
+const {requireArchiveWriterQaProfile}=require('../supabase/archive-writer-startup.cjs');
 const pilot=readFree4Pilot(process.env);
-// This branch is exclusively the isolated VIP acceptance candidate.
-if(pilot?.mode!=='vip')throw Error('This QA build requires the isolated VIP profile');
+// No route, closer, scheduler or legacy-writer fallback in this build.
+requireArchiveWriterQaProfile(process.env,pilot);
 const supabaseConfig=readConfig();
 const store=createRailwayStore(process.env.DATABASE_URL,
  pilot ? {roomId:pilot.roomId,cutoffMs:pilot.cutoffMs,mode:pilot.mode} : null,
- {atomicVip:pilot?.mode==='vip'});
+ {atomicVip:true,archiveFence:true});
 const PORT=Number(process.env.PORT||8080);
 const WEB=path.resolve(__dirname,'public');
 const MAX_CONNECTIONS=500; // conservative until authorized capacity validation

@@ -32,8 +32,12 @@ for name in ('supabase-access-token.cjs','room-access.cjs'):
 DB=API/'supabase'
 DB.mkdir()
 for name in ('game-store.cjs','pg-tls-config.cjs','room-lease-store.cjs',
-             'room-reconciliation.cjs','manual-room-recovery.cjs'):
+             'room-reconciliation.cjs','manual-room-recovery.cjs',
+             'archive-writer-startup.cjs','award-period-fence.cjs'):
     shutil.copy2(ROOT/'backend/supabase'/name,DB/name)
+STORAGE=API/'storage'
+STORAGE.mkdir(exist_ok=True)
+shutil.copy2(ROOT/'backend/storage/score-periods.cjs',STORAGE/'score-periods.cjs')
 # Supabase's public 2021 root CA (owner-downloaded from project dashboard).
 # Bundled only for PostgreSQL TLS trust; it is NOT a credential or private key.
 # Fail closed if absent, rather than relying on disabled certificate checking.
