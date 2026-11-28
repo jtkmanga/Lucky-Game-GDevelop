@@ -38,6 +38,8 @@ const WEB=path.resolve(__dirname,'public');
 const MAX_CONNECTIONS=500; // conservative until authorized capacity validation
 const TURN_MS=20000;
 const OWNER_ID=crypto.randomUUID(); // unique per Node process; never supplied by a player
+const sharedQueue=store.sharedQueue?.(OWNER_ID);
+if(sharedQueue&&(!store.rollMailbox||!store.readRemoteRoomFeed))throw Error('Shared Free4 requires a working room feed and roll relay');
 const LEASE_MS=30000;
 const RENEW_MS=10000;
 const waiting={free:[],vip:[]}, rooms=new Map(), sessions=new Map();
@@ -242,10 +244,10 @@ function scheduleObservation(){
  },250);
  observeTimer.unref?.();
 }
-async function attachRemoteRoom(ws,uid,roomId){
+async function attachRemoteRoom(ws,uid,roomId,firstEvent='resume',stillCurrent=()=>true){
  if(!store.readRemoteRoomFeed||(!observers.has(uid)&&observers.size>=MAX_OBSERVERS))return false;
  const initial=await store.readRemoteRoomFeed.one(uid,roomId);
- if(!initial||initial.status!=='playing'||ws.readyState!==WebSocket.OPEN||shuttingDown||
+ if(!initial||initial.status!=='playing'||ws.readyState!==WebSocket.OPEN||shuttingDown||!stillCurrent()||
     (!observers.has(uid)&&observers.size>=MAX_OBSERVERS))return false;
  const prior=observers.get(uid);
  if(prior){prior.stop();prior.ws.close(4000,'duplicate session');}
@@ -265,7 +267,7 @@ async function attachRemoteRoom(ws,uid,roomId){
   if(!Number.isInteger(r.seat)||r.seat<0||r.seat>3||r.room_id!==roomId)throw Error('invalid observed room');
   if(!first&&!['roll','timeout'].includes(r.event_type))throw Error('missing committed receipt');
   const game=verifiedRoomSnapshot({game:r.game_state});
-  const event=first?{type:'resume'}:r.event_type==='timeout'?{type:'timeout'}:
+  const event=first?{type:rev===0n?firstEvent:'resume'}:r.event_type==='timeout'?{type:'timeout'}:
    {type:'roll',actor:r.actor_index,dice:r.roll,outcome:r.outcome};
   if(ws.bufferedAmount>=262144)throw Error('observer backpressure');
   send(ws,{type:'state',roomId,revision:Number(rev),seat:r.seat,game,deadline:r.deadline_ms===null?null:Number(r.deadline_ms),event});
@@ -282,8 +284,8 @@ async function attachRemoteRoom(ws,uid,roomId){
   catch{fail();}
  };
  const entry={ws,uid,roomId,stop,fail,deliver,roll:()=>requestRelayRoll(ws,String(epoch),String(revision))};
- if(store.rollMailbox)await bindRollSocket(ws,uid,roomId,()=>!shuttingDown);
- if(ws.readyState!==WebSocket.OPEN||shuttingDown)return false;
+ if(store.rollMailbox)await bindRollSocket(ws,uid,roomId,()=>!shuttingDown&&stillCurrent());
+ if(ws.readyState!==WebSocket.OPEN||shuttingDown||!stillCurrent())return false;
  observers.set(uid,entry);ws.observer=entry;
  try{packet(initial,true);}catch(error){stop();throw error;}
  scheduleObservation();
@@ -325,6 +327,89 @@ function pollRelay(){
  },100);
  relayTimer.unref?.();
 }
+// The shared queue owns every new Free join in this experimental runtime.
+const sharedWaiters=new Map();
+let queueTimer=null,queueBusy=false,queuePruneAt=0,pendingAllocation=null;
+function dropQueue(entry){
+ if(sharedWaiters.get(entry.uid)===entry)sharedWaiters.delete(entry.uid);
+ if(entry.ws.queueEntry===entry)entry.ws.queueEntry=null;
+}
+function queueCurrent(entry){
+ return !shuttingDown&&sharedWaiters.get(entry.uid)===entry&&entry.ws.readyState===WebSocket.OPEN;
+}
+async function deliverSharedRoom(ws,uid,roomId,event,stillCurrent=()=>true){
+ const room=await restoreRoom(roomId);
+ if(ws.readyState!==WebSocket.OPEN||shuttingDown||!stillCurrent())return false;
+ if(!room)return attachRemoteRoom(ws,uid,roomId,event,stillCurrent);
+ const local=room.seats.find(s=>s.uid===uid);
+ if(!local||room.halted||room.game.over||room.mode!=='free')return false;
+ const old=local.ws;
+ if(old&&old!==ws){old.session=null;old.close(4000,'duplicate session');}
+ local.ws=ws;ws.session=local;
+ await bindRollSocket(ws,uid,roomId,()=>local.ws===ws&&stillCurrent());
+ if(ws.readyState!==WebSocket.OPEN||local.ws!==ws||room.halted||!stillCurrent())return false;
+ send(ws,{type:'state',roomId,revision:room.revision,seat:local.index,game:verifiedRoomSnapshot(room),
+   deadline:room.deadline,event:{type:room.revision===0?event:'resume'}});
+ return true;
+}
+function scheduleSharedQueue(){
+ if(!sharedQueue||queueBusy||queueTimer||shuttingDown||!sharedWaiters.size)return;
+ queueTimer=setTimeout(async()=>{
+  queueTimer=null;queueBusy=true;
+  try{
+   const candidate=pendingAllocation||crypto.randomUUID();
+   // Reconcile the same ID after a lost COMMIT reply; never substitute a fresh
+   // ID until the previous result is known. Durable seat bindings are atomic.
+   pendingAllocation=candidate;
+   const allocation=await sharedQueue.allocate('free',candidate);
+   pendingAllocation=null;
+   if(allocation)await restoreRoom(allocation.roomId);
+   const batch=[...sharedWaiters.values()];
+   const status=await sharedQueue.watch(batch);
+   const byUid=new Map(status.map(row=>[row.uid,row]));
+   for(const e of batch){
+    if(!queueCurrent(e))continue;
+    const row=byUid.get(e.uid);
+    if(row?.room_id){
+     try{
+      if(await deliverSharedRoom(e.ws,e.uid,row.room_id,'start',()=>queueCurrent(e)))dropQueue(e);
+     }catch(err){console.error('Seat delivery deferred',err.code||'SEAT_DELIVERY_FAILED');}
+    }else if(!row?.waiting){
+     dropQueue(e);e.ws.close(4000,'queue session replaced or expired');
+    }
+   }
+   if(Date.now()>=queuePruneAt){queuePruneAt=Date.now()+3000;await sharedQueue.prune();}
+  }catch(e){
+   if(e.code!=='MATCH_OUTCOME_UNKNOWN')pendingAllocation=null;
+   console.error('Shared queue deferred',e.code||'QUEUE_POLL_FAILED');
+  }finally{queueBusy=false;scheduleSharedQueue();}
+ },100);
+ queueTimer.unref?.();
+}
+async function enterSharedQueue(ws,uid,name){
+ if(!sharedWaiters.has(uid)&&sharedWaiters.size>=64)
+  return send(ws,{type:'error',message:'คิวเต็ม กรุณาลองใหม่'});
+ await store.player(uid,name);
+ if(ws.readyState!==WebSocket.OPEN||shuttingDown)return;
+ const generation=crypto.randomUUID();
+ const r=await sharedQueue.register(uid,'free',generation);
+ if(ws.readyState!==WebSocket.OPEN||shuttingDown){await sharedQueue.cancel(uid,generation);return;}
+ if(r.state==='assigned'){
+  if(!await deliverSharedRoom(ws,uid,r.roomId,'resume'))
+   send(ws,{type:'resume_wait',roomId:r.roomId});
+  return;
+ }
+ if(!sharedWaiters.has(uid)&&sharedWaiters.size>=64){
+  await sharedQueue.cancel(uid,generation);
+  return send(ws,{type:'error',message:'คิวเต็ม กรุณาลองใหม่'});
+ }
+ const prior=sharedWaiters.get(uid);
+ if(prior){dropQueue(prior);prior.ws.close(4000,'duplicate session');}
+ const e={ws,uid,generation};
+ sharedWaiters.set(uid,e);ws.queueEntry=e;
+ send(ws,{type:'waiting',mode:'free',joined:1,needed:4});
+ scheduleSharedQueue();
+}
 function takeOut(queue,session){
  const i=queue.indexOf(session);if(i>=0)queue.splice(i,1);
 }
@@ -339,7 +424,7 @@ async function dispatchAfterJoin(mode){
  }else await dispatch(mode);
 }
 async function dispatch(mode){
- if(dispatchBusy[mode])return;
+ if((sharedQueue&&mode==='free')||dispatchBusy[mode])return;
  dispatchBusy[mode]=true;
  try{
   const q=waiting[mode];
@@ -599,7 +684,7 @@ async function advance(room,roll,relay=null){
 async function handle(ws,msg){
  if(!msg||typeof msg!=='object'||Array.isArray(msg))return;
  if(msg.type==='join'){
-  if(ws.session||ws.observer)return send(ws,{type:'error',message:'อยู่ในคิวหรือห้องแล้ว'});
+  if(ws.session||ws.observer||ws.queueEntry)return send(ws,{type:'error',message:'อยู่ในคิวหรือห้องแล้ว'});
   const mode=msg.mode;
   const resumeOnly=Object.hasOwn(msg,'resumeRoomId');
   const requestedRoom=msg.resumeRoomId;
@@ -607,6 +692,7 @@ async function handle(ws,msg){
      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(requestedRoom)))
    return send(ws,{type:'error',message:'ห้องเดิมไม่พร้อม'});
   if(mode!=='free'&&mode!=='vip')return send(ws,{type:'error',message:'โหมดไม่ถูกต้อง'});
+  if(sharedQueue&&mode!=='free')return send(ws,{type:'error',message:'รุ่นทดสอบนี้รองรับเฉพาะ Free4'});
   // Every join and resume must supply a valid Supabase access token.
   const auth=await requirePlayerIdentity(msg);
   if(pilot&&(pilotQuarantined||!pilot.admits(auth.uid,mode)))
@@ -758,6 +844,7 @@ async function handle(ws,msg){
   }
   const name=String(msg.name||'Player').trim().slice(0,20)||'Player';
   const avatar=typeof msg.avatar==='string' && msg.avatar.length<=12?msg.avatar:'🐱';
+  if(sharedQueue&&mode==='free')return enterSharedQueue(ws,uid,name);
   await store.player(uid,name);
   // The socket may close while the database operation is pending. Never leave
   // a ghost player in matchmaking or a stale active-session registry.
@@ -767,6 +854,13 @@ async function handle(ws,msg){
   waiting[mode].push(session);
   await dispatchAfterJoin(mode);
   }); // UID lock held through DB lookup, seat recovery and queue registration
+  return;
+ }
+ if(ws.queueEntry){
+  if(msg.type==='cancel'){
+   const e=ws.queueEntry;
+   if(await sharedQueue.cancel(e.uid,e.generation)&&queueCurrent(e)){dropQueue(e);send(ws,{type:'cancelled'});}
+  }
   return;
  }
  if(ws.observer&&msg.type==='roll'){
@@ -840,6 +934,10 @@ wss.on('connection',ws=>{
  });
  ws.on('close',()=>{
   clients.delete(ws);
+  if(ws.queueEntry){
+   const e=ws.queueEntry;dropQueue(e);
+   sharedQueue.cancel(e.uid,e.generation).catch(()=>{});
+  }
   ws.observer?.stop();
   ws.rollBinding?.dispose();
   ws.rollBinding=null;
@@ -891,6 +989,7 @@ process.on('SIGTERM',()=>{
  socketHeartbeat.stop();
  clearTimeout(observeTimer);
  clearTimeout(relayTimer);
+ clearTimeout(queueTimer);
  for(const entry of observers.values())entry.stop();
  clearTimeout(pilotRecoveryTimer);
  for(const room of rooms.values()){

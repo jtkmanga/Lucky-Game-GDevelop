@@ -1,0 +1,120 @@
+'use strict';
+const Rules=require('./multi-board-rules.cjs');
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function id(x){if(typeof x!=='string'||!UUID.test(x))throw Error('invalid UUID');return x.toLowerCase();}
+function mode(x){if(x!=='free')throw Error('Experimental shared queue is Free4 only');return x;}
+async function withTx(pool,fn){
+ const c=await pool.connect();
+ let good=false,committing=false;
+ try{
+  await c.query('BEGIN ISOLATION LEVEL READ COMMITTED');
+  await c.query("SET LOCAL lock_timeout = '2s'; SET LOCAL statement_timeout = '4s'");
+  const r=await fn(c);
+  committing=true;
+  const result=await c.query('COMMIT');
+  if(result.command!=='COMMIT')throw Error('commit not confirmed');
+  good=true;
+  return r;
+ }catch(e){
+  if(committing)throw Object.assign(Error('Outcome unknown; reconcile by verified UID before retry',{cause:e}),{code:'MATCH_OUTCOME_UNKNOWN'});
+  try{good=(await c.query('ROLLBACK')).command==='ROLLBACK';}catch{}
+  throw e;
+ }finally{c.release(!good);}
+}
+async function lock(c){await c.query('SELECT pg_advisory_xact_lock(451750,1282)');}
+function allocator(pool,owner){
+ owner=id(owner);
+ return {
+  async register(uid,kind,generation){
+   uid=id(uid);kind=mode(kind);generation=id(generation);
+   return withTx(pool,async c=>{
+    await lock(c);
+    // Fail safe for a durable room previously created without this queue.
+    const prior=await c.query(`SELECT room_id FROM game.rooms
+     WHERE status='playing' AND seats @> jsonb_build_array(jsonb_build_object('uid',$1::text)) LIMIT 2`,[uid]);
+    if(prior.rowCount>1)throw Error('multiple active rooms; operator reconciliation required');
+    if(prior.rowCount)return {state:'assigned',roomId:prior.rows[0].room_id};
+    await c.query('DELETE FROM qa_durable_match.seats WHERE uid=$1',[uid]);
+    const keep=await c.query(`UPDATE qa_durable_match.waiting SET generation=$3,expires_at=clock_timestamp()+interval '30 seconds'
+     WHERE uid=$1 AND mode=$2 AND expires_at>clock_timestamp()`,[uid,kind,generation]);
+    if(!keep.rowCount){
+     await c.query('DELETE FROM qa_durable_match.waiting WHERE uid=$1',[uid]);
+     await c.query("INSERT INTO qa_durable_match.waiting(uid,mode,generation,expires_at) VALUES($1,$2,$3,clock_timestamp()+interval '30 seconds')",[uid,kind,generation]);
+    }
+    return {state:'waiting'};
+   });
+  },
+  async cancel(uid,generation){
+   uid=id(uid);generation=id(generation);
+   return withTx(pool,async c=>{
+    await lock(c);
+    return (await c.query('DELETE FROM qa_durable_match.waiting WHERE uid=$1 AND generation=$2',[uid,generation])).rowCount===1;
+   });
+  },
+  async allocate(kind,roomId){
+   kind=mode(kind);roomId=id(roomId);
+   return withTx(pool,async c=>{
+    await lock(c);
+    const replay=await c.query('SELECT mode,lease_owner FROM game.rooms WHERE room_id=$1',[roomId]);
+    if(replay.rowCount){
+     if(replay.rows[0].mode!==kind||replay.rows[0].lease_owner!==owner)throw Error('room id belongs to another allocation');
+     return {roomId,replay:true};
+    }
+    const count=4;
+    const head=await c.query(`SELECT q.uid,p.display_name AS name,q.generation FROM qa_durable_match.waiting q
+     JOIN game.players p USING(uid) WHERE q.mode=$1 AND q.expires_at>clock_timestamp()
+       ORDER BY q.position LIMIT $2`,[kind,count]);
+    if(head.rowCount!==count)return null;
+    const uids=head.rows.map(row=>row.uid);
+    const game=Rules.create(head.rows.map(row=>row.name),kind);
+    const inserted=await c.query(`INSERT INTO game.rooms(room_id,mode,seats,game_state,deadline_ms,status,lease_owner,lease_epoch,lease_until)
+      SELECT $1,$2,$3::jsonb,$4::jsonb,
+       (extract(epoch FROM statement_timestamp())*1000)::bigint+20000,'playing',$5,1,statement_timestamp()+interval '30 seconds'
+      WHERE (SELECT count(*) FROM qa_durable_match.waiting
+              WHERE uid=ANY($6::uuid[]) AND mode=$2 AND expires_at>statement_timestamp())=$7
+        AND NOT EXISTS (SELECT 1 FROM game.rooms r, unnest($6::uuid[]) u(uid)
+              WHERE r.status='playing' AND r.seats @> jsonb_build_array(jsonb_build_object('uid',u.uid::text)))`,
+     [roomId,kind,JSON.stringify(head.rows.map(({uid,name})=>({uid,name}))),JSON.stringify(game),owner,uids,count]);
+    if(!inserted.rowCount)return null;
+    const seats=await c.query(`INSERT INTO qa_durable_match.seats(uid,room_id,seat,generation)
+       SELECT uid,$1,(i-1)::smallint,generation FROM unnest($2::uuid[],$3::uuid[]) WITH ORDINALITY u(uid,generation,i)`,[roomId,uids,head.rows.map(x=>x.generation)]);
+    const removed=await c.query('DELETE FROM qa_durable_match.waiting WHERE uid=ANY($1::uuid[])',[uids]);
+    if(seats.rowCount!==count||removed.rowCount!==count)throw Error('incomplete room transaction');
+    return {roomId,replay:false};
+   });
+  },
+  // Renew interested sockets in a single bounded batch, only if their
+  // server-assigned generation still owns the queue row.
+  async watch(interests){
+   if(!Array.isArray(interests)||interests.length>64)throw Error('Queue watch bound exceeded');
+   if(!interests.length)return [];
+   return withTx(pool,async c=>{
+   await lock(c);
+   const result=await c.query(`WITH wanted AS (
+     SELECT * FROM unnest($1::uuid[],$2::uuid[]) z(uid,generation)
+    ), keep AS (
+     UPDATE qa_durable_match.waiting w SET expires_at=statement_timestamp()+interval '30 seconds'
+     FROM wanted x WHERE w.uid=x.uid AND w.generation=x.generation
+       AND w.expires_at>statement_timestamp()
+     RETURNING w.uid
+    )
+    SELECT x.uid,k.uid IS NOT NULL AS waiting,r.room_id
+    FROM wanted x LEFT JOIN keep k USING(uid)
+    LEFT JOIN qa_durable_match.seats s ON s.uid=x.uid AND s.generation=x.generation
+    LEFT JOIN game.rooms r ON r.room_id=s.room_id AND r.status='playing' AND r.mode='free'`,
+    [interests.map(x=>id(x.uid)),interests.map(x=>id(x.generation))]);
+   return result.rows;
+   });
+  },
+  async prune(){
+   await withTx(pool,async c=>{
+   await lock(c);
+   await c.query(`DELETE FROM qa_durable_match.waiting
+    WHERE ctid IN(SELECT ctid FROM qa_durable_match.waiting WHERE expires_at<=statement_timestamp()
+       ORDER BY expires_at LIMIT 64)`);
+   });
+  }
+ };
+}
+function enableSharedQueue(){return false;} // overridden only by disposable QA preload
+module.exports={allocator,enableSharedQueue};

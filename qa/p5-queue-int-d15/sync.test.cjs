@@ -1,0 +1,164 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const {Pool}=require('pg');
+const {fork}=require('node:child_process');
+const {randomBytes}=require('node:crypto');
+const {once,EventEmitter}=require('node:events');
+const {WebSocket}=require('ws');
+const {setTimeout:delay}=require('node:timers/promises');
+const db=new URL(process.env.LUCKY_QA_DATABASE_URL);
+assert.equal(db.hostname,'127.0.0.1');assert.equal(db.pathname,'/lucky_queue_qa');
+const uid=n=>'00000000-0000-4000-8000-'+String(n+1).padStart(12,'0');
+
+async function within(p,ms,label){
+ const ac=new AbortController();
+ try{return await Promise.race([p,delay(ms,null,{signal:ac.signal}).then(()=>{throw Error(label);})]);}
+ finally{ac.abort();}
+}
+async function fixture(t,{size=5,offset=0,loseAck=false}={}){
+ const tickets=Array.from({length:size},()=>randomBytes(32).toString('hex'));
+ const pool=new Pool({connectionString:db.toString()});
+ t.after(()=>pool.end());
+ await pool.query('INSERT INTO auth.users SELECT unnest($1::uuid[])',[tickets.map((_,i)=>uid(offset+i))]);
+ const root=path.resolve(__dirname,'../..');
+ async function worker(){
+  const child=fork(path.join(root,'railway-runtime/backend/railway/secure-server.cjs'),[],{
+   execArgv:['--require',path.join(__dirname,'preload.cjs')],
+   env:{PATH:process.env.PATH,NODE_PATH:process.env.NODE_PATH,PORT:'0',DATABASE_URL:process.env.LUCKY_QA_WORKER_URL,LUCKY_QA_WORKER_URL:process.env.LUCKY_QA_WORKER_URL,
+    LUCKY_QA_LOSE_ALLOC_ACK:loseAck?'1':'0',LUCKY_QA_TICKETS:JSON.stringify(Object.fromEntries(tickets.map((ticket,i)=>[ticket,uid(offset+i)])))},
+   stdio:['ignore','pipe','pipe','ipc']
+  });
+  const end=once(child,'exit');let log='';
+  for(const stream of [child.stderr,child.stdout])stream.on('data',x=>{log=(log+x).slice(-3000);});
+  t.after(async()=>{if(child.exitCode===null&&child.signalCode===null){child.kill('SIGTERM');await within(end,3500,'shutdown timeout').catch(()=>child.kill('SIGKILL'));}await end;});
+  const [{port}]=await within(Promise.race([once(child,'message'),end.then(()=>{throw Error(log);})]),5000,'listener missing');
+  assert.equal((await fetch('http://127.0.0.1:'+port+'/health',{signal:AbortSignal.timeout(1800)})).status,200);
+  return {port,pid:child.pid,log:()=>log,stop:async()=>{child.kill('SIGTERM');await within(end,4000,'worker did not stop');}};
+ }
+ async function connect(w,i){
+  const ws=new WebSocket('ws://127.0.0.1:'+w.port+'/ws');
+  t.after(()=>ws.terminate());ws.on('error',()=>{});
+  const msgs=[],e=new EventEmitter();
+  ws.on('message',x=>{msgs.push(JSON.parse(x));e.emit('changed');});
+  await within(once(ws,'open'),3000,'could not open /ws');
+  return {ws,msgs,send:msg=>ws.send(JSON.stringify(msg)),join:room=>ws.send(JSON.stringify({
+   type:'join',mode:'free',name:'QA '+offset+' '+i,accessToken:tickets[i],...(room?{resumeRoomId:room}:{})
+  })),wait:async(predicate,ms=4000)=>{
+   if(msgs.some(predicate))return msgs.find(predicate);
+   let cb;const p=new Promise(resolve=>{cb=()=>{const msg=msgs.find(predicate);if(msg)resolve(msg);};e.on('changed',cb);});
+   try{return await within(p,ms,'packet not received for player '+i+': '+JSON.stringify(msgs.map(m=>[m.type,m.event?.type,m.revision]).slice(-10)));}
+   finally{e.off('changed',cb);}
+  }};
+ }
+ const a=await worker(),b=await worker();assert.notEqual(a.pid,b.pid);
+ return {a,b,pool,connect,worker};
+}
+
+
+test('2+2 fresh joins form one shared Free4 room; all original sockets play and synchronize', {timeout:18000},async t=>{
+ const {a,b,pool,connect}=await fixture(t,{size:6});
+ const sockets=[];
+ // A canceled entry must never consume one of the shared seats.
+ const cancelled=await connect(b,4);cancelled.join();
+ await cancelled.wait(x=>x.type==='waiting');await delay(125);
+ cancelled.send({type:'cancel'});
+ await cancelled.wait(x=>x.type==='cancelled');
+ for(let i=0;i<3;i++){
+  const socket=await connect(i<2?a:b,i);sockets.push(socket);socket.join();
+  await socket.wait(x=>x.type==='waiting');
+ }
+ await delay(250);
+ assert.equal((await pool.query('SELECT count(*)::int AS n FROM game.rooms')).rows[0].n,0);
+ const fourth=await connect(b,3);sockets.push(fourth);fourth.join();
+ const started=await Promise.all(sockets.map(c=>c.wait(m=>m.event?.type==='start',6500)
+  .catch(e=>{throw Error(e.message+' | '+a.log()+' | '+b.log());})));
+ const room=started[0].roomId;
+ assert.deepEqual(started.map(x=>[x.roomId,x.revision,x.seat]),sockets.map((_,i)=>[room,0,i]));
+ assert.deepEqual((await pool.query('SELECT seats FROM game.rooms')).rows.map(r=>r.seats.map(x=>x.uid)),
+  [[0,1,2,3].map(uid)]);
+ assert.equal((await pool.query('SELECT count(*)::int AS n FROM qa_durable_match.waiting')).rows[0].n,0);
+ assert.equal((await pool.query('SELECT count(*)::int AS n FROM qa_durable_match.seats WHERE room_id=$1 AND generation IS NOT NULL',[room])).rows[0].n,4);
+ await delay(125);
+ for(let actor=0;actor<4;actor++){
+  sockets[actor].send({type:'roll'});
+  const rev=actor+1;
+  const packets=await Promise.all(sockets.map(c=>c.wait(m=>m.event?.type==='roll'&&m.revision===rev,5200)
+   .catch(e=>{throw Error(e.message+' | '+a.log()+' | '+b.log());})));
+  packets.forEach((x,i)=>{
+   assert.equal(x.roomId,room);assert.equal(x.seat,i);assert.equal(x.event.actor,actor);
+   assert.deepEqual(x.game,packets[0].game);
+  });
+ }
+ const receipts=await pool.query('SELECT revision::int,actor_index FROM game.turn_receipts WHERE room_id=$1 ORDER BY revision',[room]);
+ assert.deepEqual(receipts.rows,Array.from({length:4},(_,i)=>({revision:i+1,actor_index:i})));
+ // Reconnect one player to the other process after the full rotation.
+ const closed=once(sockets[0].ws,'close');sockets[0].ws.close();await within(closed,2000,'close missing');
+ const resumed=await connect(b,0);resumed.join(room);
+ const msg=await resumed.wait(x=>x.event?.type==='resume');
+ assert.deepEqual([msg.roomId,msg.seat,msg.revision],[room,0,4]);
+ assert.equal((await pool.query('SELECT count(*)::int AS n FROM game.rooms')).rows[0].n,1);
+ t.diagnostic('fresh 2+2 split, one durable room, all four original sockets played, reconnect kept room and seat');
+});
+
+test('100 fresh sockets on two servers share 25 rooms and all actors roll', {timeout:32000},async t=>{
+ const {a,b,pool,connect}=await fixture(t,{size:100,offset:100});
+ const groups=[],src=process.hrtime.bigint();
+ for(let g=0;g<25;g++){
+  const sockets=[];
+  // Sequential group admission gives each assertion a deterministic FIFO
+  // roster, but every group joins the actual common queue from both sides.
+  for(let i=0;i<4;i++){
+   const c=await connect((g+i)%2?a:b,4*g+i);sockets.push(c);c.join();
+   if(i<3)await c.wait(x=>x.type==='waiting');
+  }
+  const start=await Promise.all(sockets.map(c=>c.wait(x=>x.event?.type==='start',4500)
+   .catch(e=>{throw Error(e.message+' | '+a.log()+' | '+b.log());})));
+  const room=start[0].roomId;
+  start.forEach((r,i)=>assert.deepEqual([r.roomId,r.seat,r.revision],[room,i,0]));
+  groups.push({room,sockets});
+ }
+ const opened=()=>groups.flatMap(g=>g.sockets).filter(c=>c.ws.readyState===WebSocket.OPEN).length;
+ assert.equal(opened(),100);assert.equal(new Set(groups.map(g=>g.room)).size,25);
+ await delay(150);
+ for(let actor=0;actor<4;actor++){
+  for(const {sockets} of groups)sockets[actor].send({type:'roll'});
+  await Promise.all(groups.map(async({room,sockets})=>{
+   const packets=await Promise.all(sockets.map(c=>c.wait(x=>x.event?.type==='roll'&&x.revision===actor+1,6500)
+    .catch(e=>{throw Error(e.message+' | '+a.log()+' | '+b.log());})));
+   packets.forEach((x,i)=>{
+    assert.deepEqual([x.roomId,x.seat,x.event.actor],[room,i,actor]);assert.deepEqual(x.game,packets[0].game);
+   });
+  }));
+  assert.equal(opened(),100);
+ }
+ const summary=await pool.query(`SELECT revision::int,actor_index,count(*)::int AS n
+  FROM game.turn_receipts WHERE room_id=ANY($1::uuid[]) GROUP BY revision,actor_index ORDER BY revision`,[groups.map(g=>g.room)]);
+ assert.deepEqual(summary.rows,Array.from({length:4},(_,i)=>({revision:i+1,actor_index:i,n:25})));
+ const unique=await pool.query(`SELECT count(*)::int n,count(DISTINCT uid)::int u,count(DISTINCT room_id)::int r
+ FROM qa_durable_match.seats WHERE room_id=ANY($1::uuid[])`,[groups.map(g=>g.room)]);
+ assert.deepEqual(unique.rows,[{n:100,u:100,r:25}]);
+ assert.equal((await pool.query('SELECT count(*)::int AS n FROM qa_durable_match.waiting')).rows[0].n,0);
+ assert.equal((await pool.query('SELECT count(*)::int AS n FROM qa_roll_relay.commands')).rows[0].n,0);
+ t.diagnostic('fresh 100 simultaneous connections / 25 shared rooms / 100 roll receipts / 400 turn snapshots; local burst '+Math.round(Number(process.hrtime.bigint()-src)/1e6)+'ms');
+});
+
+test('two workers recover one committed allocation when its acknowledgement disappears', {timeout:10000},async t=>{
+ const {a,b,pool,connect}=await fixture(t,{size:4,offset:300,loseAck:true});
+ const sockets=[];
+ for(let i=0;i<4;i++){
+  const c=await connect(i%2?a:b,i);sockets.push(c);c.join();
+  if(i<3)await c.wait(x=>x.type==='waiting');
+ }
+ const starts=await Promise.all(sockets.map(c=>c.wait(x=>x.event?.type==='start',5000)
+  .catch(e=>{throw Error(e.message+' | '+a.log()+' | '+b.log());})));
+ const log=a.log()+b.log();
+ assert.equal(log.split('QA_LOST_ALLOCATION_COMMIT_ACK').length,2);
+ assert.ok(log.includes('MATCH_OUTCOME_UNKNOWN'));
+ assert.equal(new Set(starts.map(x=>x.roomId)).size,1);
+ const assigned=await pool.query(`SELECT count(*)::int n,count(DISTINCT uid)::int u,count(DISTINCT room_id)::int r
+  FROM qa_durable_match.seats WHERE uid=ANY($1::uuid[])`,[[300,301,302,303].map(uid)]);
+ assert.deepEqual(assigned.rows,[{n:4,u:4,r:1}]);
+ assert.deepEqual(starts.map(x=>x.seat),[0,1,2,3]);
+});

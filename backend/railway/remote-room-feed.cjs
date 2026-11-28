@@ -2,7 +2,7 @@
 // Source-only trial. No environment value or player input can enable it.
 // The local QA preload enables it on its disposable fixtures only.
 function enableRoomFeed(){return false;}
-const MAX_OBSERVERS=32;
+const MAX_OBSERVERS=64; // bounded local 100-socket QA; not a hosted capacity setting
 function makeRoomFeedReader(pool){
  async function batch(entries){
   if(!Array.isArray(entries)||entries.length>MAX_OBSERVERS)throw Error('bounded room feed required');
