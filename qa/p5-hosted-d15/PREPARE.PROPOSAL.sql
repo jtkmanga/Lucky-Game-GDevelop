@@ -86,6 +86,7 @@ ALTER TABLE qa_roll_relay.commands ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE qa_durable_match.seats ADD COLUMN generation uuid;
 CREATE INDEX qa_durable_waiting_expiry ON qa_durable_match.waiting(expires_at);
+ALTER TABLE qa_roll_relay.connections ADD COLUMN ready_generation uuid, ADD COLUMN ready_until timestamptz;
 
 CREATE ROLE lucky_p5_qa_write_lab NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
  NOREPLICATION NOINHERIT NOBYPASSRLS;

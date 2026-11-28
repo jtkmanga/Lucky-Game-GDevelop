@@ -63,12 +63,15 @@ function createRailwayStore(connectionString,config=null,{atomicVip=false,hosted
  if(scope&&pilot)throw Error('P5_SCOPE_PROFILE_CONFLICT');
  const pool=new Pool(hosted?hosted.poolOptions():poolConnectionOptions(connectionString));
  const leases=createRoomLeaseStore(pool,pilot);
+ const shared=!pilot&&Boolean(scope||enableSharedQueue());
+ const mailbox=!pilot&&(scope||enableRollMailbox())?rollMailbox(pool):null;
  return {
   ...(scope?{writeScope:scope}:{}),
-  ...(!pilot&&(scope||enableSharedQueue())?{sharedQueue(owner){return allocator(pool,owner,scope);}}:{}),
-  ...(!pilot&&(scope||enableRollMailbox())?{rollMailbox:rollMailbox(pool)}:{}),
+  ...(shared?{sharedQueue(owner){return allocator(pool,owner,scope);}}:{}),
+  ...(mailbox?{rollMailbox:mailbox}:{}),
   ...(!pilot&&(scope||enableRoomFeed())?{readRemoteRoomFeed:makeRoomFeedReader(pool)}:{}),
   async health(){
+   if(shared){if(!mailbox)throw Error('Missing shared startup mailbox');await mailbox.checkStartup();}
    if(scope){
     await verifyWriter(pool,scope);
     if(hosted){

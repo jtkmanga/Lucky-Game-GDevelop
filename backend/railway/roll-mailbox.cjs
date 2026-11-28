@@ -24,6 +24,40 @@ function rollMailbox(pool){
     ON CONFLICT DO NOTHING`,[roomId,uid,generation,leaseEpoch,revision]);
    return q.rowCount===1;
   },
+  async checkStartup(){
+   // Fail startup before listening if the explicit shared-room migration is absent.
+   await pool.query('SELECT ready_generation,ready_until FROM qa_roll_relay.connections LIMIT 0');
+  },
+  async refreshStartSeats(seats){
+   if(!seats.length)return;
+   if(seats.length>128)throw Error('startup seat batch limit');
+   await pool.query(`UPDATE qa_roll_relay.connections c
+    SET ready_generation=c.generation,ready_until=clock_timestamp()+interval '3 seconds'
+    FROM unnest($1::uuid[],$2::uuid[],$3::uuid[]) i(room_id,uid,generation),game.rooms r
+    WHERE r.room_id=i.room_id AND r.revision=0 AND r.deadline_ms IS NULL AND r.status='playing'
+      AND c.room_id=i.room_id AND c.uid=i.uid AND c.generation=i.generation`,
+    [seats.map(x=>x.roomId),seats.map(x=>x.uid),seats.map(x=>x.generation)]);
+  },
+  async beginClock(ownerId,pending){
+   if(!pending.length)return [];
+   if(pending.length>32)throw Error('startup room batch limit');
+   const ids=pending.map(x=>x.id),epochs=pending.map(x=>x.leaseEpoch);
+   await pool.query(`UPDATE game.rooms r SET deadline_ms=floor(extract(epoch FROM statement_timestamp())*1000)::bigint+20000
+    FROM unnest($2::uuid[],$3::bigint[]) i(id,epoch)
+    WHERE r.room_id=i.id AND r.lease_epoch=i.epoch AND r.lease_owner=$1
+      AND r.lease_until>clock_timestamp() AND r.status='playing'
+      AND r.revision=0 AND r.deadline_ms IS NULL AND r.mode='free'
+      AND (SELECT count(*) FROM qa_roll_relay.connections c WHERE c.room_id=r.room_id
+       AND c.ready_generation=c.generation AND c.ready_until>clock_timestamp()
+       AND r.seats @> jsonb_build_array(jsonb_build_object('uid',c.uid::text)))=4`,[ownerId,ids,epochs]);
+   // Also read back a deadline committed without its acknowledgement. Never
+   // extend or replace an existing first-turn clock.
+   const r=await pool.query(`SELECT r.room_id,r.lease_epoch::text,r.deadline_ms::text
+    FROM game.rooms r JOIN unnest($2::uuid[],$3::bigint[]) i(id,epoch) ON r.room_id=i.id AND r.lease_epoch=i.epoch
+    WHERE r.lease_owner=$1 AND r.lease_until>clock_timestamp() AND r.status='playing'
+      AND r.revision=0 AND r.deadline_ms IS NOT NULL`,[ownerId,ids,epochs]);
+   return r.rows;
+  },
   async prune(){
    await pool.query(`DELETE FROM qa_roll_relay.commands
      WHERE ctid IN (SELECT ctid FROM qa_roll_relay.commands

@@ -71,7 +71,7 @@ function allocator(pool,owner,scope=null){
     if(scope){game.gift=89;Rules.assertRoomBoard(game);}
     const inserted=await c.query(`INSERT INTO game.rooms(room_id,mode,seats,game_state,deadline_ms,status,lease_owner,lease_epoch,lease_until)
       SELECT $1,$2,$3::jsonb,$4::jsonb,
-       (extract(epoch FROM statement_timestamp())*1000)::bigint+20000,'playing',$5,1,statement_timestamp()+interval '30 seconds'
+       NULL,'playing',$5,1,statement_timestamp()+interval '30 seconds'
       WHERE (SELECT count(*) FROM qa_durable_match.waiting
               WHERE uid=ANY($6::uuid[]) AND mode=$2 AND expires_at>statement_timestamp())=$7
         AND NOT EXISTS (SELECT 1 FROM game.rooms r, unnest($6::uuid[]) u(uid)
