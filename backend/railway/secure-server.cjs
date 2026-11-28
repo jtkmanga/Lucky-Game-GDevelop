@@ -28,6 +28,7 @@ const {beginListening}=require('./startup-lifecycle.cjs');
 const {beginSocketShutdown}=require('./socket-shutdown.cjs');
 const {startSocketHeartbeat}=require('./socket-heartbeat.cjs');
 const {MAX_OBSERVERS}=require('./remote-room-feed.cjs');
+const {createObserverSlotBudget}=require('./observer-slot-budget.cjs');
 const {classifyRoomReconciliation}=require('../supabase/room-reconciliation.cjs');
 const {prepareManualRecoveryDecision}=require('../supabase/manual-room-recovery.cjs');
 
@@ -241,6 +242,7 @@ function transmit(room,event){
 // Only present in the test-enabled store. Free-only, read-only observe path;
 // all writes and timers stay on the lease owner in the existing engine.
 const observers=new Map();
+const observerSlots=createObserverSlotBudget(MAX_OBSERVERS);
 let observeTimer=null, observeBusy=false;
 function scheduleObservation(){
  if(observeBusy||observeTimer||!observers.size||shuttingDown)return;
@@ -261,16 +263,19 @@ function scheduleObservation(){
  observeTimer.unref?.();
 }
 async function attachRemoteRoom(ws,uid,roomId,firstEvent='resume',stillCurrent=()=>true){
- if(!store.readRemoteRoomFeed||(!observers.has(uid)&&observers.size>=MAX_OBSERVERS))return false;
+ if(!store.readRemoteRoomFeed)return false;
+ const release=observerSlots.acquire(uid);
+ if(!release)return false;
+ let attached=false;
+ try{
  const initial=await store.readRemoteRoomFeed.one(uid,roomId);
- if(!initial||initial.status!=='playing'||ws.readyState!==WebSocket.OPEN||shuttingDown||!stillCurrent()||
-    (!observers.has(uid)&&observers.size>=MAX_OBSERVERS))return false;
+ if(!initial||initial.status!=='playing'||ws.readyState!==WebSocket.OPEN||shuttingDown||!stillCurrent())return false;
  const prior=observers.get(uid);
  if(prior){prior.stop();prior.ws.close(4000,'duplicate session');}
  let stopped=false, revision=-1n, epoch=0n, errors=0;
  const current=()=>!stopped&&observers.get(uid)===entry&&ws.readyState===WebSocket.OPEN&&!shuttingDown;
  const stop=()=>{
-  stopped=true;
+  stopped=true;release();
   if(observers.get(uid)===entry)observers.delete(uid);
   if(ws.observer===entry){
    ws.observer=null;
@@ -305,7 +310,8 @@ async function attachRemoteRoom(ws,uid,roomId,firstEvent='resume',stillCurrent=(
  observers.set(uid,entry);ws.observer=entry;
  try{packet(initial,true);}catch(error){stop();throw error;}
  scheduleObservation();
- return true;
+ attached=true;return true;
+ }finally{if(!attached)release();}
 }
 async function bindRollSocket(ws,uid,roomId,current){
  if(!store.rollMailbox)return;
@@ -368,30 +374,68 @@ async function deliverSharedRoom(ws,uid,roomId,event,stillCurrent=()=>true){
    deadline:room.deadline,event:{type:room.revision===0?event:'resume'}});
  return true;
 }
+function releaseWaiter(e){e.release?.();e.release=null;}
+async function retireWaiter(e){
+ dropQueue(e);
+ try{
+  await e.registerTask?.catch(()=>{});
+  if(e.attempted)await sharedQueue.cancel(e.uid,e.generation);
+  releaseWaiter(e);
+ }catch{
+  // An uncertain cancellation may leave a recent DB row; retain the slot
+  // past the queue TTL, with room for the bounded in-flight query timeout.
+  const timer=setTimeout(()=>releaseWaiter(e),35000);timer.unref?.();
+ }
+}
+async function admitWaiter(e){
+ if(!queueCurrent(e)||e.registered||e.assignedRoom||e.cancelling||e.registerTask)return;
+ if(!e.release)e.release=observerSlots.acquire(e.uid);
+ if(!e.release)return; // local waiting; no durable FIFO row/room deadline
+ e.attempted=true;
+ const task=sharedQueue.register(e.uid,'free',e.generation);
+ e.registerTask=task;
+ try{
+  const r=await task;
+  if(!queueCurrent(e))return; // retirement cancels the settled generation
+  if(r.state==='assigned')e.assignedRoom=r.roomId;else e.registered=true;
+ }finally{e.registerTask=null;}
+}
 function scheduleSharedQueue(){
  if(!sharedQueue||queueBusy||queueTimer||shuttingDown||!sharedWaiters.size)return;
  queueTimer=setTimeout(async()=>{
   queueTimer=null;queueBusy=true;
   try{
-   const candidate=pendingAllocation||writeScope?.roomId||crypto.randomUUID();
-   // Reconcile the same ID after a lost COMMIT reply; never substitute a fresh
-   // ID until the previous result is known. Durable seat bindings are atomic.
-   pendingAllocation=candidate;
-   const allocation=await sharedQueue.allocate('free',candidate);
-   pendingAllocation=null;
-   if(allocation)await restoreRoom(allocation.roomId);
    const batch=[...sharedWaiters.values()];
-   const status=await sharedQueue.watch(batch);
+   let promotions=0;
+   for(const e of batch){
+    if(promotions>=8)break;
+    if(!e.registered&&!e.assignedRoom&&!e.cancelling){
+     await admitWaiter(e);
+     if(e.attempted)promotions++;
+    }
+   }
+   if(pendingAllocation||batch.some(e=>queueCurrent(e)&&e.registered&&!e.cancelling)){
+    const candidate=pendingAllocation||writeScope?.roomId||crypto.randomUUID();
+    // Reconcile the same ID after a lost COMMIT reply.
+    pendingAllocation=candidate;
+    const allocation=await sharedQueue.allocate('free',candidate);
+    pendingAllocation=null;
+    if(allocation)await restoreRoom(allocation.roomId);
+   }
+   const registered=batch.filter(e=>queueCurrent(e)&&e.registered&&!e.cancelling);
+   const status=await sharedQueue.watch(registered);
    const byUid=new Map(status.map(row=>[row.uid,row]));
    for(const e of batch){
-    if(!queueCurrent(e))continue;
-    const row=byUid.get(e.uid);
-    if(row?.room_id){
+    if(!queueCurrent(e)||e.cancelling||!e.release)continue;
+    const row=byUid.get(e.uid),roomId=e.assignedRoom??row?.room_id;
+    if(roomId){
      try{
-      if(await deliverSharedRoom(e.ws,e.uid,row.room_id,'start',()=>queueCurrent(e)))dropQueue(e);
+      if(await deliverSharedRoom(e.ws,e.uid,roomId,e.assignedRoom?'resume':'start',()=>queueCurrent(e)&&!e.cancelling)){
+       dropQueue(e);releaseWaiter(e); // observer acquired its own same-UID slot
+      }
      }catch(err){console.error('Seat delivery deferred',err.code||'SEAT_DELIVERY_FAILED');}
-    }else if(!row?.waiting){
-     dropQueue(e);e.ws.close(4000,'queue session replaced or expired');
+    }else if(e.registered&&!row?.waiting){
+     dropQueue(e);releaseWaiter(e);e.ws.close(4000,'queue session replaced or expired');
     }
    }
    if(Date.now()>=queuePruneAt){queuePruneAt=Date.now()+3000;await sharedQueue.prune();}
@@ -407,22 +451,16 @@ async function enterSharedQueue(ws,uid,name){
   return send(ws,{type:'error',message:'คิวเต็ม กรุณาลองใหม่'});
  await store.player(uid,name);
  if(ws.readyState!==WebSocket.OPEN||shuttingDown)return;
- const generation=crypto.randomUUID();
- const r=await sharedQueue.register(uid,'free',generation);
- if(ws.readyState!==WebSocket.OPEN||shuttingDown){await sharedQueue.cancel(uid,generation);return;}
- if(r.state==='assigned'){
-  if(!await deliverSharedRoom(ws,uid,r.roomId,'resume'))
-   send(ws,{type:'resume_wait',roomId:r.roomId});
-  return;
- }
- if(!sharedWaiters.has(uid)&&sharedWaiters.size>=64){
-  await sharedQueue.cancel(uid,generation);
+ if(!sharedWaiters.has(uid)&&sharedWaiters.size>=64)
   return send(ws,{type:'error',message:'คิวเต็ม กรุณาลองใหม่'});
- }
  const prior=sharedWaiters.get(uid);
- if(prior){dropQueue(prior);prior.ws.close(4000,'duplicate session');}
- const e={ws,uid,generation};
+ if(prior){void retireWaiter(prior);prior.ws.close(4000,'duplicate session');}
+ const e={ws,uid,generation:crypto.randomUUID()};
  sharedWaiters.set(uid,e);ws.queueEntry=e;
+ // Preserve the ordinary fast-path FIFO acknowledgement. At capacity
+ // this returns without any SQL, so the waiting socket stays cancellable.
+ try{await admitWaiter(e);}catch(err){console.error('Queue registration deferred',err.code||'QUEUE_REGISTER_FAILED');}
+ if(!queueCurrent(e))return;
  send(ws,{type:'waiting',mode:'free',joined:1,needed:4});
  scheduleSharedQueue();
 }
@@ -879,7 +917,12 @@ async function handle(ws,msg){
  if(ws.queueEntry){
   if(msg.type==='cancel'){
    const e=ws.queueEntry;
-   if(await sharedQueue.cancel(e.uid,e.generation)&&queueCurrent(e)){dropQueue(e);send(ws,{type:'cancelled'});}
+   e.cancelling=true;
+   try{
+    await e.registerTask?.catch(()=>{});
+    const cancelled=!e.attempted||await sharedQueue.cancel(e.uid,e.generation);
+    if(cancelled&&queueCurrent(e)){dropQueue(e);releaseWaiter(e);send(ws,{type:'cancelled'});}
+   }finally{e.cancelling=false;}
   }
   return;
  }
@@ -956,8 +999,7 @@ wss.on('connection',ws=>{
  ws.on('close',()=>{
   clients.delete(ws);
   if(ws.queueEntry){
-   const e=ws.queueEntry;dropQueue(e);
-   sharedQueue.cancel(e.uid,e.generation).catch(()=>{});
+   void retireWaiter(ws.queueEntry);
   }
   ws.observer?.stop();
   ws.rollBinding?.dispose();
