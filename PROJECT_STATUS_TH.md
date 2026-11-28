@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** P5 packaged shared Free4 local: เข้าคิว 2+2 คนละ listener สร้างห้องเดียว เล่นครบสี่ตาและกลับที่นั่งเดิม; 100 sockets เริ่มจากสอง listener ได้ 25 ห้อง/100 receipts. ผ่านเคส allocation commit reply หาย. ยังไม่ใช่ Railway หรือ soak. รวม **76% โค้ด / 84% ทดสอบ / 52% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** Shared Free4 ผ่าน soak local สองรอบ ~62 วินาที/รอบ: 100 sockets/25 ห้อง, 125 rolls + 75 real-time skips, 50 cross-listener resumes/รอบ. จัดทำแผน isolated Staging/rollback แต่ยังไม่มี deployable hosted profile. รวม **76% โค้ด / 85% ทดสอบ / 52% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** runtime `0b747042-0947-4e16-8bea-5a644f5f15b8` exact `56e41aa8` SUCCESS / 1 replica / health ready `draft-auth-required`; desired source ยัง pin archive QA `5b95eb2e` แต่ flags ปิดและ credentials ถูกยกเลิกแล้ว ห้าม Redeploy desired ตรง.
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** ทดสอบ shared Free4 ระยะยาวด้วย 100 sockets ให้รวมหลายตา/timeout/churn และวัด pool/lock/latency พร้อม runbook deploy/rollback แยกจาก production ก่อนขออนุมัติ hosted gate.
+- **งานถัดไป:** สร้าง hosted acceptance profile เฉพาะ Railway/Supabase Staging แยก พร้อม Auth allowlist, TLS/role/binding guards, cutoff, bounded poll/replica/cost และ rollback proof ใน local ก่อนเสนอ exact SHA สำหรับ pilot 4 sockets.
 
 ---
 
@@ -2066,3 +2066,13 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - **3/3 PASS สอง fresh runs**: (1) Free4 2+2 ตั้งแต่แรก, ยกเลิกคิวหนึ่งรายก่อนจับคู่, 3 รายยังไม่เกิดห้อง, ครบสี่เกิด **1 room**, ทุกที่นั่งทอยจาก socket ต้นทาง, reconnect ไปอีก listener กลับ seat เดิม revision 4; (2) **100 sockets เปิดพร้อมกัน** ผ่านคิวกลางตั้งแต่ต้นใน **25 ห้อง** อันดับที่นั่งไม่ซ้ำ, **100 receipts / 400 matching turn snapshots**, ไม่เหลือคิว/คำสั่ง; (3) ขาด acknowledgement หลัง DB COMMIT จริงจาก fixture, สอง listener กลับพบสี่ที่นั่งใน **1 room**. Previous relay profile regression **2/2 PASS**. ทั้งหมดเป็น local short burst ไม่ใช่ hosted, long-run, Google token acceptance, payment หรือ 10K capacity.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **71/65/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **76% / 84% / 52%** (76.40/83.95/52.21). ไม่มี Railway/Supabase changes, managed migration, main/Production/UI/เงินจริง/replicas/spend. เครื่องมือ Dot, GitHub, PostgreSQL และ Node WebSocket local.
 - **NEXT:** ชุด 100 local แบบนานขึ้นหลายรอบ/timeout/churn วัด pool, lock wait, queue+relay lag, จัดทำ migration isolation/rollback; ขอบเขต hosted แยกและต้องผ่านเกณฑ์ก่อนขออนุมัติ. ไม่ใช้ผลในเครื่องประกาศพร้อมเปิดเกม.
+
+
+### D15 — วัด Free4 local soak 100 connections และเตรียม Staging gate/rollback (28 พ.ย. 2026)
+
+- QA commit `1d88299bfb298f3a6df9bdfcbabdbb23b22b12e4` บน `qa/p5-shared-free4-soak-d15` (6 ไฟล์ readback ตรง). Runtime parent `81d50bbb3710a795685616ca431127f3595610e4` (ตรวจตรง 7 source blobs), v12 HTML ยัง hash `d63ea39bc1db1796fe3f9cf268886df0f93e7ac122be1068d0c1f754dbe38975`. PostgreSQL 17.12 / Node 24.22.3 / pg 8.23.1 / ws 8.22.2. ใช้ two packaged listeners, restricted login, synthetic auth บน disposable localhost เท่านั้น. ไม่ได้เปลี่ยน runtime code.
+- **PASS สองรอบ** (baseline instrumentation + final exact harness). 100 live WebSocket connections ที่จุดตรวจของแต่ละ wave, 25 shared rooms, 3 turn deadlines จริงไม่เร่งนาฬิกา, 125 roll + 75 timeout receipts, 800 matching snapshots, 50 deliberate cross-listener reconnects กลับ room/seat/revision เดิม, ไม่มีคิว/คำสั่งตกค้าง. Final active **61.585 s**. ตอน reconnect จงใจถอด socket ชั่วคราว; ไม่ใช่ 100 sockets ไม่ขาดแม้ชั่ววินาทีหรือ soak 24h.
+- Final evidence: queue p95 **114.69ms**, roll-to-state p95 **317.66ms**, resume p95 **13.07ms**, deadline lag max **252ms**, pg pool checkout p95 **0.60ms**, advisory-lock-query RTT p95 **0.82ms** (ไม่ใช่ lock-wait ล้วน), 321 samples; peak app DB **10** connections / **2** active ณ sampling, zero lock-wait samples/zero deadlocks (sampling ไม่เห็น spike สั้นได้). Database delta **3,426 commits** รวม query ของ test/monitor; ไม่ใช้เป็น hosted cost. ดูทั้งสองรอบใน `qa/p5-soak-d15/results.json`.
+- ตรวจ read-only Railway Staging `0b747042-0947-4e16-8bea-5a644f5f15b8` SUCCESS ที่ `56e41aa8b6d70fc024e59d97bcad47de6a558f88`, 1 replica, no staged patch; isolated Supabase 17.12, 0 playing/archive, ledger 3 แถว/70 points, ไม่มี scratch queue/relay schemas. เขียน checklist/rollback `qa/p5-soak-d15/HOSTED_GATE_TH.md` และระบุว่าห้ามใช้ preload/fixture SQL บน hosted. ไม่ Deploy/apply/เพิ่ม replica/จ่ายเงิน/เปลี่ยน main, Production, UI หรือ payment. ยังไม่ใช่ Railway/Supabase hosted soak, 100 hosted CCU, 10K capacity หรือ production approval.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **71/73/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **76% / 85% / 52%** (76.40/84.75/52.21). ใช้ Dot, GitHub, packaged Node/PostgreSQL local, Railway/Supabase read-only.
+- **NEXT:** เตรียม fail-closed isolated hosted profile (Google QA only, secure binding, cutoff, budget, rollback), ทดสอบ guard จริงและ pin exact SHA ก่อนเสนอ pilot 4 clients; ไม่เพิ่ม replica หรือขอโหลด hosted 100 จนมีหลักฐาน/งบ/การอนุมัติแยก.
