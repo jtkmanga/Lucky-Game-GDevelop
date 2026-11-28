@@ -254,7 +254,10 @@ async function attachRemoteRoom(ws,uid,roomId){
  const stop=()=>{
   stopped=true;
   if(observers.get(uid)===entry)observers.delete(uid);
-  if(ws.observer===entry)ws.observer=null;
+  if(ws.observer===entry){
+   ws.observer=null;
+   ws.rollBinding?.dispose();ws.rollBinding=null;
+  }
  };
  const packet=(r,first)=>{
   const rev=BigInt(r.revision),e=BigInt(r.lease_epoch);
@@ -278,11 +281,49 @@ async function attachRemoteRoom(ws,uid,roomId){
   try{packet(r,false);errors=0;if(r.status==='finished')stop();}
   catch{fail();}
  };
- const entry={ws,uid,roomId,stop,fail,deliver};
+ const entry={ws,uid,roomId,stop,fail,deliver,roll:()=>requestRelayRoll(ws,String(epoch),String(revision))};
+ if(store.rollMailbox)await bindRollSocket(ws,uid,roomId,()=>!shuttingDown);
+ if(ws.readyState!==WebSocket.OPEN||shuttingDown)return false;
  observers.set(uid,entry);ws.observer=entry;
  try{packet(initial,true);}catch(error){stop();throw error;}
  scheduleObservation();
  return true;
+}
+async function bindRollSocket(ws,uid,roomId,current){
+ if(!store.rollMailbox)return;
+ const mailbox=store.rollMailbox;
+ const generation=crypto.randomUUID();
+ if(!await mailbox.bind(roomId,uid,generation))throw Error('Room roll session unavailable');
+ const dispose=()=>mailbox.detach(roomId,uid,generation).catch(()=>{});
+ if(ws.readyState!==WebSocket.OPEN||!current()){await dispose();return;}
+ ws.rollBinding={roomId,uid,generation,dispose};
+}
+async function requestRelayRoll(ws,epoch,revision){
+ const b=ws.rollBinding;
+ if(!b||!await store.rollMailbox.offer(b.roomId,b.uid,b.generation,epoch,revision))
+  send(ws,{type:'error',message:'ยังไม่ถึงตาหรือห้องกำลังอัปเดต'});
+}
+let relayTimer=null,relayBusy=false,relayTicks=0;
+function pollRelay(){
+ if(!store.rollMailbox||relayTimer||relayBusy||shuttingDown)return;
+ relayTimer=setTimeout(async()=>{
+  relayTimer=null;relayBusy=true;
+  try{
+   if([...rooms.values()].some(r=>r.mode==='free'&&!r.game.over&&!r.halted)){
+    const ready=await store.rollMailbox.ready(OWNER_ID);
+    for(const command of ready){
+     const room=rooms.get(command.room_id);
+     if(!room||room.halted||room.busy||room.game.over||
+        String(room.leaseEpoch)!==command.lease_epoch||String(room.revision)!==command.revision||
+        room.seats[room.game.current]?.uid!==command.uid)continue;
+     await advance(room,crypto.randomInt(1,7),command.generation);
+    }
+   }
+   if(++relayTicks>=25){relayTicks=0;await store.rollMailbox.prune();}
+  }catch(e){console.error('Relay poll deferred',e.code||'RELAY_POLL_FAILED');}
+  finally{relayBusy=false;pollRelay();}
+ },100);
+ relayTimer.unref?.();
 }
 function takeOut(queue,session){
  const i=queue.indexOf(session);if(i>=0)queue.splice(i,1);
@@ -389,6 +430,12 @@ async function dispatch(mode){
    rooms.set(id,room);
    armPilotCutoff(room);
    for(const s of seats){s.roomId=id;s.pendingRoomId=null;}
+   if(store.rollMailbox&&mode==='free'){
+    await Promise.allSettled(seats.map(s=>{
+     const ws=s.ws;
+     return ws?bindRollSocket(ws,s.uid,id,()=>s.ws===ws):null;
+    }));
+   }
    renewRoomLease(room);
    schedule(room);
    transmit(room,{type:'start'});
@@ -472,7 +519,7 @@ function schedule(room){
  },delay+1);
  room.timer.unref?.();
 }
-async function advance(room,roll){
+async function advance(room,roll,relay=null){
  if(room.busy||room.game.over||room.halted)return;
  room.busy=true;
  // Evidence must be visible to the catch handler after an ambiguous COMMIT.
@@ -523,7 +570,7 @@ async function advance(room,roll){
   requireRuleTransition(old,next,receipt,awards);
   const revision=await store.commitFencedTurn({
     roomId:room.id,ownerId:OWNER_ID,leaseEpoch:room.leaseEpoch,
-    expectedRevision,game:next,deadlineMs:nextDeadline,awards,receipt
+    expectedRevision,game:next,deadlineMs:nextDeadline,awards,receipt,...(relay!==null?{relay}:{})
   });
   // A concurrent heartbeat failure may halt this worker while COMMIT is in
   // flight. Never broadcast or schedule from a locally halted coordinator;
@@ -534,6 +581,7 @@ async function advance(room,roll){
   if(next.over&&room.leaseTimer)clearTimeout(room.leaseTimer);
   schedule(room);transmit(room,event);
  }catch(e){
+  if(relay!==null&&e.code==='RELAY_STALE'&&!e.rollbackErrorCode)return;
   console.error('Turn commit failed',e.code||e.message);
   // Halt before any read or client-visible action; a COMMIT acknowledgement
   // may be lost even when the new state and award rows are persisted.
@@ -693,6 +741,10 @@ async function handle(ws,msg){
       haltRoom(room,'INVALID_RESUME_BOARD');
       return send(ws,{type:'error',message:'ข้อมูลกระดานห้องเดิมไม่ถูกต้อง'});
      }
+     if(store.rollMailbox&&room.mode==='free'){
+      await bindRollSocket(ws,uid,room.id,()=>existing.ws===ws);
+      if(ws.readyState!==WebSocket.OPEN||existing.ws!==ws)return;
+     }
      send(ws,{type:'state',roomId:room.id,revision:room.revision,seat:existing.index,
        game:resumedGame,deadline:room.deadline,event:{type:'resume'}});
    }else if(!existing.roomId){
@@ -717,7 +769,10 @@ async function handle(ws,msg){
   }); // UID lock held through DB lookup, seat recovery and queue registration
   return;
  }
- if(ws.observer&&msg.type==='roll')return send(ws,{type:'error',message:'ห้องอยู่บนเซิร์ฟเวอร์อื่น'});
+ if(ws.observer&&msg.type==='roll'){
+  if(store.rollMailbox)return ws.observer.roll();
+  return send(ws,{type:'error',message:'ห้องอยู่บนเซิร์ฟเวอร์อื่น'});
+ }
  const s=ws.session;
  if(!s||s.ws!==ws)return;
  if(msg.type==='cancel'&&!s.roomId&&!s.pendingRoomId){
@@ -730,6 +785,7 @@ async function handle(ws,msg){
   if(pilot && room.busy)return send(ws,{type:'error',message:'ห้องกำลังตรวจสอบ กรุณาลองใหม่'});
   if(room.game.current!==s.index)return send(ws,{type:'error',message:'ยังไม่ถึงตา'});
   if(Date.now()>=room.deadline)return send(ws,{type:'error',message:'หมดเวลา'});
+  if(store.rollMailbox&&room.mode==='free')return requestRelayRoll(ws,room.leaseEpoch,room.revision);
   await advance(room,crypto.randomInt(1,7));
  }
 }
@@ -785,6 +841,8 @@ wss.on('connection',ws=>{
  ws.on('close',()=>{
   clients.delete(ws);
   ws.observer?.stop();
+  ws.rollBinding?.dispose();
+  ws.rollBinding=null;
   const s=ws.session;
   if(s&&s.ws===ws){
    s.ws=null;
@@ -816,6 +874,7 @@ beginListening({
  server,port:PORT,shouldStop:()=>shuttingDown,
  onReady:()=>{
   startupReady=true;
+  pollRelay();
   console.log('Lucky Game Supabase-auth leased draft listening on '+PORT);
  }
 }).catch(err=>{
@@ -831,6 +890,7 @@ process.on('SIGTERM',()=>{
  shuttingDown=true;startupReady=false;
  socketHeartbeat.stop();
  clearTimeout(observeTimer);
+ clearTimeout(relayTimer);
  for(const entry of observers.values())entry.stop();
  clearTimeout(pilotRecoveryTimer);
  for(const room of rooms.values()){

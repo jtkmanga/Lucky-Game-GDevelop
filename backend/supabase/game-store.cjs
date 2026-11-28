@@ -2,6 +2,7 @@
 // Supabase PostgreSQL private "game" schema adapter for Railway Node.js.
 // No schema was applied; no database credentials here. Draft, untested.
 const {Pool}=require('pg');
+const {enableRollMailbox,rollMailbox}=require('../railway/roll-mailbox.cjs');
 const {enableRoomFeed,makeRoomFeedReader}=require('../railway/remote-room-feed.cjs');
 const {poolConnectionOptions}=require('./pg-tls-config.cjs');
 const {createRoomLeaseStore,pilotBinding,publicRow,storedGame}=require('./room-lease-store.cjs');
@@ -59,6 +60,7 @@ function createRailwayStore(connectionString,config=null,{atomicVip=false}={}){
  const pool=new Pool(poolConnectionOptions(connectionString));
  const leases=createRoomLeaseStore(pool,pilot);
  return {
+  ...(!pilot&&enableRollMailbox()?{rollMailbox:rollMailbox(pool)}:{}),
   ...(!pilot&&enableRoomFeed()?{readRemoteRoomFeed:makeRoomFeedReader(pool)}:{}),
   async health(){
    // Startup must confirm the actual session uses the restricted DB role;

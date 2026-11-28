@@ -5,6 +5,7 @@
  * 001, 002, and 003. A live lease claim alone does not guarantee routing, recovery,
  * or distributed matchmaking correctness. Do NOT deploy without approval.
  */
+const {lockRelay}=require('../railway/roll-mailbox.cjs');
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function checkUuid(value){if(typeof value!=='string'||!UUID.test(value))throw Error('Invalid UUID');return value;}
 function checkEpoch(value){if(!Number.isSafeInteger(value)||value<1)throw Error('Invalid lease epoch');return value;}
@@ -181,7 +182,7 @@ function buildRoomLeaseStore(pool,config,beginAwardPeriod) {
   },
   async commitFencedTurn({
    roomId,ownerId,leaseEpoch,expectedRevision,game,deadlineMs,awards=[],
-   receipt
+   receipt,relay=null
   }){
    checkUuid(roomId);checkUuid(ownerId);checkEpoch(leaseEpoch);
    if(!Number.isSafeInteger(expectedRevision)||expectedRevision<0)throw Error('Invalid expected revision');
@@ -228,6 +229,11 @@ function buildRoomLeaseStore(pool,config,beginAwardPeriod) {
     const isPilot=pilot?.roomId===roomId;
     if(pilot && !isPilot)throw Error('Unexpected pilot room');
     if(isPilot)await lockPilot(client,pilot);
+    if(relay!==null){
+     if(pilot||receipt.type!=='roll')throw Error('Invalid relay transition');
+     checkUuid(relay);
+     await lockRelay(client,{roomId,ownerId,leaseEpoch,expectedRevision,actorIndex:receipt.actorIndex,relay});
+    }
     const state=storedGame(game,pilot,roomId);
     const row=await client.query(
      `UPDATE game.rooms
@@ -237,11 +243,20 @@ function buildRoomLeaseStore(pool,config,beginAwardPeriod) {
          AND lease_epoch=$3::bigint AND lease_until>clock_timestamp()
          AND revision=$4::bigint AND status='playing'
          AND ${isPilot?'extract(epoch FROM clock_timestamp())*1000 < $8::bigint':"NOT (game_state ? '_free4CutoffV1')"}
+         ${relay!==null?"AND deadline_ms>extract(epoch FROM clock_timestamp())*1000":''}
        RETURNING revision,mode,seats`,
      [roomId,ownerId,leaseEpoch,expectedRevision,JSON.stringify(state),
        deadlineMs,game.over?'finished':'playing',...(isPilot?[pilot.cutoffMs]:[])]
     );
-    if(row.rowCount!==1)throw Error('LEASE_LOST_OR_STALE_REVISION');
+    if(row.rowCount!==1){
+     if(relay!==null){
+      const still=await client.query(`SELECT 1 FROM game.rooms WHERE room_id=$1 AND lease_owner=$2 AND lease_epoch=$3
+       AND revision=$4 AND status='playing' AND lease_until>clock_timestamp()
+       AND deadline_ms<=extract(epoch FROM clock_timestamp())*1000`,[roomId,ownerId,leaseEpoch,expectedRevision]);
+      if(still.rowCount===1)throw Object.assign(Error('Relay deadline elapsed'),{code:'RELAY_STALE'});
+     }
+     throw Error('LEASE_LOST_OR_STALE_REVISION');
+    }
     const {mode,seats}=row.rows[0];
     if(fencedAward && mode!==boundMode)throw Error('Locked period differs from room mode');
     if(!Array.isArray(seats))throw Error('Invalid persisted seat list');
@@ -295,6 +310,11 @@ function buildRoomLeaseStore(pool,config,beginAwardPeriod) {
       })))]
     );
     if(receiptResult.rowCount!==1)throw Error('DUPLICATE_TURN_RECEIPT');
+    if(relay!==null){
+     const result=await client.query('DELETE FROM qa_roll_relay.commands WHERE room_id=$1 AND lease_epoch=$2 AND revision=$3 AND generation=$4',
+      [roomId,leaseEpoch,expectedRevision,relay]);
+     if(result.rowCount!==1)throw Object.assign(Error('Relay command no longer exists'),{code:'RELAY_STALE'});
+    }
     // After COMMIT is issued, a thrown transport error cannot distinguish
     // "committed but response lost" from "not committed". Do not retry the
     // turn, roll a second die, or return this client to the pool.
