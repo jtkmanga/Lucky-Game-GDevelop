@@ -101,19 +101,30 @@ function allocator(pool,owner,scope=null){
    if(scope&&roomId!==scope.roomId)throw Error('P5_SCOPE_WRONG_ROOM');
    return withTx(pool,async c=>{
     if(!await tryLock(c))return {deferred:true};
-    const replay=await c.query('SELECT mode,lease_owner FROM game.rooms WHERE room_id=$1',[roomId]);
-    if(replay.rowCount){
-     if(replay.rows[0].mode!==kind||(!scope&&replay.rows[0].lease_owner!==owner))throw Error('room id belongs to another allocation');
+    // A single snapshot for replay detection and the FIFO head. The advisory
+    // lock still serializes allocation against queue registration/cancellation.
+    const count=4;
+    const picked=await c.query(`WITH replay AS MATERIALIZED (
+      SELECT mode,lease_owner FROM game.rooms WHERE room_id=$1
+    ), head AS (
+      SELECT q.uid,p.display_name AS name,q.generation,q.position FROM qa_durable_match.waiting q
+      JOIN game.players p USING(uid) WHERE q.mode=$2 AND q.expires_at>clock_timestamp()
+      AND NOT EXISTS(SELECT FROM replay) ORDER BY q.position LIMIT $3
+    )
+    SELECT (SELECT row_to_json(replay) FROM replay) AS replay,
+     COALESCE((SELECT jsonb_agg(to_jsonb(head)-'position' ORDER BY position) FROM head),'[]') AS head`,
+     [roomId,kind,count]);
+    const {replay,head}=picked.rows[0];
+    if(replay){
+     if(replay.mode!==kind||(!scope&&replay.lease_owner!==owner))throw Error('room id belongs to another allocation');
      return {roomId,replay:true};
     }
-    const count=4;
-    const head=await c.query(`SELECT q.uid,p.display_name AS name,q.generation FROM qa_durable_match.waiting q
-     JOIN game.players p USING(uid) WHERE q.mode=$1 AND q.expires_at>clock_timestamp()
-       ORDER BY q.position LIMIT $2`,[kind,count]);
-    if(head.rowCount!==count)return null;
-    const uids=head.rows.map(row=>row.uid);
-    const game=Rules.create(head.rows.map(row=>row.name),kind);
+    if(head.length!==count)return null;
+    const uids=head.map(row=>row.uid);
+    const game=Rules.create(head.map(row=>row.name),kind);
     if(scope){game.gift=89;Rules.assertRoomBoard(game);}
+    // Keep the room insert in an earlier statement: the seat's writer RLS
+    // independently reads the parent to validate its exact UID and slot.
     const inserted=await c.query(`INSERT INTO game.rooms(room_id,mode,seats,game_state,deadline_ms,status,lease_owner,lease_epoch,lease_until)
       SELECT $1,$2,$3::jsonb,$4::jsonb,
        NULL,'playing',$5,1,statement_timestamp()+interval '30 seconds'
@@ -121,20 +132,42 @@ function allocator(pool,owner,scope=null){
               WHERE uid=ANY($6::uuid[]) AND mode=$2 AND expires_at>statement_timestamp())=$7
         AND NOT EXISTS (SELECT 1 FROM game.rooms r, unnest($6::uuid[]) u(uid)
               WHERE r.status='playing' AND r.seats @> jsonb_build_array(jsonb_build_object('uid',u.uid::text)))`,
-     [roomId,kind,JSON.stringify(head.rows.map(({uid,name})=>({uid,name}))),JSON.stringify(game),owner,uids,count]);
+     [roomId,kind,JSON.stringify(head.map(({uid,name})=>({uid,name}))),JSON.stringify(game),owner,uids,count]);
     if(!inserted.rowCount)return null;
-    const seats=await c.query(`INSERT INTO qa_durable_match.seats(uid,room_id,seat,generation)
-       SELECT uid,$1,(i-1)::smallint,generation FROM unnest($2::uuid[],$3::uuid[]) WITH ORDINALITY u(uid,generation,i)`,[roomId,uids,head.rows.map(x=>x.generation)]);
-    const removed=await c.query('DELETE FROM qa_durable_match.waiting WHERE uid=ANY($1::uuid[])',[uids]);
-    if(seats.rowCount!==count||removed.rowCount!==count)throw Error('incomplete room transaction');
+    // Remove only queue rows whose exact seats were inserted. The count
+    // guards still roll back every write, including the earlier room insert.
+    const saved=await c.query(`WITH seats AS (
+      INSERT INTO qa_durable_match.seats(uid,room_id,seat,generation)
+      SELECT uid,$1,(i-1)::smallint,generation FROM unnest($2::uuid[],$3::uuid[]) WITH ORDINALITY u(uid,generation,i)
+      RETURNING uid
+    ), removed AS (
+      DELETE FROM qa_durable_match.waiting w USING seats s WHERE w.uid=s.uid RETURNING w.uid
+    )
+    SELECT (SELECT count(*)::int FROM seats) AS seats,(SELECT count(*)::int FROM removed) AS removed`,
+     [roomId,uids,head.map(x=>x.generation)]);
+    const row=saved.rows[0];
+    if(row.seats!==count||row.removed!==count)throw Error('incomplete room transaction');
     return {roomId,replay:false};
    });
   },
-  // Renew interested sockets in a single bounded batch, only if their
-  // server-assigned generation still owns the queue row.
+  // Fresh entries and durable seats only need a read. Near expiry, renew
+  // in the existing serialized path, with the same UID/generation fence.
   async watch(interests){
    if(!Array.isArray(interests)||interests.length>64)throw Error('Queue watch bound exceeded');
    if(!interests.length)return [];
+   const args=[interests.map(x=>id(x.uid)),interests.map(x=>id(x.generation))];
+   const current=await pool.query(`WITH wanted AS (
+     SELECT * FROM unnest($1::uuid[],$2::uuid[]) z(uid,generation)
+    )
+    SELECT x.uid,w.uid IS NOT NULL AS waiting,r.room_id,r.status AS room_status,
+      COALESCE(w.expires_at<=statement_timestamp()+interval '10 seconds',false) AS renew
+    FROM wanted x LEFT JOIN qa_durable_match.waiting w
+      ON w.uid=x.uid AND w.generation=x.generation AND w.expires_at>statement_timestamp()
+    LEFT JOIN qa_durable_match.seats s ON s.uid=x.uid AND s.generation=x.generation
+    LEFT JOIN game.rooms r ON r.room_id=s.room_id AND r.mode='free' AND (r.status='playing' OR (r.status='closed' AND r.revision=0 AND r.deadline_ms IS NULL))`,args);
+   // Never replace a snapshot with an empty result on a deferred renewal.
+   if(!current.rows.some(row=>row.renew))
+    return current.rows.map(({renew,...row})=>row);
    return withTx(pool,async c=>{
    if(!await tryLock(c))return null;
    const result=await c.query(`WITH wanted AS (
@@ -143,13 +176,15 @@ function allocator(pool,owner,scope=null){
      UPDATE qa_durable_match.waiting w SET expires_at=statement_timestamp()+interval '30 seconds'
      FROM wanted x WHERE w.uid=x.uid AND w.generation=x.generation
        AND w.expires_at>statement_timestamp()
+       AND w.expires_at<=statement_timestamp()+interval '10 seconds'
      RETURNING w.uid
     )
-    SELECT x.uid,k.uid IS NOT NULL AS waiting,r.room_id,r.status AS room_status
+    SELECT x.uid,(k.uid IS NOT NULL OR w.uid IS NOT NULL) AS waiting,r.room_id,r.status AS room_status
     FROM wanted x LEFT JOIN keep k USING(uid)
+    LEFT JOIN qa_durable_match.waiting w ON w.uid=x.uid AND w.generation=x.generation AND w.expires_at>statement_timestamp()
     LEFT JOIN qa_durable_match.seats s ON s.uid=x.uid AND s.generation=x.generation
     LEFT JOIN game.rooms r ON r.room_id=s.room_id AND r.mode='free' AND (r.status='playing' OR (r.status='closed' AND r.revision=0 AND r.deadline_ms IS NULL))`,
-    [interests.map(x=>id(x.uid)),interests.map(x=>id(x.generation))]);
+    args);
    return result.rows;
    });
   },
