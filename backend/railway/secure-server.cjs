@@ -32,10 +32,12 @@ const {classifyRoomReconciliation}=require('../supabase/room-reconciliation.cjs'
 const {prepareManualRecoveryDecision}=require('../supabase/manual-room-recovery.cjs');
 
 const {readFree4Pilot}=require('./free4-pilot.cjs');
+const {readHosted,authenticate:authenticateHosted}=require('./staging-free4-host.cjs');
+const hosted=readHosted();
 const pilot=readFree4Pilot(process.env);
-const supabaseConfig=readConfig();
+const supabaseConfig=hosted?{origin:hosted.origin,key:hosted.key}:readConfig();
 const store=createRailwayStore(process.env.DATABASE_URL,
- pilot ? {roomId:pilot.roomId,cutoffMs:pilot.cutoffMs} : null);
+ pilot ? {roomId:pilot.roomId,cutoffMs:pilot.cutoffMs} : null,{hosted});
 const PORT=Number(process.env.PORT||8080);
 const WEB=path.resolve(__dirname,'public');
 const MAX_CONNECTIONS=500; // conservative until authorized capacity validation
@@ -207,7 +209,7 @@ async function restoreRoom(roomId){
 }
 const send=(ws,obj)=>{
  if(ws?.readyState===WebSocket.OPEN && ws.bufferedAmount<262144)
-   ws.send(JSON.stringify(obj));
+   ws.send(JSON.stringify(hosted&&obj.type==='state'?{...obj,qaListener:OWNER_ID.slice(0,12)}:obj));
 };
 function capacity(mode){return mode==='vip'?2:4;}
 function verifiedRoomSnapshot(room){
@@ -702,7 +704,7 @@ async function handle(ws,msg){
   if(mode!=='free'&&mode!=='vip')return send(ws,{type:'error',message:'โหมดไม่ถูกต้อง'});
   if(sharedQueue&&mode!=='free')return send(ws,{type:'error',message:'รุ่นทดสอบนี้รองรับเฉพาะ Free4'});
   // Every join and resume must supply a valid Supabase access token.
-  const auth=await requirePlayerIdentity(msg);
+  const auth=hosted?await authenticateHosted(hosted,msg):await requirePlayerIdentity(msg);
   if(writeScope&&(!writeScope.allows(auth.uid,mode)||(resumeOnly&&requestedRoom!==writeScope.roomId)))
    return send(ws,{type:'error',message:'บัญชีหรือห้องนี้ไม่อยู่ในรอบทดสอบ'});
   if(pilot&&(pilotQuarantined||!pilot.admits(auth.uid,mode)))
@@ -983,6 +985,12 @@ function stopScopedWindow(){
  clearTimeout(observeTimer);clearTimeout(relayTimer);clearTimeout(queueTimer);
  for(const r of rooms.values()){r.halted=true;clearTimeout(r.timer);clearTimeout(r.leaseTimer);}
  for(const ws of clients)ws.close(4001,'QA window closed');
+ // Operator must stage restartPolicyType=NEVER for this pilot, then restore
+ // the prior build/config. Do not leave stopped-scope compute running.
+ if(hosted){
+  const retire=setTimeout(()=>process.kill(process.pid,'SIGTERM'),3000);
+  retire.unref?.();
+ }
 }
 beginListening({
  health:()=>store.health(),

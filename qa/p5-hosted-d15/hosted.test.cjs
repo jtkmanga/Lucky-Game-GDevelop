@@ -1,0 +1,170 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const {Pool}=require('pg');
+const {fork}=require('node:child_process');
+const {randomBytes}=require('node:crypto');
+const {scopeConfig,verifyWriter}=require('../../backend/railway/staging-free4-scope.cjs');
+const pg=require('pg'),fs=require('node:fs');
+const {readHosted,authenticate}=require('../../backend/railway/staging-free4-host.cjs');
+const {rosterDigest,REF,PROJECT,ENV,SERVICE,POOL_HOST}=require('../../backend/railway/staging-free4-preflight.cjs');
+const {once,EventEmitter}=require('node:events');
+const {WebSocket}=require('ws');
+const {setTimeout:delay}=require('node:timers/promises');
+const db=new URL(process.env.LUCKY_QA_DATABASE_URL);
+assert.equal(db.hostname,'127.0.0.1');assert.equal(db.pathname,'/lucky_queue_qa');
+const uid=n=>'00000000-0000-4000-8000-'+String(n+1).padStart(12,'0');
+
+async function within(p,ms,label){
+ const ac=new AbortController();
+ try{return await Promise.race([p,delay(ms,null,{signal:ac.signal}).then(()=>{throw Error(label);})]);}
+ finally{ac.abort();}
+}
+async function fixture(t,{size=5,offset=0}={}){
+ const tickets=Array.from({length:size},()=>randomBytes(32).toString('hex'));
+ const pool=new Pool({connectionString:db.toString()});
+ t.after(()=>pool.end());
+ const ids=tickets.map((_,i)=>uid(offset+i));
+ const cfg={roomId:uid(90),bindingId:uid(91),roster:ids.slice(0,4),cutoffMs:Date.now()+12000};
+ await pool.query('INSERT INTO auth.users SELECT unnest($1::uuid[])',[ids]);
+ await pool.query(`INSERT INTO game.players(uid,display_name,name_key)
+ SELECT uid,'Fixed QA '||n,'fixed qa '||n FROM unnest($1::uuid[]) WITH ORDINALITY x(uid,n)`,[ids]);
+ await pool.query(`CREATE TABLE game.staging_acceptance_binding(project_ref text NOT NULL,room_id uuid NOT NULL,cutoff_ms bigint NOT NULL)`);
+ await pool.query("INSERT INTO game.rooms(room_id,mode,seats,game_state,status) VALUES($1,'free','[]','{}','closed'),($2,'free',$3,'{}','finished')",
+  [uid(120),uid(121),JSON.stringify(cfg.roster.map(uid=>({uid})))]);
+ await pool.query("INSERT INTO game.staging_acceptance_binding VALUES($1,$2,1)",[REF,uid(120)]);
+ async function operator(which,overrides={}){
+  const p=await pool.connect(),v={...cfg,...overrides};
+  try{
+   await p.query('BEGIN');
+   for(const [k,x] of Object.entries({bind:v.bindingId,room:v.roomId,roster:v.roster.join(','),cutoff:String(v.cutoffMs)}))
+    await p.query('SELECT set_config($1,$2,true)',['lucky.p5_'+k,x]);
+   await p.query(fs.readFileSync(path.join(__dirname,which+'.PROPOSAL.sql'),'utf8'));
+   await p.query('COMMIT');
+  }catch(e){await p.query('ROLLBACK');throw e;}finally{p.release();}
+ }
+ await assert.rejects(operator('PREPARE',{roster:ids.slice(1,5)}),/P5 prepare guard refused/);
+ await operator('PREPARE');
+ const pw=new URL(process.env.LUCKY_QA_WORKER_URL).password;
+ assert.match(pw,/^[a-f0-9]{40}$/);
+ const arm=async ms=>pool.query("ALTER ROLE lucky_p5_qa_write_lab LOGIN PASSWORD '"+pw+"' VALID UNTIL '"+new Date(ms).toISOString()+"'");
+ await arm(cfg.cutoffMs+1000);
+ const root=path.resolve(__dirname,'../..');
+ const makeEnv=(v=cfg)=>({LUCKY_P5_SHARED_RUNTIME:'true',RAILWAY_PROJECT_ID:PROJECT,RAILWAY_ENVIRONMENT_ID:ENV,
+  RAILWAY_SERVICE_ID:SERVICE,RAILWAY_ENVIRONMENT_NAME:'staging',SUPABASE_URL:'https://'+REF+'.supabase.co',
+  SUPABASE_PUBLISHABLE_KEY:'sb_publishable_synthetic_hosted_qa',PG_SSL_ROOT_CERT_PATH:path.join(root,'prod-ca-2021.crt'),
+  LUCKY_P5_QA_UIDS:v.roster.join(','),LUCKY_P5_BINDING_ID:v.bindingId,LUCKY_P5_ROOM_ID:v.roomId,
+  LUCKY_P5_CUTOFF_MS:String(v.cutoffMs),
+  LUCKY_P5_WRITER_DATABASE_URL:'postgresql://lucky_p5_qa_write_lab.'+REF+':not-a-real-credential@'+POOL_HOST+':5432/postgres'});
+ const host=readHosted(makeEnv());
+ const known={id:ids[0],aud:'authenticated',is_anonymous:false,email_confirmed_at:'fixture',
+  app_metadata:{provider:'google'},identities:[{provider:'google',user_id:ids[0]}]};
+ const mock=u=>async()=>({ok:true,json:async()=>u});
+ assert.deepEqual(await authenticate(host,{accessToken:tickets[0]},{fetcher:mock(known)}),{uid:ids[0]});
+ await assert.rejects(authenticate(host,{accessToken:tickets[0]},{fetcher:mock({...known,identities:[...known.identities,{provider:'email'}]})}),{code:'P5_HOST_QA_DENIED'});
+ assert.throws(()=>readHosted({...makeEnv(),RAILWAY_ENVIRONMENT_NAME:'production'}),{code:'P5_WRONG_RAILWAY_TARGET'});
+ async function worker({override={},expectedFailure=null}={}){
+  const child=fork(path.join(root,'railway-runtime/backend/railway/secure-server.cjs'),[],{
+   execArgv:['--require',path.join(__dirname,'preload.cjs')],
+   env:{PATH:process.env.PATH,NODE_PATH:process.env.NODE_PATH,PORT:'0',LUCKY_QA_WORKER_URL:process.env.LUCKY_QA_WORKER_URL,
+    ...makeEnv({...cfg,...override}),LUCKY_QA_TICKETS:JSON.stringify(Object.fromEntries(tickets.map((ticket,i)=>[ticket,uid(offset+i)])))},
+   stdio:['ignore','pipe','pipe','ipc']
+  });
+  const end=once(child,'exit');let log='';
+  for(const stream of [child.stderr,child.stdout])stream.on('data',x=>{log=(log+x).slice(-3000);});
+  t.after(async()=>{if(child.exitCode===null&&child.signalCode===null){child.kill('SIGTERM');await within(end,3500,'shutdown timeout').catch(()=>child.kill('SIGKILL'));}await end;});
+  if(expectedFailure){
+   let listened=false;
+   child.on('message',m=>{if(m.port)listened=true;});
+   const [code]=await within(end,4000,'invalid worker did not fail closed');
+   assert.equal(code,1);assert.equal(listened,false);assert.match(log,new RegExp(expectedFailure));
+   return;
+  }
+  const [{port}]=await within(Promise.race([once(child,'message'),end.then(()=>{throw Error(log);})]),5000,'listener missing');
+  assert.equal((await fetch('http://127.0.0.1:'+port+'/health',{signal:AbortSignal.timeout(1800)})).status,200);
+  return {port,pid:child.pid,log:()=>log,retired:()=>within(end,6500,'cutoff did not stop worker')};
+ }
+ async function connect(w,i){
+  const ws=new WebSocket('ws://127.0.0.1:'+w.port+'/ws');
+  t.after(()=>ws.terminate());ws.on('error',()=>{});
+  const msgs=[],e=new EventEmitter();
+  ws.on('message',x=>{msgs.push(JSON.parse(x));e.emit('changed');});
+  await within(once(ws,'open'),3000,'could not open /ws');
+  return {ws,msgs,send:msg=>ws.send(JSON.stringify(msg)),join:room=>ws.send(JSON.stringify({
+   type:'join',mode:'free',name:'QA '+offset+' '+i,accessToken:tickets[i],...(room?{resumeRoomId:room}:{})
+  })),wait:async(predicate,ms=4000)=>{
+   if(msgs.some(predicate))return msgs.find(predicate);
+   let cb;const p=new Promise(resolve=>{cb=()=>{const msg=msgs.find(predicate);if(msg)resolve(msg);};e.on('changed',cb);});
+   try{return await within(p,ms,'packet not received for player '+i+': '+JSON.stringify(msgs.map(m=>[m.type,m.event?.type,m.revision]).slice(-10)));}
+   finally{e.off('changed',cb);}
+  }};
+ }
+ await worker({expectedFailure:'P5_HOST_ROLE_EXPIRY'});
+ await arm(cfg.cutoffMs);
+ const a=await worker(),b=await worker();assert.notEqual(a.pid,b.pid);
+ return {a,b,pool,connect,worker,cfg,operator};
+}
+
+
+
+test('packaged two-listener fixed-room Free4 uses dedicated writer; expiry shuts both listeners and DB writes', {timeout:24000},async t=>{
+ const {a,b,pool,connect,cfg,worker,operator}=await fixture(t);
+ const writer=new (require('pg').Client)(process.env.LUCKY_QA_WORKER_URL);
+ await writer.connect(); t.after(()=>writer.end().catch(()=>{}));
+ await verifyWriter(writer,scopeConfig(cfg));
+ await worker({override:{bindingId:uid(88)},expectedFailure:'P5_SCOPE_MARKER_MISMATCH'});
+ await pool.query('CREATE POLICY p5_fixture_drift ON qa_roll_relay.commands FOR SELECT TO PUBLIC USING(false)');
+ try{await assert.rejects(verifyWriter(writer,scopeConfig(cfg)),{code:'P5_SCOPE_POLICY_DRIFT'});}
+ finally{await pool.query('DROP POLICY p5_fixture_drift ON qa_roll_relay.commands');}
+ assert.equal((await writer.query('SELECT count(*)::int n FROM game.rooms')).rows[0].n,0);
+ assert.equal((await writer.query('SELECT count(*)::int n FROM game.players')).rows[0].n,4);
+ await assert.rejects(writer.query("INSERT INTO qa_durable_match.waiting(uid,mode,generation,expires_at) VALUES($1,'free',$2,clock_timestamp()+interval '1 second')",[uid(4),uid(80)]),{code:'42501'});
+ const outsider=await connect(b,4); outsider.join();await outsider.wait(m=>m.type==='error');
+ const sockets=[];
+ for(let i=0;i<4;i++){
+  const c=await connect(i%2?a:b,i);sockets.push(c);c.join();
+  if(i<3)await c.wait(x=>x.type==='waiting');
+ }
+ const joined=await Promise.all(sockets.map(c=>c.wait(m=>m.event?.type==='start',4500)
+  .catch(e=>{throw Error(e.message+' | '+a.log()+' | '+b.log());})));
+ assert.deepEqual(joined.map(x=>[x.roomId,x.seat]),[0,1,2,3].map(i=>[cfg.roomId,i]));
+ const steady=Date.now();
+ await delay(125);
+ for(let actor=0;actor<4;actor++){
+  sockets[actor].send({type:'roll'});
+  const rev=actor+1;
+  const packets=await Promise.all(sockets.map(c=>c.wait(m=>m.event?.type==='roll'&&m.revision===rev,3200)
+    .catch(e=>{throw Error(e.message+' | '+a.log()+' | '+b.log());})));
+  assert.equal(packets[0].event.actor,actor);
+  packets.forEach((m,i)=>{assert.equal(m.seat,i);assert.deepEqual(m.game,packets[0].game);});
+ }
+ const rollCycleMs=Date.now()-steady;
+ const live=await pool.query('SELECT room_id,revision::int FROM game.rooms ORDER BY revision');
+ assert.deepEqual(live.rows,[{room_id:uid(120),revision:0},{room_id:uid(121),revision:0},{room_id:cfg.roomId,revision:4}]);
+ assert.deepEqual([...new Map(joined.map(p=>[p.qaListener,joined.filter(q=>q.qaListener===p.qaListener).length])).values()].sort(),[2,2]);
+ const closing=sockets.map(c=>once(c.ws,'close'));
+ const ends=await within(Promise.all(closing),Math.max(1000,cfg.cutoffMs-Date.now()+1600),'deadline did not close live sockets');
+ assert.deepEqual(ends.map(x=>x[0]),[4001,4001,4001,4001]);
+ for(const w of [a,b])assert.equal((await fetch('http://127.0.0.1:'+w.port+'/health',{signal:AbortSignal.timeout(1000)})).status,503);
+ assert.equal((await writer.query('SELECT count(*)::int n FROM game.rooms')).rows[0].n,0);
+ assert.equal((await writer.query('UPDATE game.rooms SET revision=5 WHERE room_id=$1',[cfg.roomId])).rowCount,0);
+ await assert.rejects(writer.query("INSERT INTO qa_durable_match.waiting(uid,mode,generation,expires_at) VALUES($1,'free',$2,clock_timestamp()+interval '1 second')",[uid(0),uid(81)]),{code:'42501'});
+ await assert.rejects(writer.query('SELECT * FROM game.score_events'),{code:'42501'});
+ const counts=await pool.query(`SELECT (SELECT count(*)::int FROM game.turn_receipts WHERE room_id=$1) receipts,
+ (SELECT count(*)::int FROM game.score_events) scores,(SELECT count(*)::int FROM qa_roll_relay.commands) commands`,[cfg.roomId]);
+ assert.deepEqual(counts.rows,[{receipts:4,scores:0,commands:0}]);
+ const lateLogin=new pg.Client(process.env.LUCKY_QA_WORKER_URL);
+ try{await assert.rejects(lateLogin.connect(),{code:'28P01'});}finally{await lateLogin.end().catch(()=>{});}
+ await assert.rejects(operator('CLEANUP'),/P5 cleanup guard refused/);
+ const retired=await Promise.all([a.retired(),b.retired()]);
+ assert.deepEqual(retired,[[0,null],[0,null]]);
+ await writer.end();
+ await pool.query('ALTER ROLE lucky_p5_qa_write_lab NOLOGIN PASSWORD NULL');
+ await assert.rejects(operator('CLEANUP',{bindingId:uid(88)}),/P5 cleanup guard refused/);
+ await operator('CLEANUP');
+ assert.deepEqual((await pool.query('SELECT room_id,revision::int FROM game.rooms ORDER BY room_id')).rows,
+  [{room_id:uid(120),revision:0},{room_id:uid(121),revision:0}]);
+ assert.deepEqual((await pool.query("SELECT to_regnamespace('qa_p5_scope')::text s,to_regrole('lucky_p5_qa_write_lab')::text r")).rows,[{s:null,r:null}]);
+ t.diagnostic('host-target Free4 2+2 / four roll receipts / zero score, 4-roll sync '+rollCycleMs+'ms; real cutoff and guarded local cleanup');
+});

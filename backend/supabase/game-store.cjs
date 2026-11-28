@@ -56,12 +56,12 @@ async function createLockedVipRoom(pool, uids, insert, reservationCurrent){
   }
  }
 }
-function createRailwayStore(connectionString,config=null,{atomicVip=false}={}){
- if(!connectionString)throw Error('DATABASE_URL required');
+function createRailwayStore(connectionString,config=null,{atomicVip=false,hosted=null}={}){
+ if(!connectionString&&!hosted)throw Error('DATABASE_URL required');
  const pilot=pilotBinding(config);
- const scope=loadScope();
+ const scope=hosted?.scope??loadScope();
  if(scope&&pilot)throw Error('P5_SCOPE_PROFILE_CONFLICT');
- const pool=new Pool(poolConnectionOptions(connectionString));
+ const pool=new Pool(hosted?hosted.poolOptions():poolConnectionOptions(connectionString));
  const leases=createRoomLeaseStore(pool,pilot);
  return {
   ...(scope?{writeScope:scope}:{}),
@@ -69,7 +69,16 @@ function createRailwayStore(connectionString,config=null,{atomicVip=false}={}){
   ...(!pilot&&(scope||enableRollMailbox())?{rollMailbox:rollMailbox(pool)}:{}),
   ...(!pilot&&(scope||enableRoomFeed())?{readRemoteRoomFeed:makeRoomFeedReader(pool)}:{}),
   async health(){
-   if(scope)return verifyWriter(pool,scope);
+   if(scope){
+    await verifyWriter(pool,scope);
+    if(hosted){
+     const r=await pool.query(`SELECT floor(extract(epoch FROM rolvaliduntil)*1000)::bigint::text AS end_ms
+      FROM pg_roles WHERE rolname=session_user AND rolcanlogin AND rolvaliduntil>'-infinity'::timestamptz
+      AND rolvaliduntil<'infinity'::timestamptz`);
+     if(r.rowCount!==1||r.rows[0].end_ms!==String(scope.cutoffMs))throw Object.assign(Error('P5_HOST_ROLE_EXPIRY'),{code:'P5_HOST_ROLE_EXPIRY'});
+    }
+    return;
+   }
    // Startup must confirm the actual session uses the restricted DB role;
    // no fallback to postgres even when schema checks would otherwise pass.
    const identity=await pool.query("SELECT current_user AS role_name, session_user AS session_name, has_schema_privilege(current_user,'game','USAGE') AS schema_ok, has_table_privilege(current_user,'game.orders','SELECT') AS orders_read");
