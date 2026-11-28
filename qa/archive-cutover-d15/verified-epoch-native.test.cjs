@@ -23,7 +23,8 @@ const paths={
  'qa/archive-cutover-d15/require-score-period.PROPOSAL.sql':'c90834d81dc3357820b70706f37f1622722b12e8',
  'qa/award-period-open/proposal.sql':'fc1f2bbf4882b35f777bf04e43a86b8f93a3ca23',
  'qa/archive-append/proposal.sql':'dae2225c455491c1085f5bf7d35f062b8d833ace',
- 'backend/railway/verified-archive-closer.cjs':'9e5681fe4aaf8903b887674ce6cdd33de1c57729',
+ 'backend/railway/verified-archive-closer.cjs':'40ab78bf5552c231ed0dc5f61c1ba46e7a140294',
+ 'qa/archive-append/bounded-catchup.PROPOSAL.sql':'6c4a8b894d645ede7731d74316d733a3bd5fe885',
  'qa/archive-append/verified-epoch.PROPOSAL.sql':'79732a8a6dbef712864f3413996787bd14fdcea6',
  'backend/railway/v12-leaderboard-rows.cjs':'5154aaa260f9a77e9ebf769023c7346ecbf04888',
  'backend/supabase/room-lease-store.cjs':'27bfd10009c8a66893c189e83fed09bfef1ee727',
@@ -104,6 +105,7 @@ test('PG17 archive fence and late award cutover',{timeout:35000},async t=>{
  // Lab-only simulated closer and reader are never included in managed preview.
  offline("SET lucky.disposable_append_qa='on';\n"+append.replace('statement_timestamp()',closerClock));
  offline("SET lucky.disposable_append_qa='on';\n"+pinned('qa/archive-append/verified-epoch.PROPOSAL.sql'));
+ offline("SET lucky.disposable_append_qa='on';\n"+pinned('qa/archive-append/bounded-catchup.PROPOSAL.sql').replace('statement_timestamp()',closerClock));
  offline(`CREATE ROLE fixture_closer LOGIN; GRANT lucky_qa_archive_writer TO fixture_closer;
  CREATE ROLE fixture_reader LOGIN; GRANT lucky_qa_archive_reader TO fixture_reader;`);
  offline(['free','vip'].map((mode,i)=>`
@@ -218,20 +220,49 @@ test('PG17 archive fence and late award cutover',{timeout:35000},async t=>{
   await assert.rejects(boot.query('UPDATE game.archive_verified_epoch SET verified_from_ms=verified_from_ms'),/epoch is immutable/);
   assert.equal((await reader.query('SELECT count(*)::int n FROM game.leaderboard_archives WHERE mode=$1',[mode])).rows[0].n,0);
   states.length=0;
-  simulatedClock=clocks[mode];
+  const actual=getPeriod(mode,now);
+  const span=actual.endMs-actual.startMs;
+  // Simulate six missed closed periods after the target while the true writer
+  // retains the actual PostgreSQL clock and lock for the target data.
+  simulatedClock=new Date(actual.endMs+6*span+250).toISOString();
+  const catchup=()=>archivePreviousCandidate(decoratedCloser,mode,{selectedStart:verifiedFrom});
+  for(const invalid of [verifiedFrom+1,actual.endMs+6*span,actual.startMs-span]){
+   await assert.rejects(archivePreviousCandidate(decoratedCloser,mode,{selectedStart:invalid}),
+    {message:'ARCHIVE_CATCHUP_BOUNDS'});
+  }
+  const outside=actual.startMs-span;
+  const outsideLock=Math.floor((outside+7*3600000)/86400000);
+  const stale=await closer.connect();
+  try{
+   await stale.query("SELECT set_config('lucky.qa.archive_clock',$1,false)",[simulatedClock]);
+   await stale.query('SELECT pg_advisory_lock($1,$2)',[ns[mode],outsideLock]);
+   await assert.rejects(stale.query(
+    "INSERT INTO game.leaderboard_archives(mode,period_start_ms,period_end_ms,snapshot) VALUES($1,$2,$3,'[]')",
+    [mode,outside,outside+span]),/catch-up outside closed bounds/);
+   const open=actual.endMs+6*span;
+   await stale.query('SELECT pg_advisory_lock($1,$2)',[ns[mode],Math.floor((open+7*3600000)/86400000)]);
+   await assert.rejects(stale.query(
+    "INSERT INTO game.leaderboard_archives(mode,period_start_ms,period_end_ms,snapshot) VALUES($1,$2,$3,'[]')",
+    [mode,open,open+span]),/catch-up outside closed bounds/);
+   await assert.rejects(stale.query(
+    "INSERT INTO game.leaderboard_archives(mode,period_start_ms,period_end_ms,snapshot) VALUES($1,$2,$3,'[]')",
+    [mode,actual.startMs,actual.endMs]),/exact exclusive period lock/);
+  }finally{stale.release(true);}
+  assert.equal((await reader.query("SELECT has_table_privilege(current_user,'game.leaderboard_archives','INSERT') AS write")).rows[0].write,false);
+  assert.equal((await closer.query("SELECT has_table_privilege(current_user,'game.score_events','INSERT') AS write")).rows[0].write,false);
   const pending=createArchiveWriterCandidate(decoratedWriter).commitFencedTurn(params);
   pending.catch(()=>{});
   try{
    const observed=await Promise.race([got,pending.then(()=>{throw Error('Writer did not reach its commit barrier');})]);
    assert.equal(observed,'T');
    assert.deepEqual(await snapshot(roomId),{revision:0,receipts:0,awards:0});
-   await assert.rejects(archivePreviousCandidate(decoratedCloser,mode),{message:'ARCHIVE_GATE_BUSY'});
+   await assert.rejects(catchup(),{message:'ARCHIVE_GATE_BUSY'});
    assert.notEqual(writerPid,closerPid);
    assert.deepEqual((await reader.query('SELECT mode FROM game.leaderboard_archives WHERE mode=$1',[mode])).rows,[]);
   }finally{unblock();await pending;}
   assert.deepEqual(await snapshot(roomId),{revision:1,receipts:1,awards:1});
   loseAck=true;
-  await assert.rejects(archivePreviousCandidate(decoratedCloser,mode),{message:'ARCHIVE_COMMIT_UNKNOWN'});
+  await assert.rejects(catchup(),{message:'ARCHIVE_COMMIT_UNKNOWN'});
   assert.deepEqual(states,['I','T','T','I']);
   await assert.rejects(raw.query('SELECT snapshot FROM game.leaderboard_archives'),{code:'42501'});
   const rows=(await reader.query('SELECT snapshot FROM game.leaderboard_archives WHERE mode=$1',[mode])).rows;
@@ -242,7 +273,9 @@ test('PG17 archive fence and late award cutover',{timeout:35000},async t=>{
   await assert.rejects(createArchiveWriterCandidate(raw).commitFencedTurn({
    ...params,expectedRevision:1}),{message:'AWARD_PERIOD_NOT_OPEN'});
   assert.deepEqual(await snapshot(roomId),{revision:1,receipts:1,awards:1});
-  const again=await archivePreviousCandidate(decoratedCloser,mode);
+  const again=await catchup();
+  assert.equal(again.startMs,verifiedFrom);
+  assert.equal(again.provisional,true);
   assert.equal(again.inserted,false);
   await assert.rejects(boot.query("UPDATE game.leaderboard_archives SET snapshot='[]' WHERE mode=$1",[mode]),/Archive is append only/);
   assert.equal((await reader.query('SELECT count(*)::int n FROM game.leaderboard_archives WHERE mode=$1',[mode])).rows[0].n,1);

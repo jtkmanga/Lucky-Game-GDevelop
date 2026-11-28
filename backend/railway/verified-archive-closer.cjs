@@ -33,7 +33,22 @@ async function previous(client,mode) {
   return {...p,key:r.key};
 }
 
-async function archivePreviousCandidate(pool,mode) {
+// Fixed cap, not a caller-controlled scan. Each invocation runs one transaction.
+const MAX_CLOSED_PERIODS=7;
+function chooseTarget(prior,mode,selectedStart){
+  if(selectedStart===undefined)return prior;
+  if(!Number.isSafeInteger(selectedStart)||selectedStart<0||
+     !Number.isFinite(new Date(selectedStart).valueOf()))
+    throw Error('ARCHIVE_CATCHUP_BOUNDS');
+  const target=getPeriod(mode,selectedStart);
+  const maxDepth=MAX_CLOSED_PERIODS*(prior.endMs-prior.startMs);
+  if(target.startMs!==selectedStart||target.endMs>prior.endMs||
+     target.startMs<prior.endMs-maxDepth)
+    throw Error('ARCHIVE_CATCHUP_BOUNDS');
+  return {...target,key:Math.floor((selectedStart+7*3600000)/86400000)};
+}
+
+async function archivePreviousCandidate(pool,mode,{selectedStart}={}) {
   if(!['free','vip'].includes(mode)) throw Error('ARCHIVE_MODE');
   const client=await pool.connect();
   // Physical disconnect releases the session lock and rolls back unfinished
@@ -41,13 +56,13 @@ async function archivePreviousCandidate(pool,mode) {
   try {
     if(typeof client.getTransactionStatus!=='function'||client.getTransactionStatus()!=='I')
       throw Error('ARCHIVE_CLIENT_NOT_IDLE');
-    const p=await previous(client,mode);
+    const p=chooseTarget(await previous(client,mode),mode,selectedStart);
     const {rows:gate}=await client.query('SELECT pg_try_advisory_lock($1::int,$2::int) AS held',
       [mode==='free'?1279739393:1279739394,p.key]);
     if(gate.length!==1||gate[0].held!==true) throw Error('ARCHIVE_GATE_BUSY');
     const begin=await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
     if(begin?.command!=='BEGIN'||client.getTransactionStatus()!=='T') throw Error('ARCHIVE_BEGIN_UNCONFIRMED');
-    if(!isDeepStrictEqual(p,await previous(client,mode))) throw Error('ARCHIVE_PERIOD_CHANGED');
+    if(!isDeepStrictEqual(p,chooseTarget(await previous(client,mode),mode,selectedStart))) throw Error('ARCHIVE_PERIOD_CHANGED');
     // Same locked session as the snapshot; never accept an HTTP/UI supplied epoch.
     const epoch=await client.query(
       'SELECT verified_from_ms FROM game.archive_verified_epoch WHERE mode=$1',[mode]);
