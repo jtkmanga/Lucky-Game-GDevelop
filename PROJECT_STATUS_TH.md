@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** Replay หลายระดับยืนยันคง allocator fix ea3522f1, ไม่เพิ่ม polling แบบทดลอง. รุ่นนี้ยังไม่ Deploy; 2+2 hosted PASS ของ c2227732 คงเดิม. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**.
+**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** ตรวจ Railway/Supabase Staging แบบ read-only และเตรียมเกณฑ์วัดเวลา Free4 รุ่น `ea3522f1` (evaluator 8/8 local). รุ่นนี้ยังไม่ Deploy; รออนุมัติ pilot ใหม่แยกจาก `c2227732`. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `26ac94f6-6af1-4266-ab7b-1d324cfc7e58` exact `56e41aa8`, online 1/1; c2227732 pilot REMOVED. Desired metadata ยัง QA/2 replicas; ปิด flags/blank scoped secret แบบ skipDeploys/no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** เตรียม exact ea3522f1 Staging latency gate และแยกขอบเขต/วงเงิน multi-room; ไม่ใช้ one-room approval เดิม.
+- **งานถัดไป:** หลังอนุมัติ exact `ea3522f1` / 2 replicas / 1 Free4 / 15 นาที / $0.25 จึงเปิด fresh writer และ probe เส้นทางเดียวกับ Railway ก่อน Deploy. แผน 100 connections แยก ไม่ใช้สิทธิ์ pilot นี้.
 
 ---
 
@@ -2262,3 +2262,14 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - **ค่าใช้จ่ายคลาวด์เพิ่ม $0** (Node/PG/GitHub local QA; ไม่เปิด Codespace และไม่ยิง Railway/Supabase). UI v12 hash `d63ea39bc1db1796fe3f9cf268886df0f93e7ac122be1068d0c1f754dbe38975` คงเดิม; no main/Production/payment/schedule. Hosted pass รุ่นเดิมไม่เปลี่ยน. ไม่สรุปผล 100 hosted หรือ 10K.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว**, P1 **90/95/80**, P2 **90/98/65**, P3 **88/98/46**, P4 **76/95/77**, P5 **99/99/30**, P6 **0/0/0**. รวม **79% / 87% / 55%** (79.20/87.35/55.37); ไม่เพิ่ม readiness จาก synthetic A/B.
 - **NEXT:** เตรียม exact candidate Staging latency gate สำหรับ `ea3522f1` (same fresh-writer preflight, capture fourth→state/lock timeout/2+2, separate budget and rollback) และกำหนด scope/abort thresholds ของ multi-room capacity แยก; ห้ามใช้ one-room approval ของ SHA เก่าซ้ำ. bottleneck ขั้นถัดไปคือช่วงก่อน preparing, ไม่เพิ่มความถี่ polling แบบกว้าง.
+
+
+### D15 — เตรียมเกณฑ์วัด Free4 บน Staging รุ่น ea3522f1 (29 พ.ย. 2026 เวลาไทย)
+
+- GitHub `915f9d24142ba585fb5d9d75aa5956e4d420cdde` บน `docs/lucky-autonomous-backlog` เพิ่ม `qa/p5-hosted-latency-d15/{RUNBOOK-TH.md,evaluate.cjs,evaluate.test.cjs}`, readback 3/3 blobs ตรง local. Runtime ที่เลือกยัง `ea3522f1e927805ebed75f8120817dbcd64b402f`; ห้าม deploy สาขาเอกสาร.
+- **ยืนยันจากบริการจริงแบบอ่านอย่างเดียว:** Railway active `26ac94f6-6af1-4266-ab7b-1d324cfc7e58` exact `56e41aa8`, 1/1, canRollback=true, ไม่มี pending patch; Trial dashboard refresh แสดง $4.96 ปัดเศษและ 27 วัน. ไม่ใช่ราคาทดสอบหรือเพดานบังคับระบบ. Supabase isolated marker 1, playing 0, scratch 0, pilot writers 0, archives 0, ledger 3 แถว/70 คะแนน; พบร่องรอย roster Free4 Google ครบสี่ใน fixture เดิมโดยไม่ดึง UID ออกมา. ไม่ได้ตรวจ session Google ใหม่ซ้ำ.
+- **ทดสอบ Node 8/8 PASS**: evaluator แบบ offline ตรวจระยะเวลาช่วง fourth click → all state แบบ conservative, timeout แบบ censored, log coverage และ 2+2/no-go/inconclusive. CLI ปฏิเสธ payload ไม่ถูกต้องด้วย exit 1. ไม่ใช่ผลเล่น hosted. เกณฑ์ที่เสนอ ≤10s upper bound, observation gap ≤1s, 2+2 rev0, 0 `55P03`/`28P01`, วันเวลา/rollback/cleanup ครบ. UI v12 แยก WS preparing ไม่ได้ จึงไม่ใช้ waiting 4/4 แทนตัววัด backend. หลักฐานหนึ่งห้องไม่ใช่ p95/100/10K และไม่มี comparable hosted A/B เดิม.
+- **หลายห้องแยก:** ร่าง 16→40→100 connections (4→10→25 rooms), ต้องซ้อม local scope/cleanup หลายห้องที่จำกัด roster/room ก่อน; ห้ามขยาย role ห้องเดียวและห้าม deploy Auth bypass. วัด queue/roll/resume, DB, CPU/RAM/egress/cost และแยกวงเงิน/อนุมัติจาก Free4. ไม่ได้ยิง hosted load.
+- **ค่าใช้จ่ายคลาวด์เพิ่มจากงานนี้ $0**: ไม่เปิด Codespaces ไม่ deploy ไม่เขียน DB ไม่ยิงเกม ไม่แตะ main/Production/เงินจริง/UI. **ยังไม่รัน** fresh writer probe ด้วย credential ของ pilot ที่จะ deploy เพราะยังไม่สร้าง writer ก่อนอนุมัติ. เกณฑ์ auth เดิม: exact Node/pg + session pooler :5432/TLS/CA + fresh role/binding/room; หยุดก่อน Deploy ถ้าไม่ PASS.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว**, P1 **90/95/80**, P2 **90/98/65**, P3 **88/98/46**, P4 **76/95/77**, P5 **99/99/30**, P6 **0/0/0**. รวม **79% / 87% / 55%** (79.20/87.35/55.37); ไม่เพิ่มจากเครื่องมือวัด.
+- **NEXT:** รออนุมัติ exact candidate Staging `ea3522f1`, 2 replicas, ห้องเดียว/Google QA เดิม 4, รวม ≤15 นาที และ ≤$0.25 Trial; จากนั้นยืนยันเพดานต้นทุนและ rollback, fresh writer preflight ก่อน apply patch. งบรอบเดิมใช้แล้ว. ห้าม Redeploy จาก desired ที่ค้าง.
