@@ -16,4 +16,6 @@ sql="$here/../../backend/supabase"
 "$PGBIN/psql" -Xq -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U lucky_queue_lab -d lucky_queue_qa \
  -f "$here/bootstrap.sql" -f "$sql/001_game_private_schema.sql" -f "$sql/002_room_lease_draft.sql" -f "$sql/003_turn_receipts_draft.sql"
 export LUCKY_QA_WORKER_URL="postgresql://lucky_p5_qa_write_lab:$password@127.0.0.1:$port/lucky_queue_qa"
-LUCKY_QA_DATABASE_URL="postgresql://lucky_queue_lab:$password@127.0.0.1:$port/lucky_queue_qa" node --test "$here/hosted.test.cjs"
+test_args=()
+if [[ ${LUCKY_QA_PHASES:-0} = 1 ]]; then test_args+=(--test-name-pattern="profile first playable"); fi
+LUCKY_QA_DATABASE_URL="postgresql://lucky_queue_lab:$password@127.0.0.1:$port/lucky_queue_qa" node --test "${test_args[@]}" "$here/hosted.test.cjs"

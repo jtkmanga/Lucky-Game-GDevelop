@@ -56,6 +56,7 @@ test('native allocator contention and FIFO under synthetic client round-trip del
  assert.equal(ordered.at(-1).uid,expired.uid);
  assert.equal(ordered.at(-1).generation,fresh);
  const target=randomUUID();
+ await admin.query("UPDATE qa_durable_match.waiting SET expires_at=clock_timestamp()+interval '8 seconds' WHERE uid=$1",[keep.uid]);
  const holder=await admin.connect();
  let held=false,results;
  try{
@@ -86,4 +87,34 @@ test('native allocator contention and FIFO under synthetic client round-trip del
  assert.equal((await other.watch([{uid:keep.uid,generation:replaced}]))[0].room_id,target);
  assert.deepEqual(await other.register(keep.uid,'free',randomUUID()),{state:'assigned',roomId:target});
  t.diagnostic('LOCK_RESULT '+JSON.stringify({mode:expected,registrations:12,injectedMsPerQuery:65,queryCount:q.length,regWallMs:regMs,regP50:pct(durations,.5),regP95:pct(durations,.95),heldLockMs:2250,optionalMs:results.map(x=>x.ms),optionalErrors:results.filter(x=>x.code).length}));
+});
+
+test('watch reads fresh rows during held lock, renews only due generations, never revives expiry',{skip:expected==='legacy'},async t=>{
+ const admin=new Pool({connectionString:loopback('LUCKY_QA_DATABASE_URL')});
+ const worker=new Pool({connectionString:loopback('LUCKY_QA_WORKER_URL')});
+ t.after(async()=>Promise.all([worker.end(),admin.end()]));
+ const ids=Array.from({length:4},()=>randomUUID()),gens=ids.map(()=>randomUUID());
+ await admin.query('INSERT INTO auth.users SELECT unnest($1::uuid[])',[ids]);
+ await admin.query(`INSERT INTO game.players(uid,display_name,name_key)
+  SELECT id,'Watch QA '||i,'watch qa '||i FROM unnest($1::uuid[]) WITH ORDINALITY t(id,i)`,[ids]);
+ const q=allocator(worker,randomUUID()),next=randomUUID(),entry=i=>({uid:ids[i],generation:gens[i]});
+ for(let i=0;i<ids.length;i++)await q.register(ids[i],'free',gens[i]);
+ await q.register(ids[3],'free',next);
+ const expiry=async i=>(await admin.query('SELECT expires_at FROM qa_durable_match.waiting WHERE uid=$1',[ids[i]])).rows[0].expires_at.getTime();
+ await admin.query("UPDATE qa_durable_match.waiting SET expires_at=clock_timestamp()+interval '9 seconds' WHERE uid=$1",[ids[1]]);
+ await admin.query("UPDATE qa_durable_match.waiting SET expires_at=clock_timestamp()-interval '1 second' WHERE uid=$1",[ids[2]]);
+ const before=await Promise.all(ids.map((_,i)=>expiry(i)));
+ const held=await admin.connect();
+ try{
+  await held.query('BEGIN');
+  await held.query('SELECT pg_advisory_xact_lock(451750,1282)');
+  const [fresh]=await q.watch([entry(0)]);assert.equal(fresh.waiting,true);
+  assert.equal(await q.watch([entry(0),entry(1)]),null);
+ }finally{await held.query('ROLLBACK');held.release();}
+ const observed=new Map((await q.watch(ids.map((_,i)=>entry(i)))).map(x=>[x.uid,x.waiting]));
+ assert.deepEqual(ids.map(x=>observed.get(x)),[true,true,false,false]);
+ const after=await Promise.all(ids.map((_,i)=>expiry(i)));
+ assert.equal(after[0],before[0]);assert.ok(after[1]-before[1]>15000);
+ assert.equal(after[2],before[2]);assert.equal(after[3],before[3]);
+ assert.equal((await q.watch([{uid:ids[3],generation:next}]))[0].waiting,true);
 });
