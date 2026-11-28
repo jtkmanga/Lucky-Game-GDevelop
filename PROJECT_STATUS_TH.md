@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** Free4 ลด registration p95 ใน fixture ที่หน่วง DB 1,004 → 481ms. Native suites/100 local ผ่าน; candidate ยังไม่ Deploy. Hosted PASS รุ่น c2227732 คงเดิม. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**.
+**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** Replay หลายระดับยืนยันคง allocator fix ea3522f1, ไม่เพิ่ม polling แบบทดลอง. รุ่นนี้ยังไม่ Deploy; 2+2 hosted PASS ของ c2227732 คงเดิม. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `26ac94f6-6af1-4266-ab7b-1d324cfc7e58` exact `56e41aa8`, online 1/1; c2227732 pilot REMOVED. Desired metadata ยัง QA/2 replicas; ปิด flags/blank scoped secret แบบ skipDeploys/no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** วัด lock/queue timeline ด้วยหลายค่า RTT ก่อนเลือกรุ่นสำหรับทดสอบ latency/capacity บน Staging; ไม่ใช้วงเงิน one-room เดิมซ้ำ.
+- **งานถัดไป:** เตรียม exact ea3522f1 Staging latency gate และแยกขอบเขต/วงเงิน multi-room; ไม่ใช้ one-room approval เดิม.
 
 ---
 
@@ -2251,3 +2251,14 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - **ค่าใช้จ่ายคลาวด์เพิ่มจากงานนี้ $0**: Dot/GitHub + native Node/PostgreSQL isolated local; ไม่เปิด Codespaces, ไม่แก้/deploy/load Railway หรือ Supabase, ไม่แตะ Production/main/เงินจริง. v12 SHA256 `d63ea39bc1db1796fe3f9cf268886df0f93e7ac122be1068d0c1f754dbe38975` คงเดิม. Last hosted baseline `26ac94f6`/1 replica และ desired warning เดิม; ไม่อ้างว่า read ใหม่.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว**, P1 **90/95/80**, P2 **90/98/65**, P3 **88/98/46**, P4 **76/95/77**, P5 **99/99/30**, P6 **0/0/0**. รวม **79% / 87% / 55%** (79.20/87.35/55.37); readiness คงจาก hosted proof รุ่นก่อน.
 - **NEXT:** ทำ replay ที่บันทึก lock hold/queue timeline ภายใต้หลายค่า RTT (ไม่ยิง Staging), แล้วเลือกว่า candidate ควรไป exact hosted latency pilot หรือปรับ polling ก่อน. จากนั้นวางขอบเขต/วงเงินการทดสอบแบบหลายห้องแยกจาก one-room approval เก่า; ยังไม่รันโหลดใหญ่.
+
+
+### D15 — เลือกคงตัวแก้ allocator หลัง replay หลายค่า RTT (29 พ.ย. 2026 เวลาไทย)
+
+- Harness commit `470e74fc578b695b588619f01b58edb6b39d85ee` / `qa/p5-rtt-replay-d15`, GitHub readback 4/4; เพิ่มเครื่องมือทดสอบเท่านั้น. **ตัวเกมที่เลือกยังเป็น `ea3522f1e927805ebed75f8120817dbcd64b402f`** (ordinary 100ms poll), เทียบกับ hosted PASS รุ่น `c2227732441eec8f584b09c22c43908d662e6b1b`. ไม่ Deploy ทั้งสองรุ่นในงานนี้.
+- Replay บน packaged Node สอง listener + PostgreSQL 17 ทิ้งได้, 6 ห้อง/24 sockets สังเคราะห์ต่อ run; หน่วงเฉพาะ Node หลังรับผล query, DB locks/COMMIT อยู่จริง. วัดตั้งแต่ client join ถึง first state รวมเวลารอที่นั่ง. ตรวจ FIFO รุ่น/ที่นั่งจริง, rev0, 24 durable seats ไม่ซ้ำ. Metrics เป็นตัวอย่างในเครื่อง ไม่ใช่ Railway/capacity.
+- **Join→state p95 (ms):** 0ms inject **296→351**; 35ms **3,015→2,282**; 80ms **6,729→5,239**; 140ms parent **ไม่จบภายใน 75s** เทียบ candidate สำเร็จ 6 ห้อง/24 sockets **9,454ms p95** (58.76s ทั้งชุด). Parent 3/4 complete, allocator candidate **4/4**, no DB errors ใน candidate. Lock wait p95 ที่ 35/80ms **289→1 / 406→180ms**; ที่ 80ms candidate join→preparing p95 **4,846ms**, preparing→state **957ms**, fourth→all state **3,254ms** (percentiles ไม่บวกตรง ๆ).
+- **ไม่รับ experimental fast retry** (25ms หลัง deferred, จำกัด 1 ครั้งต่อ 350ms/worker): replay ครบสี่ delay และ repeated zero-delay + recovery 10/10, hosted-profile loopback 1/1, local 100-socket soak 1/1. Zero-delay total p95 ของ allocator ธรรมดา **351/397/297ms** (median **351**) vs nudge **258/292/301ms** (median **292**), แต่ที่ 80ms **5,239→6,137ms** และ deferred **32→52**; ที่ 35ms **2,282→2,324ms**, ที่ 140ms **9,454→9,374ms**. nudge soak p95 **343.25ms** vs ordinary prior 318.22ms, คนละ sample. ไม่ commit/runtime deploy nudge; ไม่แลก tail latency/extra DB work กับการชนะเฉพาะบางสภาวะ. รวม 16 replay trials: complete 15 กับ parent 140ms timeout 1.
+- **ค่าใช้จ่ายคลาวด์เพิ่ม $0** (Node/PG/GitHub local QA; ไม่เปิด Codespace และไม่ยิง Railway/Supabase). UI v12 hash `d63ea39bc1db1796fe3f9cf268886df0f93e7ac122be1068d0c1f754dbe38975` คงเดิม; no main/Production/payment/schedule. Hosted pass รุ่นเดิมไม่เปลี่ยน. ไม่สรุปผล 100 hosted หรือ 10K.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว**, P1 **90/95/80**, P2 **90/98/65**, P3 **88/98/46**, P4 **76/95/77**, P5 **99/99/30**, P6 **0/0/0**. รวม **79% / 87% / 55%** (79.20/87.35/55.37); ไม่เพิ่ม readiness จาก synthetic A/B.
+- **NEXT:** เตรียม exact candidate Staging latency gate สำหรับ `ea3522f1` (same fresh-writer preflight, capture fourth→state/lock timeout/2+2, separate budget and rollback) และกำหนด scope/abort thresholds ของ multi-room capacity แยก; ห้ามใช้ one-room approval ของ SHA เก่าซ้ำ. bottleneck ขั้นถัดไปคือช่วงก่อน preparing, ไม่เพิ่มความถี่ polling แบบกว้าง.
