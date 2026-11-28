@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** Free4 local กู้ห้องที่ COMMIT แล้วแม้ allocator หยุด; ไม่เริ่มตาแรกเมื่อยังกลับมาแค่ 3 คน. 100 local soak ผ่านแต่ queue p95 เพิ่ม. Hosted PASS ของรุ่นเดิมยังคงเดิม ไม่ Deploy รุ่นนี้. รวม **79% โค้ด / 87% ทดสอบ / 54% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** Free4 local ปิดห้องที่รอไม่ครบ/ยกเลิกก่อนเริ่มและจับคู่ใหม่ได้; DB lock ไม่ตัดเวลาเทิร์นแรก. Recovery 5/5 และ 100 local soak ผ่าน. รุ่นนี้ยังไม่ Deploy. รวม **79% โค้ด / 87% ทดสอบ / 54% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `11bb1101-cd06-4dfe-bb9c-d5139ec28684` exact `56e41aa8`, health ready และ deployment Details **1 replica**, pilot REMOVED. Service desired metadata ยังค้าง QA SHA/2 replicas จาก provider rollback; ปิด flags/blank secret แบบ skipDeploys/no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** ทำ expiration/cancel สำหรับ forming room ที่ผู้เล่นกลับไม่ครบ และทดสอบ same-socket recovery; วัด startup DB lock/poll latency ก่อนพิจารณา hosted capacity.
+- **งานถัดไป:** รับช่วงห้องเมื่อ owner หยุดโดยไม่บังคับ socket บนอีก replica ให้ reconnect; แยกวัดเวลารอแต่ละ poll ก่อนทดสอบ hosted เพิ่ม.
 
 ---
 
@@ -2145,3 +2145,13 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - No cloud mutation/migration/deploy/new replicas or added cloud spend from local QA; live baseline last verified `11bb1101` 1 running replica, desired config warning unchanged. No Production/main/UI v12/payment/scheduled task. ใช้ Dot, GitHub และ native PostgreSQL/Node.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **94/97/20** · P6 **0/0/0**. รวม **79% / 87% / 54%** (78.70/87.15/54.32); no production credit from local.
 - **NEXT:** bound/cancel forming rooms when a seat never comes back and preserve valid queued identities, test same-socket handover after missing current owner, measure startup lock/queue and cost of extra poll work before a new hosted capacity scope.
+
+
+### D15 — ห้อง Free4 ที่ยังไม่เริ่มไม่ค้าง และไม่เสียเวลาเทิร์นแรกตอน DB lock (28 พ.ย. 2026)
+
+- สอง source commits: `431433ec542b67fec13b9ee8e8f47ce7a1e7172f` (ปิดห้องที่รอผู้เล่นไม่ครบ/ยกเลิกก่อนเริ่ม) → `6d01783307acdeafdef86568be45c73cc3ac2cf3` / `qa/p5-forming-clock-d15` (จับ DB row lock ก่อนตั้ง deadline). ตรวจ GitHub blob เทียบไฟล์ที่ใช้ทดสอบตรงทั้ง 7 ไฟล์. PostgreSQL clock ใช้ cutoff 90 วินาทีจาก created_at; owner ปิดเฉพาะ Free4 shared rev0/deadline NULL ไม่มี turn receipt และล้าง lease. สั่ง cancel ได้จาก listener อื่นเฉพาะ connection generation ปัจจุบันของผู้เล่นที่อยู่ในห้อง; armed state และ active/VIP ไม่ถูกปิดด้วยทางนี้. Observer ที่ยังรอตาแรกได้รับผลยกเลิกจาก DB และปล่อย slot. เมื่อไม่มี owner อยู่เลยจะตรวจตอนกู้ห้อง ไม่ใช่ global sweeper. Fixed-room hosted profile ไม่สร้างห้องทดแทนนอก scope.
+- **Packaged Node + PostgreSQL 17 native 5/5 PASS:** สั่งหยุดก่อนและหลัง COMMIT (กู้หลัง lease หมดจริง 30,157ms; ผู้เล่นคนที่สี่กลับแล้วเริ่ม 263ms), หมดอายุห้องและยกเลิกห้องจาก non-owner listener (ทดสอบโดยเลื่อนเฉพาะ age/lease ของ fixture, stale generation ปิดไม่ได้), และ DB lock ก่อนตาแรก. ทั้งสาม socket ได้แจ้งปิดใน 252ms/133ms และทั้งสี่จับคู่เข้าห้องใหม่ใน 372ms ทั้งสองกรณี; rev0 ของห้องเดิมไม่มี receipt; cancel หลังเริ่มไม่หยุดเกมและ first roll ห้องใหม่ commit หนเดียว. Candidate เดิมก่อนหมดอายุไม่ผ่านกรณี expiry. ล็อกแถว 1,150ms เมื่อพร้อมครบ: ก่อนแก้เหลือ **18,781ms** หลังปล่อยล็อก; รุ่นล่าสุดตั้ง deadline **20,069ms** จากจังหวะปล่อยล็อก (เมื่อได้ล็อกแล้วตั้ง DB time +20s, ไม่รับรอง render timing ของ browser). `SKIP LOCKED` และ reconcile deadline เดิม ไม่เริ่มนาฬิกาซ้ำ. ไม่เขียน readiness ซ้ำถ้ายังสดเกิน 2s; TTL เดิม 3s.
+- **100 local sockets PASS** / 25 rooms / 61.807s active / 125 rolls / 75 real timeouts / 50 cross-listener reconnects / 800 matching snapshots. Queue p95 **399.97ms** (parent 391.43ms; no speed-up claim), roll p95 **318.66ms**, reconnect p95 **18.39ms**, max skip lag **240ms**. Startup readiness/arm/read DB RTT p95 **1.43/2.94/0.74ms**, pool **0.73ms**, queue advisory lock **0.66ms**; 355 DB samples/10 peak worker connections/0 deadlocks. DB RTT ต่ำกว่าเวลารอเข้าห้องหลายเท่าในรอบนี้; ยังไม่ได้แยกเวลารอแต่ละ polling stage หรือยืนยัน hosted capacity/10K. Exact hosted-profile **fixture on loopback 1/1 PASS** (2+2, four-roll sync 1,009ms, 0 score writes); ไม่ใช่ hosted deployment.
+- **ค่าใช้จ่ายใหม่จากงานนี้ $0**: Dot/GitHub + Node/PG local เท่านั้น; ไม่เปิด Codespaces/Work runner หรือเปลี่ยน Railway/Supabase, ไม่ Deploy/migrate/เปลี่ยนจำนวน replica; ไม่ได้อ่านยอด billing ใหม่. No main/Production/payment/scheduled task. HTML v12 byte-identical SHA256 `d63ea39bc1db1796fe3f9cf268886df0f93e7ac122be1068d0c1f754dbe38975`; last hosted baseline และคำเตือน desired config คงเดิม.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **95/98/20** · P6 **0/0/0**. รวม **79% / 87% / 54%** (78.80/87.25/54.32), readiness ไม่เพิ่มจาก isolated tests.
+- **NEXT:** ทดสอบและแก้การรับช่วง room owner เมื่อเซิร์ฟเวอร์เดิมหยุดแต่ socket บนอีก replica ยังอยู่ โดยคง revision/receipt เดิมและจำกัด recovery ต่อห้อง. แยกกรณียกเลิกระหว่าง queue–binding และวัดเวลารอแต่ละ poll stage ก่อนทดสอบ hosted เพิ่ม.
