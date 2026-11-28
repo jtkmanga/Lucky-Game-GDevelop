@@ -8,6 +8,7 @@ const {randomBytes}=require('node:crypto');
 const {once,EventEmitter}=require('node:events');
 const {WebSocket}=require('ws');
 const {setTimeout:delay}=require('node:timers/promises');
+const {performance}=require('node:perf_hooks');
 const db=new URL(process.env.LUCKY_QA_DATABASE_URL);
 assert.equal(db.hostname,'127.0.0.1');assert.equal(db.pathname,'/lucky_queue_qa');
 const uid=n=>'00000000-0000-4000-8000-'+String(n+1).padStart(12,'0');
@@ -27,7 +28,7 @@ async function fixture(t,{size=5,offset=0,loseAck=false}={}){
   const child=fork(path.join(root,'railway-runtime/backend/railway/secure-server.cjs'),[],{
    execArgv:['--require',path.join(__dirname,'preload.cjs')],
    env:{PATH:process.env.PATH,NODE_PATH:process.env.NODE_PATH,PORT:'0',DATABASE_URL:process.env.LUCKY_QA_WORKER_URL,LUCKY_QA_WORKER_URL:process.env.LUCKY_QA_WORKER_URL,
-    LUCKY_QA_LOSE_ALLOC_ACK:loseAck?'1':'0',LUCKY_QA_TICKETS:JSON.stringify(Object.fromEntries(tickets.map((ticket,i)=>[ticket,uid(offset+i)])))},
+    LUCKY_QA_RX_MS:process.env.LUCKY_QA_RX_MS,LUCKY_QA_MEASURE_RTT:process.env.LUCKY_QA_MEASURE_RTT,LUCKY_QA_LOSE_ALLOC_ACK:loseAck?'1':'0',LUCKY_QA_TICKETS:JSON.stringify(Object.fromEntries(tickets.map((ticket,i)=>[ticket,uid(offset+i)])))},
    stdio:['ignore','pipe','pipe','ipc']
   });
   const end=once(child,'exit');let log='';
@@ -35,15 +36,19 @@ async function fixture(t,{size=5,offset=0,loseAck=false}={}){
   t.after(async()=>{if(child.exitCode===null&&child.signalCode===null){child.kill('SIGTERM');await within(end,3500,'shutdown timeout').catch(()=>child.kill('SIGKILL'));}await end;});
   const [{port}]=await within(Promise.race([once(child,'message'),end.then(()=>{throw Error(log);})]),5000,'listener missing');
   assert.equal((await fetch('http://127.0.0.1:'+port+'/health',{signal:AbortSignal.timeout(1800)})).status,200);
-  return {port,pid:child.pid,log:()=>log,stop:async()=>{child.kill('SIGTERM');await within(end,4000,'worker did not stop');}};
+  const stats=async()=>{
+   const got=once(child,'message');child.send({op:'rtt-metrics'});
+   const [res]=await within(got,2500,'metrics missing');assert.equal(res.op,'rtt-metrics');return res.metrics;
+  };
+  return {port,pid:child.pid,log:()=>log,stats,stop:async()=>{child.kill('SIGTERM');await within(end,4000,'worker did not stop');}};
  }
  async function connect(w,i){
   const ws=new WebSocket('ws://127.0.0.1:'+w.port+'/ws');
   t.after(()=>ws.terminate());ws.on('error',()=>{});
-  const msgs=[],e=new EventEmitter();
-  ws.on('message',x=>{msgs.push(JSON.parse(x));e.emit('changed');});
+  const msgs=[],arrival=new WeakMap(),e=new EventEmitter();
+  ws.on('message',x=>{const m=JSON.parse(x);arrival.set(m,performance.now());msgs.push(m);e.emit('changed');});
   await within(once(ws,'open'),3000,'could not open /ws');
-  return {ws,msgs,send:msg=>ws.send(JSON.stringify(msg)),join:room=>ws.send(JSON.stringify({
+  return {ws,msgs,arrival,send:msg=>ws.send(JSON.stringify(msg)),join:room=>ws.send(JSON.stringify({
    type:'join',mode:'free',name:'QA '+offset+' '+i,accessToken:tickets[i],...(room?{resumeRoomId:room}:{})
   })),wait:async(predicate,ms=4000)=>{
    if(msgs.some(predicate))return msgs.find(predicate);
@@ -190,4 +195,42 @@ test('waiting sockets survive a contended allocator and recover one full room',
  assert.deepEqual(match.rows,[{room_id:room}]);
  assert.equal((await pool.query('SELECT count(*)::int n FROM game.turn_receipts WHERE room_id=$1',[room])).rows[0].n,0);
  t.diagnostic('held real lock 2250ms; sockets remained open and started the only FIFO room '+(Date.now()-released)+'ms after release');
+});
+
+test('RTT replay measures exact join, formation, state and advisory lock phases',
+ {timeout:75000,skip:process.env.LUCKY_QA_MEASURE_RTT!=='1'},async t=>{
+ const offset=2500,size=24;
+ const {a,b,pool,connect}=await fixture(t,{size,offset});
+ const samples={total:[],joinToPreparing:[],preparingToState:[],fourthToAllState:[]};
+ const rooms=[];
+ for(let k=0;k<size/4;k++){
+  const clients=[],sent=[];
+  for(let i=0;i<4;i++){
+   const c=await connect((k+i)%2?a:b,4*k+i);clients.push(c);sent.push(performance.now());c.join();
+   if(i<3)await c.wait(x=>x.type==='waiting',6500);
+  }
+  const states=await Promise.all(clients.map(c=>c.wait(x=>x.event?.type==='start',12500)
+   .catch(e=>{throw Error(e.message+' | '+a.log()+' | '+b.log());})));
+  const room=states[0].roomId;rooms.push(room);
+  assert.deepEqual(states.map(m=>[m.roomId,m.revision,m.seat]),[0,1,2,3].map(i=>[room,0,i]));
+  states.forEach((m,i)=>{
+   const c=clients[i],preparing=c.msgs.find(x=>x.type==='waiting'&&x.preparing);
+   assert.ok(preparing);
+   const bound=c.arrival.get(preparing),end=c.arrival.get(m);
+   samples.total.push(end-sent[i]);samples.joinToPreparing.push(bound-sent[i]);samples.preparingToState.push(end-bound);
+  });
+  samples.fourthToAllState.push(Math.max(...states.map((m,i)=>clients[i].arrival.get(m)))-sent[3]);
+ }
+ assert.equal(new Set(rooms).size,size/4);
+ const result=await pool.query('SELECT count(*)::int n,count(DISTINCT uid)::int u FROM qa_durable_match.seats WHERE room_id=ANY($1::uuid[])',[rooms]);
+ assert.deepEqual(result.rows,[{n:size,u:size}]);
+ const snapshot=await Promise.all([a.stats(),b.stats()]);
+ function summary(values){const ordered=values.sort((a,b)=>a-b);if(!ordered.length)return null;
+  const get=p=>Math.round(ordered[Math.ceil(p*ordered.length)-1]);return {n:ordered.length,p50:get(.5),p95:get(.95),max:get(1)};}
+ const timeline=Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,summary(v)]));
+ const errors={};
+ for(const s of snapshot)for(const [k,n] of Object.entries(s.queryErrors))errors[k]=(errors[k]||0)+n;
+ t.diagnostic('RTT_RESULT '+JSON.stringify({delay:Number(process.env.LUCKY_QA_RX_MS),rooms:rooms.length,players:size,timeline,
+  lockWait:summary(snapshot.flatMap(s=>s.waitMs)),lockHold:summary(snapshot.flatMap(s=>s.heldMs)),
+  acquired:snapshot.reduce((n,s)=>n+s.acquired,0),deferred:snapshot.reduce((n,s)=>n+s.deferred,0),errors}));
 });

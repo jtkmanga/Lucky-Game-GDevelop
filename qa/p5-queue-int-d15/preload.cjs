@@ -50,3 +50,36 @@ if(process.env.LUCKY_QA_LOSE_ALLOC_ACK==='1'){
   return result;
  };
 }
+
+// Add response latency, not a DB sleep. The real DB can continue running
+// and locks stay held until the real COMMIT. No external traffic.
+const simulated=Number(process.env.LUCKY_QA_RX_MS||0);
+if(![0,35,80,140].includes(simulated))throw Error('unsupported local RTT scenario');
+if(process.env.LUCKY_QA_MEASURE_RTT==='1'){
+ const pg=require(require.resolve('pg',{paths:[base]}));
+ const {performance}=require('node:perf_hooks');
+ const query=pg.Client.prototype.query,held=new WeakMap();
+ const metrics={acquired:0,deferred:0,waitMs:[],heldMs:[],queryErrors:{}};
+ pg.Client.prototype.query=function(sql,...args){
+  const start=performance.now();
+  const observe=(err,r)=>{
+   if(err){const k=err.code||'unknown';metrics.queryErrors[k]=(metrics.queryErrors[k]||0)+1;}
+   if(!err&&typeof sql==='string'&&sql.startsWith('SELECT pg_')&&sql.includes('advisory_xact_lock(451750,1282)')){
+    if(sql.startsWith('SELECT pg_try')&&r?.rows?.[0]?.acquired!==true)metrics.deferred++;
+    else{metrics.acquired++;metrics.waitMs.push(performance.now()-start);held.set(this,performance.now());}
+   }
+   if(!err&&(sql==='COMMIT'||sql==='ROLLBACK')&&held.has(this)){
+    metrics.heldMs.push(performance.now()-held.get(this));held.delete(this);
+   }
+  };
+  const callback=args.at(-1);
+  if(typeof callback==='function'){
+   args[args.length-1]=function(err,r){observe(err,r);if(simulated)setTimeout(()=>callback.call(this,err,r),simulated);else callback.call(this,err,r);};
+   return query.call(this,sql,...args);
+  }
+  return Promise.resolve(query.call(this,sql,...args)).then(r=>{
+   observe(null,r);return simulated?new Promise(resolve=>setTimeout(resolve,simulated,r)):r;
+  },err=>{observe(err);throw err;});
+ };
+ process.on('message',m=>{if(m?.op==='rtt-metrics')process.send({op:m.op,metrics});});
+}
