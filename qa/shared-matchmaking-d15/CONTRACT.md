@@ -1,0 +1,12 @@
+# P5: shared matchmaking and owner-aware resume
+Status: P5a local prototype only. Do not apply to managed database or deploy.
+
+## Non-regression contract
+- The hosted 1-replica path, existing score/lease guard, plans, entitlements and v12 markup remain untouched.
+- The existing two-healthy-worker test on `537000c94b5c753e6da2a81f4ba6d5b0ab7fd4ac` is the counterexample: 2+2 Free never forms a room, and the wrong worker repeatedly returns resume_wait while the correct owner remains healthy.
+- Application verifies the Google UID before recording interest. One active entry per UID across modes. Each socket carries a generated generation from the server; disconnect/cancel renewals only change their own generation. A late cancel after an allocation cannot undo the room. Repeated delivery of an allocation cannot create a second room.
+- Durable `game.rooms` and its lease owner/epoch remain authoritative. A production coordinator must create the room, mode-checked assignments and lease in the *same* committed transaction that consumes live queue entries. Lost commit acknowledgement is reconciled by UID; never replay create with a new ID.
+- Workers do not pass JWTs between each other. Client sockets stay anchored to workers; relay needs internal authenticated identity, binding to UID/room/generation, and owner UUID/epoch checked on every command. A new owner must get a fresh lease epoch; old-epoch commands and publications are dropped. Close/cancel operates on generation, not UID alone. Do not expose a private worker address to the browser. DB reads, bounded polls, and transaction receipts are authoritative; notifications only reduce latency.
+
+## Prototype boundary
+The sibling SQL creates a separate disposable `qa_shared_matchmaking` schema only locally. Two worker transactions can contribute to a common FIFO and reserve one batch, with one global transaction lock as a conservative correctness baseline. Its committed assignment rows model the reservation, not the actual game room. This is not a runtime patch and not a 10k-capacity design. There is no payout/score/entitlement data in the lab. A real VIP allocation must lock and revalidate authoritative entitlement rows before it creates a durable room. Queue poll authorization, expiration of assignments, index/cost, backend integration, actual ownership relay, fault-tolerant reconnect and the two-process green gate remain to be done. Do not add replicas until those gates pass.
