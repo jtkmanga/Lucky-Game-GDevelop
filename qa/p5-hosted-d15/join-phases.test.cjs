@@ -1,0 +1,50 @@
+'use strict';
+const assert=require('node:assert/strict');
+const test=require('node:test');
+const {createJoinPhaseProbe}=require('../../backend/railway/p5-join-phases.cjs');
+const build=(opts={})=>createJoinPhaseProbe({flag:'true',hosted:{scope:{}},...opts});
+const decode=s=>JSON.parse(s.slice('P5_JOIN_PHASE_V1 '.length));
+test('off by default, strict flag and scoped hosted only',()=>{
+ assert.equal(build({flag:undefined}),null);
+ assert.equal(build({flag:'false'}),null);
+ assert.throws(()=>build({flag:'true',hosted:null}),{message:'P5_PHASES_REQUIRE_SCOPED_HOST'});
+ assert.throws(()=>build({flag:'TRUE'}),{message:'P5_PHASES_REQUIRE_SCOPED_HOST'});
+});
+test('collects counts/latency only, excludes preparing, retakes, and duplicate state',async()=>{
+ const lines=[],ws={token:'do-not-log'},b={};let current=10;
+ const p=build({emit:x=>lines.push(x),now:()=>current});
+ const authAt=p.start();current=37;p.accepted(ws,authAt);p.accepted(b,authAt);current=47;
+ p.frame(ws,{type:'waiting',preparing:true});
+ current=66;p.frame(ws,{type:'waiting',name:'not-collected'});p.frame(ws,{type:'waiting'});
+ current=80;p.frame(ws,{type:'state',revision:0,event:{type:'resume'}});
+ current=100;p.frame(ws,{type:'state',revision:0,event:{type:'start'},roomId:'not-collected'});
+ p.frame(ws,{type:'state',revision:0,event:{type:'start'}});
+ current=101;p.frame(b,{type:'state',revision:0,event:{type:'start'}});
+ await new Promise(r=>setImmediate(r));
+ assert.equal(lines.length,1);
+ const f=decode(lines[0]);assert.deepEqual(Object.keys(f).sort(),['event','phases']);
+ assert.equal(f.event,'first');
+ assert.deepEqual(f.phases.join_to_wait,{n:1,min:56,max:56,sum:56,errors:0,overflow:0});
+ assert.deepEqual(f.phases.join_to_state,{n:2,min:90,max:91,sum:181,errors:0,overflow:0});
+ assert.equal(f.phases.auth.max,27);
+ assert.ok(!/not-collected|private|do-not-log/.test(lines[0]));
+ p.close();p.close();assert.equal(lines.length,2);assert.equal(decode(lines[1]).event,'final');
+});
+test('count/overflow bounded; rejects unexpected label and does not change errors',async()=>{
+ const a=[];let current=0;
+ const p=build({emit:x=>a.push(x),now:()=>current}),cause=Error('secret');
+ await assert.rejects(p.span('player',async()=>{current+=4;throw cause;}),e=>e===cause);
+ for(let i=0;i<70;i++)await p.span('player',async()=>{current+=7;});
+ await p.span('custom attribute',async()=>{current+=90;});
+ p.close();const x=decode(a[0]);
+ assert.deepEqual(x.phases.player,{n:64,min:4,max:7,sum:445,errors:1,overflow:7});
+ assert.deepEqual(Object.keys(x.phases),['player']);
+ assert.ok(!a[0].includes('secret'));
+});
+test('shutdown logger failure and empty stream cannot alter callers',async()=>{
+ let hits=0;const p=build({emit:()=>{hits++;throw Error('sink');}});
+ const silent=build({emit:()=>{hits++;}});
+ silent.close();assert.equal(hits,0);
+ await p.span('register',async()=>1);
+ p.close();p.close();assert.equal(hits,1);
+});

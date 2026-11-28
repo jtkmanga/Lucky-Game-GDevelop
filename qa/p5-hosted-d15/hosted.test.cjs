@@ -7,6 +7,8 @@ const {fork}=require('node:child_process');
 const {randomBytes}=require('node:crypto');
 const {verifyWriter,writerRoleForBinding,verifyWriterExpiry}=require('../../backend/railway/staging-free4-scope.cjs');
 const pg=require('pg'),fs=require('node:fs');
+const {performance}=require('node:perf_hooks');
+const profiling=process.env.LUCKY_QA_PHASES==='1';
 const {renderScopedSQL}=require('./render-scoped-sql.cjs');
 const {readHosted,authenticate}=require('../../backend/railway/staging-free4-host.cjs');
 const {rosterDigest,REF,PROJECT,ENV,SERVICE,POOL_HOST}=require('../../backend/railway/staging-free4-preflight.cjs');
@@ -27,7 +29,7 @@ async function fixture(t,{size=5,offset=0}={}){
  const pool=new Pool({connectionString:db.toString()});
  t.after(()=>pool.end());
  const ids=tickets.map((_,i)=>uid(offset+i));
- const cfg={roomId:uid(90),bindingId:uid(91),roster:ids.slice(0,4),cutoffMs:Date.now()+12000};
+ const cfg={roomId:uid(90),bindingId:uid(91),roster:ids.slice(0,4),cutoffMs:Date.now()+(profiling?45000:12000)};
  const writerRole=writerRoleForBinding(cfg.bindingId);
  const workerURL=new URL(process.env.LUCKY_QA_WORKER_URL);
  workerURL.username=writerRole;
@@ -77,7 +79,8 @@ async function fixture(t,{size=5,offset=0}={}){
   const child=fork(path.join(root,'railway-runtime/backend/railway/secure-server.cjs'),[],{
    execArgv:['--require',path.join(__dirname,'preload.cjs')],
    env:{PATH:process.env.PATH,NODE_PATH:process.env.NODE_PATH,PORT:'0',LUCKY_QA_WORKER_URL:workerURL.toString(),
-    ...makeEnv({...cfg,...override}),LUCKY_QA_TICKETS:JSON.stringify(Object.fromEntries(tickets.map((ticket,i)=>[ticket,uid(offset+i)])))},
+    ...makeEnv({...cfg,...override}),LUCKY_P5_JOIN_PHASES:process.env.LUCKY_QA_JOIN_PHASE_TELEMETRY,LUCKY_QA_PHASES:process.env.LUCKY_QA_PHASES,
+    LUCKY_QA_PHASE_RX:process.env.LUCKY_QA_PHASE_RX,LUCKY_QA_PHASE_AUTH:process.env.LUCKY_QA_PHASE_AUTH,LUCKY_QA_TICKETS:JSON.stringify(Object.fromEntries(tickets.map((ticket,i)=>[ticket,uid(offset+i)])))},
    stdio:['ignore','pipe','pipe','ipc']
   });
   const end=once(child,'exit');let log='';
@@ -92,15 +95,19 @@ async function fixture(t,{size=5,offset=0}={}){
   }
   const [{port}]=await within(Promise.race([once(child,'message'),end.then(()=>{throw Error(log);})]),5000,'listener missing');
   assert.equal((await fetch('http://127.0.0.1:'+port+'/health',{signal:AbortSignal.timeout(1800)})).status,200);
-  return {port,pid:child.pid,log:()=>log,retired:()=>within(end,6500,'cutoff did not stop worker')};
+  async function phase(op){
+   const old=once(child,'message');child.send({op});
+   const [reply]=await within(old,2500,'phase IPC missing');assert.equal(reply.op,op);return reply;
+  }
+  return {port,pid:child.pid,log:()=>log,phase,retired:()=>within(end,6500,'cutoff did not stop worker')};
  }
  async function connect(w,i){
   const ws=new WebSocket('ws://127.0.0.1:'+w.port+'/ws');
   t.after(()=>ws.terminate());ws.on('error',()=>{});
-  const msgs=[],e=new EventEmitter();
-  ws.on('message',x=>{msgs.push(JSON.parse(x));e.emit('changed');});
+  const msgs=[],arrival=new WeakMap(),e=new EventEmitter();
+  ws.on('message',x=>{const m=JSON.parse(x);arrival.set(m,performance.now());msgs.push(m);e.emit('changed');});
   await within(once(ws,'open'),3000,'could not open /ws');
-  return {ws,msgs,send:msg=>ws.send(JSON.stringify(msg)),join:room=>ws.send(JSON.stringify({
+  return {ws,msgs,arrival,send:msg=>ws.send(JSON.stringify(msg)),join:room=>ws.send(JSON.stringify({
    type:'join',mode:'free',name:'QA '+offset+' '+i,accessToken:tickets[i],...(room?{resumeRoomId:room}:{})
   })),wait:async(predicate,ms=4000)=>{
    if(msgs.some(predicate))return msgs.find(predicate);
@@ -159,6 +166,20 @@ test('packaged two-listener fixed-room Free4 uses dedicated writer; expiry shuts
   packets.forEach((m,i)=>{assert.equal(m.seat,i);assert.deepEqual(m.game,packets[0].game);});
  }
  const rollCycleMs=Date.now()-steady;
+ for(const w of [a,b]){
+  const raw=w.log().split('\n').filter(l=>l.startsWith('P5_JOIN_PHASE_V1 '));
+  if(process.env.LUCKY_QA_JOIN_PHASE_TELEMETRY!=='true'){assert.deepEqual(raw,[]);continue;}
+  assert.equal(raw.length,1);
+  const report=JSON.parse(raw[0].slice('P5_JOIN_PHASE_V1 '.length));
+  assert.equal(report.event,'first');
+  for(const phase of ['auth','player','register','register_checkout','register_lock','allocate','allocate_checkout',
+   'seat_bind','join_to_wait','join_to_state'])
+   assert.ok(report.phases[phase]?.n>0,phase);
+  assert.ok([1,2].includes(report.phases.join_to_state.n));
+  assert.equal(report.phases.auth.n,2); // rejected outsider is not sampled
+  assert.equal(report.phases.seat_bind.n,2);
+  assert.ok(!raw[0].includes(cfg.roomId)&&!cfg.roster.some(uid=>raw[0].includes(uid)));
+ }
  const live=await pool.query('SELECT room_id,revision::int FROM game.rooms ORDER BY revision');
  assert.deepEqual(live.rows,[{room_id:uid(120),revision:0},{room_id:uid(121),revision:0},{room_id:cfg.roomId,revision:4}]);
  assert.deepEqual([...new Map(joined.map(p=>[p.qaListener,joined.filter(q=>q.qaListener===p.qaListener).length])).values()].sort(),[2,2]);
@@ -186,6 +207,13 @@ test('packaged two-listener fixed-room Free4 uses dedicated writer; expiry shuts
  await assert.rejects(operator('CLEANUP'),/P5 cleanup guard refused/);
  const retired=await Promise.all([a.retired(),b.retired()]);
  assert.deepEqual(retired,[[0,null],[0,null]]);
+ for(const w of [a,b]){
+  const reports=w.log().split('\n').filter(l=>l.startsWith('P5_JOIN_PHASE_V1 '))
+   .map(l=>JSON.parse(l.slice('P5_JOIN_PHASE_V1 '.length)));
+  if(process.env.LUCKY_QA_JOIN_PHASE_TELEMETRY!=='true'){assert.deepEqual(reports,[]);continue;}
+  assert.deepEqual(reports.map(x=>x.event),['first','final']);
+  assert.equal(reports[1].phases.join_to_state.n,2);
+ }
  await writer.end();
  await pool.query('ALTER ROLE '+writerRole+' NOLOGIN PASSWORD NULL');
  await assert.rejects(operator('CLEANUP',{bindingId:uid(88)}),/P5 cleanup guard refused/);
@@ -194,4 +222,75 @@ test('packaged two-listener fixed-room Free4 uses dedicated writer; expiry shuts
   [{room_id:uid(120),revision:0},{room_id:uid(121),revision:0}]);
  assert.deepEqual((await pool.query("SELECT to_regnamespace('qa_p5_scope')::text s,to_regrole($1)::text r",[writerRole])).rows,[{s:null,r:null}]);
  t.diagnostic('host-target Free4 2+2 / four roll receipts / zero score, 4-roll sync '+rollCycleMs+'ms; real cutoff and guarded local cleanup');
+});
+
+test('profile first playable state under isolated matched inputs', {timeout:44000,skip:!profiling}, async t=>{
+ const {a,b,connect,pool,cfg}=await fixture(t);
+ const workers=[a,b];await Promise.all(workers.map(w=>w.phase('phase-arm')));
+ const ordered=process.env.LUCKY_QA_PHASE_ORDER==='ordered';
+ const samples=[];
+ async function enter(i){
+  const openAt=performance.now(),c=await connect(workers[i%2],i);
+  const sent=performance.now();c.join();samples[i]={c,openAt,sent};
+  if(ordered&&i<3)await c.wait(x=>x.type==='waiting',12000);
+ }
+ if(ordered){for(let i=0;i<4;i++)await enter(i);}
+ else await Promise.all([0,1,2,3].map(enter));
+ const state=await Promise.allSettled(samples.map(({c})=>c.wait(x=>x.type==='state',26000)));
+ const snap=await Promise.all(workers.map(w=>w.phase('phase-read')));
+ if(state.some(x=>x.status!=='fulfilled')){
+  const counts={};
+  for(const {rows} of snap)for(const [name,,outcome] of rows){const k=name+':'+outcome;counts[k]=(counts[k]||0)+1;}
+  t.diagnostic(JSON.stringify({timeout:true,counts,observed:state.map(x=>x.status==='fulfilled')}));
+  assert.fail('one or more sockets did not receive a playable state before cutoff');
+ }
+ const states=state.map(x=>x.value);
+ assert.ok(snap.every(x=>!x.clipped),'phase sampling clipped');
+ assert.deepEqual(new Set(states.map(x=>x.roomId)),new Set([cfg.roomId]));
+ assert.deepEqual(states.map(x=>x.seat).sort(),[0,1,2,3]);
+ assert.ok(states.every(x=>x.event.type==='start'&&x.revision===0&&x.deadline>0));
+ assert.equal(new Set(states.map(x=>x.deadline)).size,1);
+ assert.deepEqual(states.map((x,i)=>x.qaListener===states[i%2].qaListener),[true,true,true,true]);
+ assert.notEqual(states[0].qaListener,states[1].qaListener);
+ assert.equal((await pool.query('SELECT count(*)::int n FROM game.rooms WHERE room_id=$1',[cfg.roomId])).rows[0].n,1);
+ assert.equal((await pool.query('SELECT count(*)::int n FROM game.score_events')).rows[0].n,0);
+ const latest=Math.max(...samples.map(x=>x.sent));
+ const end=Math.max(...samples.map(({c},i)=>c.arrival.get(states[i])));
+ const rounded=(n)=>Math.round(n*10)/10;
+ const bins={};
+ for(const {rows} of snap)for(const [name,ms,status] of rows){const key=name+':'+status;(bins[key]??=[]).push(ms);}
+ const phases=Object.fromEntries(Object.entries(bins).map(([k,a])=>[k,{count:a.length,min:Math.min(...a),max:Math.max(...a)}]));
+ const perClient=samples.map(({c,sent,openAt},i)=>{
+  const wait=c.msgs.find(m=>m.type==='waiting'&&!m.preparing),pre=c.msgs.find(m=>m.type==='waiting'&&m.preparing);
+  return {wsOpen:rounded(sent-openAt),joinToWaiting:wait?rounded(c.arrival.get(wait)-sent):null,
+   joinToPreparing:pre?rounded(c.arrival.get(pre)-sent):null,
+   preparingToState:pre?rounded(c.arrival.get(states[i])-c.arrival.get(pre)):null};
+ });
+ assert.equal(phases['authVerify:ok'].count,4);
+ assert.equal(phases['register:ok'].count,4);
+ assert.equal(phases['allocate:created'].count,1);
+ if(process.env.LUCKY_QA_JOIN_PHASE_TELEMETRY==='true'){
+  let reports=[];
+  const until=performance.now()+1500;
+  do{
+   reports=workers.flatMap(w=>w.log().split('\n').filter(l=>l.startsWith('P5_JOIN_PHASE_V1 '))
+    .map(l=>JSON.parse(l.slice('P5_JOIN_PHASE_V1 '.length))));
+   if(reports.length===2)break;
+   await delay(20);
+  }while(performance.now()<until);
+  assert.equal(reports.length,2);
+  assert.ok(reports.every(x=>x.event==='first'&&x.phases.auth.n===2));
+  const observed={};
+  for(const label of ['auth','player','register','register_checkout','register_lock','allocate_checkout','join_to_state']){
+   const rows=reports.map(x=>x.phases[label]).filter(Boolean);
+   assert.ok(rows.length,label);
+   observed[label]=[Math.min(...rows.map(y=>y.min)),Math.max(...rows.map(y=>y.max))];
+  }
+  assert.ok(observed.auth[0]>=Number(process.env.LUCKY_QA_PHASE_AUTH||0)-30);
+  assert.ok(observed.player[0]>=Number(process.env.LUCKY_QA_PHASE_RX||0)-10);
+  t.diagnostic('JOIN_PHASE_TELEMETRY '+JSON.stringify(observed));
+ }
+ t.diagnostic(JSON.stringify({order:ordered?'staggered':'burst',rx:Number(process.env.LUCKY_QA_PHASE_RX||0),
+  auth:Number(process.env.LUCKY_QA_PHASE_AUTH||0),fourthToAll:rounded(end-latest),
+  firstToAll:rounded(end-Math.min(...samples.map(x=>x.sent))),perClient,phases}));
 });

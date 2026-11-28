@@ -31,3 +31,5 @@ http.Server.prototype.listen=function(port,host){
  this.once('listening',()=>process.send({port:this.address().port}));
  return listen.call(this,0,'127.0.0.1');
 };
+
+if(process.env.LUCKY_QA_PHASES==='1')require('./phase-probe.cjs').install(base,db);
