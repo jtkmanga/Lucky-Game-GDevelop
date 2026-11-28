@@ -30,7 +30,7 @@ http.Server.prototype.listen=function(port,host){
 
 const {performance}=require('node:perf_hooks');
 const pg=require(require.resolve('pg',{paths:[base]}));
-const metrics={pool:[],locks:[]};
+const metrics={pool:[],locks:[],startupSeat:[],startupArm:[],startupRead:[]};
 function record(dest,start){
  if(dest.length<30000)dest.push(performance.now()-start);
 }
@@ -49,7 +49,14 @@ function wrap(obj,name,series){
  };
 }
 wrap(pg.Pool.prototype,'connect',()=>metrics.pool);
-wrap(pg.Client.prototype,'query',a=>typeof a[0]==='string'&&a[0].startsWith('SELECT pg_advisory_xact_lock')?metrics.locks:null);
+wrap(pg.Client.prototype,'query',a=>{
+ const q=a[0];if(typeof q!=='string')return null;
+ if(q.startsWith('SELECT pg_advisory_xact_lock'))return metrics.locks;
+ if(q.startsWith('UPDATE qa_roll_relay.connections c'))return metrics.startupSeat;
+ if(q.includes('i(id,epoch,eligible)'))return metrics.startupArm;
+ if(q.startsWith('SELECT r.room_id,r.lease_epoch::text,r.deadline_ms::text,r.status'))return metrics.startupRead;
+ return null;
+});
 process.on('message',m=>{
  if(m?.op==='qa-stats'&&process.connected)process.send({op:'qa-stats',metrics});
 });

@@ -31,32 +31,59 @@ function rollMailbox(pool){
   async refreshStartSeats(seats){
    if(!seats.length)return;
    if(seats.length>128)throw Error('startup seat batch limit');
+   // Keep the same 3s safety TTL without rewriting fresh rows on every tick.
    await pool.query(`UPDATE qa_roll_relay.connections c
     SET ready_generation=c.generation,ready_until=clock_timestamp()+interval '3 seconds'
     FROM unnest($1::uuid[],$2::uuid[],$3::uuid[]) i(room_id,uid,generation),game.rooms r
     WHERE r.room_id=i.room_id AND r.revision=0 AND r.deadline_ms IS NULL AND r.status='playing'
-      AND c.room_id=i.room_id AND c.uid=i.uid AND c.generation=i.generation`,
+      AND c.room_id=i.room_id AND c.uid=i.uid AND c.generation=i.generation
+      AND (c.ready_generation IS DISTINCT FROM c.generation OR c.ready_until IS NULL
+        OR c.ready_until<=clock_timestamp()+interval '2 seconds')`,
     [seats.map(x=>x.roomId),seats.map(x=>x.uid),seats.map(x=>x.generation)]);
   },
   async beginClock(ownerId,pending){
    if(!pending.length)return [];
    if(pending.length>32)throw Error('startup room batch limit');
    const ids=pending.map(x=>x.id),epochs=pending.map(x=>x.leaseEpoch);
-   await pool.query(`UPDATE game.rooms r SET deadline_ms=floor(extract(epoch FROM statement_timestamp())*1000)::bigint+20000
-    FROM unnest($2::uuid[],$3::bigint[]) i(id,epoch)
-    WHERE r.room_id=i.id AND r.lease_epoch=i.epoch AND r.lease_owner=$1
+   await pool.query(`UPDATE game.rooms r SET
+      deadline_ms=CASE WHEN r.created_at<=statement_timestamp()-interval '90 seconds' THEN NULL
+        ELSE floor(extract(epoch FROM statement_timestamp())*1000)::bigint+20000 END,
+      status=CASE WHEN r.created_at<=statement_timestamp()-interval '90 seconds' THEN 'closed' ELSE r.status END,
+      lease_owner=CASE WHEN r.created_at<=statement_timestamp()-interval '90 seconds' THEN NULL ELSE r.lease_owner END,
+      lease_until=CASE WHEN r.created_at<=statement_timestamp()-interval '90 seconds' THEN NULL ELSE r.lease_until END,
+      updated_at=statement_timestamp()
+    FROM unnest($2::uuid[],$3::bigint[],$4::boolean[]) i(id,epoch,eligible)
+    WHERE i.eligible AND r.room_id=i.id AND r.lease_epoch=i.epoch AND r.lease_owner=$1
       AND r.lease_until>clock_timestamp() AND r.status='playing'
       AND r.revision=0 AND r.deadline_ms IS NULL AND r.mode='free'
-      AND (SELECT count(*) FROM qa_roll_relay.connections c WHERE c.room_id=r.room_id
-       AND c.ready_generation=c.generation AND c.ready_until>clock_timestamp()
-       AND r.seats @> jsonb_build_array(jsonb_build_object('uid',c.uid::text)))=4`,[ownerId,ids,epochs]);
-   // Also read back a deadline committed without its acknowledgement. Never
-   // extend or replace an existing first-turn clock.
-   const r=await pool.query(`SELECT r.room_id,r.lease_epoch::text,r.deadline_ms::text
-    FROM game.rooms r JOIN unnest($2::uuid[],$3::bigint[]) i(id,epoch) ON r.room_id=i.id AND r.lease_epoch=i.epoch
-    WHERE r.lease_owner=$1 AND r.lease_until>clock_timestamp() AND r.status='playing'
-      AND r.revision=0 AND r.deadline_ms IS NOT NULL`,[ownerId,ids,epochs]);
+      AND (r.created_at<=statement_timestamp()-interval '90 seconds' OR
+       (SELECT count(*) FROM qa_roll_relay.connections c WHERE c.room_id=r.room_id
+        AND c.ready_generation=c.generation AND c.ready_until>clock_timestamp()
+        AND r.seats @> jsonb_build_array(jsonb_build_object('uid',c.uid::text)))=4)`,[ownerId,ids,epochs,pending.map(x=>!x.halted)]);
+   // Reconcile committed outcomes even if the previous acknowledgement was
+   // lost. A cancelled room may have been closed by a different listener.
+   const r=await pool.query(`SELECT r.room_id,r.lease_epoch::text,r.deadline_ms::text,r.status
+    FROM game.rooms r JOIN unnest($2::uuid[],$3::bigint[]) i(id,epoch) ON r.room_id=i.id
+    WHERE r.mode='free' AND r.revision=0 AND
+      ((r.status='playing' AND r.lease_epoch=i.epoch AND r.lease_owner=$1 AND r.lease_until>clock_timestamp() AND r.deadline_ms IS NOT NULL)
+       OR (r.status='closed' AND r.deadline_ms IS NULL))`,[ownerId,ids,epochs]);
    return r.rows;
+  },
+  async cancelForming({roomId,uid,generation}){
+   // Lock the room before the exact connection. A committed first clock
+   // wins over cancellation; a replaced or detached socket cannot cancel.
+   const r=await pool.query(`WITH forming AS MATERIALIZED (
+     SELECT room_id FROM game.rooms WHERE room_id=$1 AND mode='free' AND status='playing'
+       AND revision=0 AND deadline_ms IS NULL
+       AND seats @> jsonb_build_array(jsonb_build_object('uid',$2::uuid::text))
+     FOR UPDATE
+   ), authorized AS MATERIALIZED (
+     SELECT c.room_id FROM forming f JOIN qa_roll_relay.connections c USING(room_id)
+      WHERE c.uid=$2 AND c.generation=$3 FOR SHARE OF c
+   )
+   UPDATE game.rooms r SET status='closed',lease_owner=NULL,lease_until=NULL,updated_at=statement_timestamp()
+   FROM authorized a WHERE r.room_id=a.room_id`,[roomId,uid,generation]);
+   return r.rowCount===1;
   },
   async prune(){
    await pool.query(`DELETE FROM qa_roll_relay.commands

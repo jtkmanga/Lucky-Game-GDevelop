@@ -131,3 +131,75 @@ test('crash after allocator COMMIT does not burn first turn past real lease expi
  assert.equal((await rows()).length,1);
  t.diagnostic('real orphan wait '+wait+'ms, room/seat unchanged; fourth rejoin-to-start '+time+'ms, full first deadline and exactly one first roll');
 });
+
+async function formingAfterCrash(t,offset){
+ const f=await lostWorker(t,'after',offset);
+ const [old]=await f.rows();
+ assert.equal(old.deadline_ms,null);
+ // Fast-forward only this disposable room's lease, not wall time or
+ // readiness. The earlier crash test still exercises the natural lease.
+ await f.pool.query("UPDATE game.rooms SET lease_until=clock_timestamp()-interval '1 second' WHERE room_id=$1",[old.room_id]);
+ const a=await f.worker(),b=await f.worker();
+ const clients=[];
+ for(let i=0;i<3;i++){
+  const c=await f.connect(i%2?b:a,i);clients.push(c);c.join();
+  await c.wait(m=>m.type==='waiting'&&m.preparing===true);
+ }
+ assert.equal(clients.some(c=>c.msgs.some(m=>m.type==='state')),false);
+ return {...f,old,clients,a,b};
+}
+async function assertClosedAndRematch(f,t,start){
+ const {old,clients,pool,a,b,connect,rows}=f;
+ await Promise.all(clients.map(c=>c.wait(m=>m.type==='cancelled')));
+ assert.equal(clients.some(c=>c.msgs.some(m=>m.type==='state')),false);
+ const q=await pool.query(`SELECT r.status,r.deadline_ms,r.lease_owner,r.lease_until,r.revision::int,
+  (SELECT count(*)::int FROM game.turn_receipts t WHERE t.room_id=r.room_id) AS receipts
+  FROM game.rooms r WHERE r.room_id=$1`,[old.room_id]);
+ assert.deepEqual(q.rows,[{status:'closed',deadline_ms:null,lease_owner:null,lease_until:null,revision:0,receipts:0}]);
+ const notifyMs=Date.now()-start;
+ // Reuse the exact existing sockets and both listeners after the end of
+ // the first attempt. The fourth identity never saw the old board.
+ await delay(110);
+ const fourth=await connect(b,3);
+ const players=[...clients,fourth];
+ const t0=Date.now();
+ for(const client of players)client.join();
+ const states=await Promise.all(players.map(c=>c.wait(m=>m.type==='state',5500)));
+ assert.equal(new Set(states.map(s=>s.roomId)).size,1);
+ assert.notEqual(states[0].roomId,old.room_id);
+ assert.equal(new Set(states.map(s=>s.seat)).size,4);
+ assert.ok(states.every(s=>s.revision===0&&s.deadline===states[0].deadline));
+ assert.deepEqual((await rows()).map(r=>r.room_id),[states[0].roomId]);
+ const rematchMs=Date.now()-t0;
+ // An old cancel (or a player trying to cancel after observing a state)
+ // cannot close the new room once its deadline is present.
+ await delay(110);
+ players[1].send({type:'cancel'});
+ await delay(420);
+ assert.equal((await rows())[0].deadline_ms,String(states[0].deadline));
+ players[states.findIndex(s=>s.seat===0)].send({type:'roll'});
+ const rolls=await Promise.all(players.map(c=>c.wait(m=>m.event?.type==='roll')));
+ assert.ok(rolls.every(r=>r.revision===1&&r.roomId===states[0].roomId));
+ t.diagnostic('all 3 notified '+notifyMs+'ms, same-socket 4-seat rematch '+rematchMs+'ms; started room unaffected; one first roll');
+}
+test('forming room expires by DB age and frees three attached clients on two listeners', {timeout:18000},async t=>{
+ const f=await formingAfterCrash(t,1080);
+ // Seed an age beyond the 90s cutoff for this exact fixture. Workers
+ // observe it through their normal polling path, no QA timer override.
+ const start=Date.now();
+ await f.pool.query("UPDATE game.rooms SET created_at=clock_timestamp()-interval '91 seconds' WHERE room_id=$1",[f.old.room_id]);
+ await assertClosedAndRematch(f,t,start);
+});
+test('remote bound player cancels before start; a stale generation cannot cancel', {timeout:18000},async t=>{
+ const f=await formingAfterCrash(t,1180);
+ const {rollMailbox}=require('../../backend/railway/roll-mailbox.cjs');
+ const {randomUUID}=require('node:crypto');
+ const writer=new Pool({connectionString:process.env.LUCKY_QA_WORKER_URL});
+ t.after(()=>writer.end());
+ assert.equal(await rollMailbox(writer).cancelForming({roomId:f.old.room_id,uid:uid(1181),generation:randomUUID()}),false);
+ assert.equal((await f.rows())[0].deadline_ms,null);
+ await delay(110);
+ const start=Date.now();
+ f.clients[1].send({type:'cancel'});
+ await assertClosedAndRematch(f,t,start);
+});

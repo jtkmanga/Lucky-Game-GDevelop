@@ -253,18 +253,34 @@ function prepareStartSocket(ws,event,silent=false){
  startSeats.set(ws,{...ws.rollBinding,event});
  if(!silent)send(ws,{type:'waiting',mode:'free',joined:4,needed:4,preparing:true});
 }
+function retireFormingRoom(room){
+ if(rooms.get(room.id)!==room||room.revision!==0||room.deadline!==null)return;
+ rooms.delete(room.id);
+ room.halted=true;
+ clearTimeout(room.timer);clearTimeout(room.leaseTimer);clearTimeout(room.cutoffTimer);
+ for(const seat of room.seats){
+  if(sessions.get(seat.uid)===seat)sessions.delete(seat.uid);
+  const ws=seat.ws;
+  if(ws?.session!==seat)continue;
+  ws.session=null;seat.ws=null;
+  startSeats.delete(ws);
+  if(ws.rollBinding?.roomId===room.id){ws.rollBinding.dispose();ws.rollBinding=null;}
+  send(ws,{type:'cancelled'});
+ }
+}
 async function refreshRoomStarts(){
  if(!sharedQueue)return;
  const active=[...startSeats].filter(([ws,e])=>ws.readyState===WebSocket.OPEN&&ws.rollBinding?.generation===e.generation);
  const seats=active.map(([,e])=>e);
  for(let i=0;i<seats.length;i+=128)await store.rollMailbox.refreshStartSeats(seats.slice(i,i+128));
- const pending=[...rooms.values()].filter(r=>r.mode==='free'&&!r.halted&&!r.game.over&&r.revision===0&&r.deadline===null);
+ const pending=[...rooms.values()].filter(r=>r.mode==='free'&&!r.game.over&&r.revision===0&&r.deadline===null);
  for(let i=0;i<pending.length;i+=32){
   const armed=await store.rollMailbox.beginClock(OWNER_ID,pending.slice(i,i+32));
   for(const row of armed){
    const r=rooms.get(row.room_id),deadline=Number(row.deadline_ms);
-   if(!r||r.halted||r.revision!==0||r.deadline!==null||String(r.leaseEpoch)!==row.lease_epoch||
-       !Number.isSafeInteger(deadline)||deadline<=0)continue;
+   if(!r||r.revision!==0||r.deadline!==null)continue;
+   if(row.status==='closed'){retireFormingRoom(r);continue;}
+   if(r.halted||String(r.leaseEpoch)!==row.lease_epoch||!Number.isSafeInteger(deadline)||deadline<=0)continue;
    r.deadline=deadline;transmit(r,{type:'start'});schedule(r);
   }
  }
@@ -278,7 +294,7 @@ function scheduleObservation(){
   observeTimer=null;observeBusy=true;
   const batch=[...observers.values()];
   try{
-   const rows=await store.readRemoteRoomFeed.batch(batch.map(({uid,roomId})=>({uid,roomId})));
+   const rows=await store.readRemoteRoomFeed.batch(batch.map(({uid,roomId,forming})=>({uid,roomId,forming})));
    const byUid=new Map(), ambiguous=new Set();
    for(const row of rows){
     if(byUid.has(row.subscriber_uid))ambiguous.add(row.subscriber_uid);
@@ -331,19 +347,20 @@ async function attachRemoteRoom(ws,uid,roomId,firstEvent='resume',stillCurrent=(
   if(!current())return stop();
   if(!r)return fail();
   try{
-   if(sharedQueue&&r.revision==='0'&&r.deadline_ms===null){errors=0;return;}
+   if(entry.forming&&r.status==='closed'){stop();send(ws,{type:'cancelled'});return;}
+   if(entry.forming&&r.revision==='0'&&r.deadline_ms===null){errors=0;return;}
    const first=revision<0n;
    if(first)startSeats.delete(ws);
-   packet(r,first);errors=0;if(r.status==='finished')stop();
+   packet(r,first);if(revision>=0n)entry.forming=false;errors=0;if(r.status==='finished')stop();
   }
   catch{fail();}
  };
- const entry={ws,uid,roomId,stop,fail,deliver,roll:()=>requestRelayRoll(ws,String(epoch),String(revision))};
+ const entry={ws,uid,roomId,forming:Boolean(sharedQueue&&initial.revision==='0'&&initial.deadline_ms===null),stop,fail,deliver,roll:()=>requestRelayRoll(ws,String(epoch),String(revision))};
  if(store.rollMailbox)await bindRollSocket(ws,uid,roomId,()=>!shuttingDown&&stillCurrent());
  if(ws.readyState!==WebSocket.OPEN||shuttingDown||!stillCurrent())return false;
  observers.set(uid,entry);ws.observer=entry;
  try{
-  if(sharedQueue&&initial.revision==='0'&&initial.deadline_ms===null)prepareStartSocket(ws,firstEvent,silent);
+  if(entry.forming)prepareStartSocket(ws,firstEvent,silent);
   else packet(initial,true);
  }catch(error){stop();throw error;}
  scheduleObservation();
@@ -471,6 +488,9 @@ function scheduleSharedQueue(){
      try{
       if(await deliverSharedRoom(e.ws,e.uid,roomId,e.assignedRoom?'resume':'start',()=>queueCurrent(e)&&!e.cancelling)){
        dropQueue(e);releaseWaiter(e); // observer acquired its own same-UID slot
+      }else if(queueCurrent(e)&&e.assignedRoom&&
+         (await store.readRemoteRoomFeed.one(e.uid,roomId,true))?.status==='closed'&&queueCurrent(e)){
+       dropQueue(e);releaseWaiter(e);send(e.ws,{type:'cancelled'});
       }
      }catch(err){console.error('Seat delivery deferred',err.code||'SEAT_DELIVERY_FAILED');}
     }else if(e.registered&&!row?.waiting){
@@ -674,7 +694,14 @@ function renewRoomLease(room){
   if(room.halted||room.game.over)return;
   try{
    const renewed=await store.renewRoomLease(room.id,OWNER_ID,room.leaseEpoch,LEASE_MS/1000);
-   if(!renewed)return haltRoom(room,'LEASE_EXPIRED_OR_STOLEN');
+   if(room.halted)return;
+   if(!renewed){
+    if(sharedQueue&&room.revision===0&&room.deadline===null){
+     const current=await store.loadRoom(room.id);
+     if(current?.status==='closed')return retireFormingRoom(room);
+    }
+    return haltRoom(room,'LEASE_EXPIRED_OR_STOLEN');
+   }
    renewRoomLease(room);
   }catch(e){haltRoom(room,'LEASE_RENEW_FAILED: '+(e.code||e.message));}
  },RENEW_MS);
@@ -928,7 +955,7 @@ async function handle(ws,msg){
      }
      if(store.rollMailbox&&room.mode==='free'){
       await bindRollSocket(ws,uid,room.id,()=>existing.ws===ws);
-      if(ws.readyState!==WebSocket.OPEN||existing.ws!==ws)return;
+      if(ws.readyState!==WebSocket.OPEN||existing.ws!==ws||ws.session!==existing||room.halted)return;
      }
      if(sharedQueue&&room.revision===0&&room.deadline===null){
       prepareStartSocket(ws,resumeOnly?'resume':'start',resumeOnly);return;
@@ -968,6 +995,14 @@ async function handle(ws,msg){
     if(cancelled&&queueCurrent(e)){dropQueue(e);releaseWaiter(e);send(ws,{type:'cancelled'});}
    }finally{e.cancelling=false;}
   }
+  return;
+ }
+ if(sharedQueue&&msg.type==='cancel'){
+  const pending=startSeats.get(ws);
+  if(!pending||ws.rollBinding?.generation!==pending.generation)return;
+  // Leave the ordinary polling path to read back and notify every member,
+  // including after a lost acknowledgement of this UPDATE.
+  await store.rollMailbox.cancelForming(pending);
   return;
  }
  if(ws.observer&&msg.type==='roll'){
