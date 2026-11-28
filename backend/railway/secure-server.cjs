@@ -24,6 +24,7 @@ const {respondHealth}=require('./health-http-handler.cjs');
 const {beginListening}=require('./startup-lifecycle.cjs');
 const {beginSocketShutdown}=require('./socket-shutdown.cjs');
 const {startSocketHeartbeat}=require('./socket-heartbeat.cjs');
+const {MAX_OBSERVERS}=require('./remote-room-feed.cjs');
 const {classifyRoomReconciliation}=require('../supabase/room-reconciliation.cjs');
 const {prepareManualRecoveryDecision}=require('../supabase/manual-room-recovery.cjs');
 
@@ -218,6 +219,70 @@ function transmit(room,event){
   send(s.ws,{type:'state',roomId:room.id,revision:room.revision,seat:i,game,
     deadline:room.deadline,event});
  }
+}
+// Only present in the test-enabled store. Free-only, read-only observe path;
+// all writes and timers stay on the lease owner in the existing engine.
+const observers=new Map();
+let observeTimer=null, observeBusy=false;
+function scheduleObservation(){
+ if(observeBusy||observeTimer||!observers.size||shuttingDown)return;
+ observeTimer=setTimeout(async()=>{
+  observeTimer=null;observeBusy=true;
+  const batch=[...observers.values()];
+  try{
+   const rows=await store.readRemoteRoomFeed.batch(batch.map(({uid,roomId})=>({uid,roomId})));
+   const byUid=new Map(), ambiguous=new Set();
+   for(const row of rows){
+    if(byUid.has(row.subscriber_uid))ambiguous.add(row.subscriber_uid);
+    byUid.set(row.subscriber_uid,row);
+   }
+   for(const x of batch){if(ambiguous.has(x.uid))x.fail();else x.deliver(byUid.get(x.uid));}
+  }catch{for(const x of batch)x.fail();}
+  finally{observeBusy=false;scheduleObservation();}
+ },250);
+ observeTimer.unref?.();
+}
+async function attachRemoteRoom(ws,uid,roomId){
+ if(!store.readRemoteRoomFeed||(!observers.has(uid)&&observers.size>=MAX_OBSERVERS))return false;
+ const initial=await store.readRemoteRoomFeed.one(uid,roomId);
+ if(!initial||initial.status!=='playing'||ws.readyState!==WebSocket.OPEN||shuttingDown||
+    (!observers.has(uid)&&observers.size>=MAX_OBSERVERS))return false;
+ const prior=observers.get(uid);
+ if(prior){prior.stop();prior.ws.close(4000,'duplicate session');}
+ let stopped=false, revision=-1n, epoch=0n, errors=0;
+ const current=()=>!stopped&&observers.get(uid)===entry&&ws.readyState===WebSocket.OPEN&&!shuttingDown;
+ const stop=()=>{
+  stopped=true;
+  if(observers.get(uid)===entry)observers.delete(uid);
+  if(ws.observer===entry)ws.observer=null;
+ };
+ const packet=(r,first)=>{
+  const rev=BigInt(r.revision),e=BigInt(r.lease_epoch);
+  if(e<epoch||rev<=revision||rev>BigInt(Number.MAX_SAFE_INTEGER))return;
+  if(!Number.isInteger(r.seat)||r.seat<0||r.seat>3||r.room_id!==roomId)throw Error('invalid observed room');
+  if(!first&&!['roll','timeout'].includes(r.event_type))throw Error('missing committed receipt');
+  const game=verifiedRoomSnapshot({game:r.game_state});
+  const event=first?{type:'resume'}:r.event_type==='timeout'?{type:'timeout'}:
+   {type:'roll',actor:r.actor_index,dice:r.roll,outcome:r.outcome};
+  if(ws.bufferedAmount>=262144)throw Error('observer backpressure');
+  send(ws,{type:'state',roomId,revision:Number(rev),seat:r.seat,game,deadline:r.deadline_ms===null?null:Number(r.deadline_ms),event});
+  revision=rev;epoch=e;
+ };
+ const fail=()=>{
+  if(!current())return stop();
+  if(++errors>=4){ws.close(1013,'room feed unavailable');stop();}
+ };
+ const deliver=r=>{
+  if(!current())return stop();
+  if(!r)return fail();
+  try{packet(r,false);errors=0;if(r.status==='finished')stop();}
+  catch{fail();}
+ };
+ const entry={ws,uid,roomId,stop,fail,deliver};
+ observers.set(uid,entry);ws.observer=entry;
+ try{packet(initial,true);}catch(error){stop();throw error;}
+ scheduleObservation();
+ return true;
 }
 function takeOut(queue,session){
  const i=queue.indexOf(session);if(i>=0)queue.splice(i,1);
@@ -486,7 +551,7 @@ async function advance(room,roll){
 async function handle(ws,msg){
  if(!msg||typeof msg!=='object'||Array.isArray(msg))return;
  if(msg.type==='join'){
-  if(ws.session)return send(ws,{type:'error',message:'อยู่ในคิวหรือห้องแล้ว'});
+  if(ws.session||ws.observer)return send(ws,{type:'error',message:'อยู่ในคิวหรือห้องแล้ว'});
   const mode=msg.mode;
   const resumeOnly=Object.hasOwn(msg,'resumeRoomId');
   const requestedRoom=msg.resumeRoomId;
@@ -536,6 +601,7 @@ async function handle(ws,msg){
    }
    if(savedRoomId){
      const recovered=await restoreRoom(savedRoomId);
+     if(!recovered&&!pilot&&mode==='free'&&await attachRemoteRoom(ws,uid,savedRoomId))return;
      if(!recovered&&resumeOnly&&!shuttingDown)
       return send(ws,{type:'resume_wait',roomId:requestedRoom});
      if(!recovered)return send(ws,{type:'error',
@@ -651,6 +717,7 @@ async function handle(ws,msg){
   }); // UID lock held through DB lookup, seat recovery and queue registration
   return;
  }
+ if(ws.observer&&msg.type==='roll')return send(ws,{type:'error',message:'ห้องอยู่บนเซิร์ฟเวอร์อื่น'});
  const s=ws.session;
  if(!s||s.ws!==ws)return;
  if(msg.type==='cancel'&&!s.roomId&&!s.pendingRoomId){
@@ -717,6 +784,7 @@ wss.on('connection',ws=>{
  });
  ws.on('close',()=>{
   clients.delete(ws);
+  ws.observer?.stop();
   const s=ws.session;
   if(s&&s.ws===ws){
    s.ws=null;
@@ -762,6 +830,8 @@ process.on('SIGTERM',()=>{
  shutdownStarted=true;
  shuttingDown=true;startupReady=false;
  socketHeartbeat.stop();
+ clearTimeout(observeTimer);
+ for(const entry of observers.values())entry.stop();
  clearTimeout(pilotRecoveryTimer);
  for(const room of rooms.values()){
   room.halted=true;clearTimeout(room.cutoffTimer);clearTimeout(room.timer);clearTimeout(room.leaseTimer);
