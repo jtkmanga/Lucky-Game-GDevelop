@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** Free4 local อีก listener รับช่วงหลัง owner หยุด โดย socket เดิมเล่นต่อในห้องและที่นั่งเดิม. Recovery 7/7, 100 local soak ผ่าน. รุ่นนี้ยังไม่ Deploy. รวม **79% โค้ด / 87% ทดสอบ / 54% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** เร่งช่วงกำลังเตรียมห้อง Free4 local; A/B 100 connections queue p95 451 → 310ms. Recovery/guard 8/8 ผ่าน. รุ่นนี้ยังไม่ Deploy. รวม **79% โค้ด / 87% ทดสอบ / 54% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `11bb1101-cd06-4dfe-bb9c-d5139ec28684` exact `56e41aa8`, health ready และ deployment Details **1 replica**, pilot REMOVED. Service desired metadata ยังค้าง QA SHA/2 replicas จาก provider rollback; ปิด flags/blank secret แบบ skipDeploys/no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** ลดเวลารอจาก preparing ถึง playable state โดยไม่เพิ่ม polling ตอน idle; รักษาการกู้ห้องข้าม listener และตรวจ cancel ช่วง queue→binding.
+- **งานถัดไป:** แก้ race เมื่อผู้เล่นกดยกเลิกหลังจัดที่นั่งแต่ก่อน bind; ทดสอบว่าไม่มีห้องซ้ำและไม่ปิดห้องที่เริ่มแล้ว.
 
 ---
 
@@ -2165,3 +2165,13 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - Dot/Node/PG local และ GitHub เท่านั้น. ไม่มี external deployment/migration/change to replicas หรือ replay Google; **ค่าใช้จ่ายคลาวด์เพิ่ม $0 จากงานนี้** (ไม่ได้อ่านยอด billing ใหม่). ไม่แตะ main/Production/เงินจริง ไม่ตั้ง scheduled task. UI v12 byte-identical `d63ea39bc1db1796fe3f9cf268886df0f93e7ac122be1068d0c1f754dbe38975`. Hosted baseline/desired config warning คงเดิม; รุ่น branch นี้ยังไม่ Deploy.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **96/99/20** · P6 **0/0/0**. รวม **79% / 87% / 54%** (78.90/87.35/54.32); ไม่เพิ่ม readiness จากหลักฐาน local.
 - **NEXT:** ลดเวลารอ preparing→state โดยทดสอบ debounce ของการเริ่ม/ส่ง state เทียบ baseline โดยไม่เพิ่ม idle poll หรือลด readiness safeguards. คงเปิดงานแยกเรื่อง cancel ในช่วง queue→binding; ยังต้อง exact hosted write/cost scope ก่อนยืนยัน capacity จริง.
+
+
+### D15 — ลดเวลารอเริ่มเกม Free4 โดยไม่เร่ง polling ห้องที่เล่นอยู่ (28 พ.ย. 2026)
+
+- Candidate `fd933fe6d5e5a59663b24373da22b726b39d5241` / `qa/p5-forming-latency-d15`, parent `851e1295797ed7be99ebaab17d62fcedfb8fb36f`; GitHub read-back ตรง 6 ไฟล์. Observer ที่เพิ่ง bind ห้องกำลังเตรียมเท่านั้นเข้าชุด query เพิ่มแบบ coalesced อย่างเร็วสุดทุก 45ms/ตัว listener ภายในหน้าต่าง 450ms ต่อการผูก socket. ใช้ timer เดียว/อ่านทีละ batch; query หลัก 250ms ไม่ถูกเร่งสำหรับห้องที่เล่นแล้วหรือผู้เล่นที่รอเกินหน้าต่าง. ไม่อ่านเพิ่มตอน idle และไม่เพิ่ม DB connections/schema. Optional error/missing row ไม่กิน failure budget หรือเริ่ม lease recovery. คงเงื่อนไขรอพร้อมสี่คน, epoch fence และ deadline PostgreSQL เดิม.
+- **Node packaged + PostgreSQL 17 native 8/8 PASS** รวม fault injection ล้ม optional reads 5 ครั้งติด: socket ยังเปิด, deadline ไม่เริ่มที่สองคน, พบ probes 9 ครั้งในช่วงแรกและไม่เพิ่มใน 800ms ถัดไป, จากนั้นครบสี่คนแล้วเล่นห้องเดิมได้. Natural same-socket takeover ยังผ่าน รับช่วง 242ms หลัง lease หมด; first deadline ภายใต้ row lock ยังผ่าน. **Local fixed-room hosted-profile fixture 1/1 PASS**: 2+2, 4-roll sync 1,173ms, no score writes.
+- **A/B local 100 connections ทั้งสองรุ่น PASS**, 25 ห้อง, 125 rolls/75 timeouts/50 resumes/800 matching snapshots. เทียบ parent rerun → candidate: total queue p95 **450.57 → 310.28ms** (ลด 31%); preparing→state **344.65 → 201.92ms** (ลด 41%); join→preparing **114.32 → 115.78ms**. Candidate active 61.457s, roll p95 337.81ms, resume p95 11.33ms, max skip lag 134ms, 0 deadlocks, 10 peak DB connections. DB commits delta **3,773 → 3,752**, cache hits **179,927 → 235,249** (สูงขึ้นรอบนี้; parent รอบก่อนหน้า 241,157; ยังสรุปต้นทุนหรือผลหลัง deploy ไม่ได้); candidate feed 677 queries including normal/attach, p95 RTT 5.06ms. รอบ A/B ทดสอบบนเครื่องเดียวกันคนละคลัสเตอร์ทิ้งได้ หนึ่งรอบต่อรุ่น ไม่รับรอง hosted/10K.
+- ไม่ Deploy หรือแก้ Railway/Supabase/replicas/main/Production/เงินจริง; **ไม่มีค่าใช้จ่ายคลาวด์ใหม่จากงานนี้** (ไม่ได้อ่านยอด billing ใหม่). Dot, GitHub, Node/PG local เท่านั้น. UI v12 byte-identical SHA256 `d63ea39bc1db1796fe3f9cf268886df0f93e7ac122be1068d0c1f754dbe38975`. คำเตือน Railway desired config และ hosted write gate คงเดิม.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **97/99/20** · P6 **0/0/0**. รวม **79% / 87% / 54%** (79.00/87.35/54.32).
+- **NEXT:** reproduce แล้วปิด race การยกเลิกช่วงจัดที่นั่งแล้วแต่ WebSocket ยังไม่ bind; ให้ cancel ใช้ generation เดิมเท่านั้นและไม่ปิดห้องที่เริ่มเล่นแล้ว. จากนั้นเตรียม exact hosted verification ตามขอบเขตและงบที่อนุมัติ.
