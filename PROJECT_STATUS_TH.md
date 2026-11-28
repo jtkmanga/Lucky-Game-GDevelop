@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** Railway Staging exact `5b95eb2e` ผ่าน VIP allow/deny, Free/VIP ไม่ปน และ anonymous 401 กับข้อมูลจำลอง. คืน baseline และล้าง fixture/grant แล้ว. เริ่ม P5 คิวรวมบน PostgreSQL local ผ่าน 4/4; ยังไม่เชื่อม worker จริง. รวม **73% โค้ด / 79% ทดสอบ / 52% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** ผ่าน hosted VIP/Free archive QA และล้าง fixtures แล้ว. P5 สอง Node processes สร้างห้อง/จองที่นั่งแบบ atomic บน PostgreSQL local, กลับที่นั่งเดิมหลังเปลี่ยน owner และจัดคิวจำลอง 100 คนครบ 25 ห้อง. ยังไม่ใช่ hosted WebSocket หรือ 100 CCU. รวม **74% โค้ด / 80% ทดสอบ / 52% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** runtime `0b747042-0947-4e16-8bea-5a644f5f15b8` exact `56e41aa8` SUCCESS / 1 replica / health ready `draft-auth-required`; desired source ยัง pin archive QA `5b95eb2e` แต่ flags ปิดและ credentials ถูกยกเลิกแล้ว ห้าม Redeploy desired ตรง.
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** ต่อ P5 จาก transaction prototype ไปยัง room creation ที่ commit พร้อม assignment จริง และ relay ไปยัง owner ที่ถือ lease; ทำ loopback packaged สอง worker ผ่านก่อนเสนอ hosted scale.
+- **งานถัดไป:** เชื่อม private authenticated worker channel เข้ากับ WebSocket entry point จริง ใน QA สอง process: resume ตรง seat เดิม + หนึ่งเทิร์นผ่าน owner พร้อมปฏิเสธ epoch เก่า. ยังไม่เพิ่ม Railway replica หรือใช้ hosted load.
 
 ---
 
@@ -2018,3 +2018,16 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - เริ่มงานต่อทันที: QA `3e46d745e4033fd14bb203d1bc7551dbaa2ef592` บน `qa/shared-matchmaking-transaction-d15`, PostgreSQL 17.12 local **4/4 PASS**. สอง connections รวมคิว Free 2+2 แล้วแข่ง reserve ได้ batch เดียว; replay same ID ไม่สร้างซ้ำ; cancel socket เก่าไม่ลบตัวแทน; แยกโหมดและหมดอายุ; rollback ไม่กินคิว; ปฏิเสธ transaction isolation ที่ใช้ snapshot เก่า. เป็น reservation prototype ไม่ใช่ game room/worker relay และไม่ใช่โหลดจริง. ใช้ Dot, GitHub, Railway, Supabase, Browser และ PostgreSQL local.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **32/12/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **73% / 79% / 52%** (72.50/78.65/52.21); isolated QA ไม่ใช่การอนุมัติเปิด Production. P5 readiness ยังคง 0 จนเชื่อม runtime และตรวจจริง.
 - **NEXT:** รวม reservation + durable room + mode/UID assignment/lease ในธุรกรรมเดียว และทดสอบ resume ผ่าน worker ที่ไม่ใช่ owner โดยยังคง owner epoch fence. ไม่เพิ่ม replica/โหลด/ค่าใช้จ่ายจาก prototype นี้.
+
+
+### D15 — ห้องแบบ atomic และ resume ข้าม owner บน PostgreSQL local (28 พ.ย. 2026)
+
+- Source `cbe24b5146409cd2a72f32ab09d419be36fe1422` / `qa/p5-durable-room-resume-d15` (9 ไฟล์ GitHub readback ตรง), parent `3e46d745e4033fd14bb203d1bc7551dbaa2ef592`. Schema 001–005 / game rules / lease store ที่ใช้ตรงกับต้นทาง. Native PostgreSQL **17.12**, Node workers สอง subprocess จริงต่อฐานเดียวผ่าน restricted runtime DB identity; local dataset จำลองเท่านั้น; privileged setup connection ไม่ถูกใช้ใน workers. ทดสอบ **5/5 PASS**:
+  1. Free 2+2 ข้าม process แข่งจอง สร้าง `game.rooms` 1 ห้องจริงพร้อม 4 ที่นั่งและ game state ตามกติกา; replay ไม่สร้างซ้ำ. Worker ที่ไม่ใช่ owner ส่งต่อ resume ผ่าน local IPC, UID ที่ไม่อยู่ในห้องถูกปฏิเสธ; ไม่มี peer response ให้ retry แบบจำกัดเวลา. เปลี่ยน lease โดย adapter จริง epoch 1→2 แล้วทิ้ง response เก่าและกลับเข้า room/seat เดิม.
+  2. บังคับ SQL failure เมื่อบันทึกที่นั่งหลัง INSERT ห้อง: rollback ห้อง/ที่นั่ง/คิวพร้อมกัน; retry สร้างได้หนึ่งห้อง.
+  3. VIP2 ใช้ SQL guard เดิมผ่าน restricted role, ปฏิเสธสิทธิ์ revoked/expired, ไม่เปลี่ยน Free, cancel generation เก่าไม่กระทบคิวใหม่.
+  4. จำลองการสูญ reply หลัง PostgreSQL COMMIT จริง: อีก process ค้น UID แล้วได้ห้องและที่นั่งเดิม ไม่ allocate ใหม่.
+  5. ผู้ใช้ Free จำลอง 100 คิว จากสอง process: 25 ห้อง/100 ที่นั่ง/0 คิวเหลือ. **เป็นการทดสอบชั้นจับคู่ ไม่ใช่ 100 CCU**, ไม่มี WebSocket clients, turn load, Railway/Supabase latency หรือ capacity claim.
+- Queue/room/seat transaction ใช้ short global advisory lock เป็น correctness baseline, ไม่ใช้ร่วมกับ allocator เก่า. ยังต้องออกแบบ authenticated transport, session generation/epoch fencing ของ gameplay stream, expiry cleanup และ admission/backpressure; ไม่ถือว่า launch/scale gate ผ่าน. ไม่ Deploy, ไม่ apply managed schema, ไม่แก้ UI v12/main/Production/การชำระเงินจริง, ไม่เพิ่ม replica, บริการ หรือต้นทุนภายนอก. เครื่องมือ Dot, GitHub และ PostgreSQL/Node local; ไม่มี Work/Codex Cloud ใหม่.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **42/25/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **74% / 80% / 52%** (73.50/79.95/52.21); readiness คง **52%** เพราะหลักฐานเพิ่มเฉพาะ local.
+- **NEXT:** QA private authenticated worker channel + same client WebSocket path, 2 workers, resume และ 1 เทิร์นหลังย้าย owner; ไม่เพิ่ม replica/โหลด Hosted จนผ่านและมีขอบเขตอนุมัติจริง.
