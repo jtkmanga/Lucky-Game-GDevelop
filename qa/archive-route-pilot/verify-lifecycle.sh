@@ -22,6 +22,8 @@ CREATE SCHEMA auth;
 CREATE TABLE game.rooms(room_id int,status text);
 CREATE TABLE game.staging_acceptance_binding(room_id int,project_ref text);
 CREATE TABLE game.leaderboard_archives(id int);
+CREATE TABLE game.orders(id int);
+GRANT USAGE ON SCHEMA game TO lucky_game_server_login;
 INSERT INTO game.rooms VALUES (1,'closed');
 INSERT INTO game.staging_acceptance_binding VALUES (1,'tpwmcozkzlvolehozzri');
 GRANT USAGE ON SCHEMA game TO installer;
@@ -32,6 +34,29 @@ SQL
  sed '/^[[:space:]]*$/d' "$here/PREPARE_SYNTHETIC_READER.PROPOSAL.sql"
  cat <<'SQL'
 COMMIT;
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION lucky_game_server_login;
+SET default_transaction_read_only=on;
+DO $old_failure$
+BEGIN
+ BEGIN
+  PERFORM has_any_column_privilege(current_user,'lucky_archive_read_pilot.leaderboard_archives','SELECT,INSERT,UPDATE');
+  RAISE EXCEPTION 'Old preflight unexpectedly resolved private namespace';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $old_failure$;
+
+SQL
+ python3 - "$here/../../backend/railway/secure-server.cjs" <<'PYQUERY'
+import re,sys
+from pathlib import Path
+s=Path(sys.argv[1]).read_text()
+q=re.search(r'async function verifyEntitlementReader\(\).*?\.query\(`(.+?)`\)',s,re.S)
+assert q, 'exact runtime query not found'
+print(q.group(1)+';\n')
+PYQUERY
+ cat <<'SQL'
+RESET default_transaction_read_only;
+
 RESET SESSION AUTHORIZATION;
 SET SESSION AUTHORIZATION lucky_archive_qa_reader_login;
 DO $verify$
@@ -63,4 +88,5 @@ SQL
  printf '\n\n'
 } | "$bin/postgres" --single -D "$dir/db" -j postgres >"$dir/out" 2>&1
 if grep -E '(ERROR|FATAL|PANIC):' "$dir/out"; then exit 1; fi
+grep -F 'safe = "t"' "$dir/out"
 grep -F 'restored = "t"' "$dir/out"

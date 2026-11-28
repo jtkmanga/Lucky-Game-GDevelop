@@ -12,7 +12,13 @@ async function verifyEntitlementReader(){
  const row=(await authPool.query(`SELECT current_user='lucky_game_server_login' AND session_user=current_user
  AND current_setting('transaction_read_only')='on'
  AND NOT has_table_privilege(current_user,'game.orders','SELECT')
- AND NOT has_any_column_privilege(current_user,'lucky_archive_read_pilot.leaderboard_archives','SELECT,INSERT,UPDATE') AS safe`)).rows[0];
+ AND EXISTS (
+   SELECT FROM pg_catalog.pg_class t JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace
+   WHERE n.nspname='lucky_archive_read_pilot' AND t.relname='leaderboard_archives' AND t.relkind='r'
+    AND NOT has_schema_privilege(current_user,n.oid,'USAGE')
+    AND NOT has_any_column_privilege(current_user,t.oid,'SELECT,INSERT,UPDATE')
+    AND NOT has_table_privilege(current_user,t.oid,'DELETE,TRUNCATE')
+ ) AS safe`)).rows[0];
  if(row?.safe!==true)throw Error('VIP fixture lookup requires isolated read-only role');
 }
 async function getVipEntitlement(uid){
@@ -54,11 +60,13 @@ async function stop(){
  await Promise.allSettled([authPool.end(),reader?.close()]);
 }
 process.on('SIGTERM',()=>{void stop();});
+let preflight='entitlement-reader';
 (async()=>{
  await verifyEntitlementReader();
+ preflight='archive-reader';
  reader=await startPilotReader({env,profile,verifyIdentity:requirePlayerIdentity,
   store:{getVipEntitlement}});
  if(stopping||Date.now()>=profile.cutoff)throw Error('Archive QA window ended before listen');
  server.once('error',()=>{process.exitCode=1;void stop();});
  server.listen(port,'0.0.0.0');
-})().catch(e=>{console.error('Isolated archive preview preflight refused startup',e?.code||e?.message);process.exitCode=1;void stop();});
+})().catch(e=>{console.error('Isolated archive preview preflight refused startup',preflight,e?.code||'STARTUP_CONTRACT');process.exitCode=1;void stop();});
