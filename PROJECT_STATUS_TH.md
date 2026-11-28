@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** รุ่นทดสอบ Railway เชื่อมตัวป้องกันคะแนนผิดรอบและการตรวจฐานก่อนเปิดห้องแล้ว; local/package/native **45/45 PASS**. ยังไม่ใช้ migration หรือ Deploy รุ่นนี้บน Staging. รวม **69% โค้ด / 74% ทดสอบ / 44% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** ตัวป้องกันคะแนนผ่านบน Railway/Supabase Staging แยก: เกม VIP2 จริงจบด้วย +10 เข้าฐานหนึ่งรายการตรง receipt. Railway กลับ baseline; guard คงอยู่เฉพาะฐานแยก. Archive ยังไม่เปิด. รวม **70% โค้ด / 75% ทดสอบ / 48% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -12,9 +12,9 @@
 ## สถานะปัจจุบัน / เริ่มงานจากตรงนี้ (28 พ.ย. 2026, เวลาไทย)
 
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
-- **Railway Staging:** ตัวที่รันจริง `56e41aa8` (rollback `8baeecfc`, 1 replica, SUCCESS, /health ready). Desired source ยัง pin VIP QA `5897a976` แต่ปิด profile และ credential แล้ว. ไม่มี pending patch; ห้าม Redeploy จาก desired เดิม.
-- **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box แบบ fixture (+50 ครั้งเดียว), อันดับ Free ผ่านหน้า v12, และ VIP2 (denied → wait → 2 seats → 1 roll). ไม่ซ้ำโดยไม่มีเหตุผล. VIP endgame/อันดับ VIP/Archive ยังไม่ผ่าน hosted.
-- **งานถัดไป:** เมื่อเจ้าของยืนยัน migration และ deploy รุ่น `ddd56468` ที่ pin แล้ว จึงซ้อม writer-only บน Staging แยก: ตรวจ runtime session affinity และคะแนนหนึ่งรายการโดยไม่สร้าง archive; จากนั้นคืน snapshot. Catch-up ยังแยกเป็นงานถัดไป.
+- **Railway Staging:** ตัวที่รันจริง `56e41aa8` (rollback `8ef66040`, 1 replica, SUCCESS, /health ready). Desired source ยัง pin writer QA `ddd56468` แต่ปิด profile/credential แล้ว. ห้าม Redeploy จาก desired เดิม.
+- **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 สิทธิ์/จับคู่ และ VIP2 จบเกมบันทึก +10 ผ่าน writer guard บนฐานแยก. ยังไม่เปิด hosted archive หรือ VIP leaderboard.
+- **งานถัดไป:** แยก closer/read roles และทดสอบ cold/missed-window catch-up provisional โดยใช้ epoch gate `0a22500d` และไม่ประกาศผลก่อนรอบแรกที่ยืนยันว่าครอบคลุมทุก writer. ไม่ยุ่ง Railway baseline หรือทดสอบเกมเดิมซ้ำ.
 
 ---
 
@@ -1935,3 +1935,13 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - Supabase managed read-only ยืนยัน isolated binding ปิด/idle, 0 playing, 0 archived, ยังไม่มี predicate/trigger/role ใหม่. Railway เดิม snapshot `8baeecfc-cfe1-4039-8b67-7892388f0978` SUCCESS, 1 replica, ไม่พบ patch. Desired source ยัง pin QA VIP เก่าและ inactive อย่า Redeploy จากนั้น. ไม่ apply migration, deploy, เปลี่ยน config, แตะ Production, รับเงินจริง, ใช้ Codespaces หรือ merge main.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/97/60** · P3 **80/88/25** · P4 **72/87/65** · P5 **25/0/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **69% / 74% / 44%** (69.40/73.65/44.21). ใช้ Dot, GitHub, Supabase/Railway แบบอ่านและ local native runner. ไม่อ้าง Work/Codex Cloud.
 - **NEXT:** ขอ Railway exact deploy approval พร้อมขอบเขต migration แยก: 1 replica, 2 บัญชี QA เดิม, 1 ห้อง, no archive/purchase/public/production; ดู `qa/archive-cutover-d15/WRITER_PREVIEW.md`. ไม่สร้าง patch หรือ credentials ค้างระหว่างรอ. หลัง hosted writer ผ่าน จึงทดสอบ closer/catch-up และ archive read ใน scope แยก.
+
+
+### D15 — คะแนนจริงผ่าน writer guard บน isolated Staging (28 พ.ย. 2026)
+
+- เจ้าของอนุมัติ pin `ddd56468322e7163626e364a7dc37352e2449ecc`. ติดตั้ง migration `20261128120355` เฉพาะ Supabase แยก. Trigger `ALWAYS`, runtime เรียก predicate ได้, anon เรียกไม่ได้, เริ่มที่ 0 archive/2 score events รวม 60. ไม่มี closer/reader/scheduler. Railway Staging deployment `adb0b266-cbb6-46de-af2a-b8cea5c6c274` SUCCESS หนึ่ง replica; preflight พบ `28P01` ช่วงเริ่มแล้ว startup รอบถัดมา listen สำเร็จ. /health ready จึงผ่าน startup probe ตรวจ contract, effective roles, Free/VIP separate backend affinity บน Supavisor สำหรับ connection ที่ทดสอบจริง. ไม่กล่าวครอบคลุมทุก connection หรือ production.
+- UI v12 เดิมและ Google QA session เดิมสองบัญชี ไม่ต้องยืนยัน Google ใหม่. หนึ่งห้อง VIP2 เล่นตามปกติจนจบโดยไม่ seed คะแนนหรือบังคับลูกเต๋า; ทั้งสองแท็บเห็นตำแหน่งปลาย 96 และ 100 พร้อมคะแนน 0 และ 10. SQL ยืนยัน `finished`, revision **40**, 2 seats, **1 win +10** และ award ID/UID/kind/points ตรง terminal roll receipt ที่ revision เดียวกัน. Ledger แยกโหมด **Free 2 แถว 60 / VIP 1 แถว 10**, archive 0. ไม่ทดสอบการ commit ข้ามเที่ยงคืนจริง hosted; ข้อนั้นเป็น native simulated calendar evidence เดิม.
+- Rollback `8ef66040-93ae-4fef-b2a9-301ab142d6cc` SUCCESS ที่ `56e41aa8`; /health ready และ Auth เดิม, candidate REMOVED. ปิด desired flags แบบ skipDeploys, retire password, คืน singleton binding เดิม, ลบเพียง 2 short-lived test grants, ไม่มี playing/active grants, เก็บห้องจบและ +10, คง guard บน isolated ตามแผน. ไม่แตะ Production, main, UI, ราคา/เงินจริง, Codespaces หรือ replica ใหม่. ค่า Railway เพิ่มจริงไม่ได้วัด. Desired source ยัง pin QA ซึ่งปิด credential แล้ว.
+- งานถัดไปเริ่มและผ่าน native: `0a22500d963b34e0d673746507d00b2a2d43aa46` บน `qa/archive-verified-epoch-d15`. Unmounted closer อ่าน per-mode verified epoch ใต้ exclusive period lock ก่อน aggregate และ trigger เพิ่มเติมปฏิเสธ pre-epoch อีกชั้น. PostgreSQL 17.12 lab **3/3 PASS** รวม Free/VIP: epoch หาย/ขอบไม่ตรง/ช่วงก่อน epoch ถูกปฏิเสธ, แม้เรียก INSERT ด้วย lock ที่ถูกต้อง, 0 archives ก่อนรอบมีสิทธิ์, รอบแรกที่ครบจึงรับ late award หนึ่งครั้ง. ไม่ตั้ง epoch จริงหรือเปิด archive. สาขาแยกไม่เปลี่ยน deployed writer SHA.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **82/92/35** · P4 **72/90/70** · P5 **25/0/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **70% / 75% / 48%** (69.80/75.25/48.42). ใช้ Dot, GitHub, Railway, Supabase, Cloud Browser, local PG; ไม่อ้าง Work/Codex Cloud.
+- **NEXT:** ทำ bounded catch-up และแยก archive-only closer/reader permissions ก่อน staged rehearsal แบบไม่เผยแพร่ผล; อย่าข้าม proof ของ coverage หรือเปิด archive ถาวรจาก writer-only acceptance.
