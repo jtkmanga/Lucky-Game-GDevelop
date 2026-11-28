@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** ซ้อมเก็บและอ่าน archive Free/VIP ด้วยสิทธิ์แยกผ่าน 12/12 บน PostgreSQL 17 แยก; ไม่คืนข้อมูลบัญชีและยังไม่เปิดบน managed Staging. รวม **71% โค้ด / 76% ทดสอบ / 48% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** ซ้อม archive Free/VIP บน Supabase Staging ด้วยข้อมูลจำลองผ่าน และยืนยัน rollback ไม่ทิ้ง schema/role/ข้อมูลเกม. ต่อด้วย candidate หน้าอ่านผลชั่วคราวที่ต้องยืนยันสิทธิ์ แต่ยังไม่เปิด route. รวม **71% โค้ด / 76% ทดสอบ / 49% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** ตัวที่รันจริง `56e41aa8` (rollback `8ef66040`, 1 replica, SUCCESS, /health ready). Desired source ยัง pin writer QA `ddd56468` แต่ปิด profile/credential แล้ว. ห้าม Redeploy จาก desired เดิม.
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 สิทธิ์/จับคู่ และ VIP2 จบเกมบันทึก +10 ผ่าน writer guard บนฐานแยก. ยังไม่เปิด hosted archive หรือ VIP leaderboard.
-- **งานถัดไป:** เตรียม exact rollback-only managed rehearsal ใน namespace ทดสอบ ไม่ใช้ข้อมูลบัญชีจริงหรือ writer ที่รันอยู่. ยืนยันผล provisional/clipped role grants ก่อนเปิด archive; ยังไม่กำหนด epoch จริงหรือ schedule.
+- **งานถัดไป:** ประกอบ isolated route rehearsal ที่ยืนยัน Google Free/VIP และ reader Session Pooler ต่อจากผล managed SQL; path ยังไม่เปิด. ก่อนเปิด archive จริงต้องยืนยัน epoch จาก coverage ของ writer และแผน catch-up.
 
 ---
 
@@ -1963,3 +1963,12 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - Native PostgreSQL 17.12 / pg 8.23.1 และ fixture separate backend roles **12/12 PASS**. ทดสอบ role ผิด, privilege/policy drift, อ่าน account/raw score ไม่ได้, ไม่ล็อก period, partial visibility, snapshot ที่ฝังชื่อจำลองถูกปฏิเสธ, readback ตรง 10 คะแนนแบบไม่ระบุตัวตน, แก้ archive ไม่ได้ พร้อม Free/VIP catch-up regressions. Native private cluster หยุดและล้างแล้ว; managed Supabase read-only ยังมี writer guard, 0 archive/3 scores รวม 70 และไม่มี rehearsal function. ไม่ติดตั้ง/Deploy, ไม่แก้ UI, main, Production หรือเงินจริง, ไม่เปิด Codespaces/schedule. ใช้ Dot, PostgreSQL local, GitHub และ Supabase read-only.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **86/97/35** · P4 **72/90/70** · P5 **25/0/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **71% / 76% / 48%** (70.60/76.25/48.42); readiness ไม่เปลี่ยนเพราะยังไม่ซ้อม archive ผ่าน managed.
 - **NEXT:** เตรียม candidate สำหรับ managed rehearsal แบบ rollback-only, ยืนยัน roles ทำงานโดยไม่ให้แตะข้อมูลจริง และไม่เผยแพร่ standings; ต้องประเมิน permission/guard exact scope ก่อนดำเนินการ.
+
+
+### D15 — ซ้อม archive บน Supabase managed แล้ว rollback ครบ (28 พ.ย. 2026)
+
+- SQL commit `5cc7ad5ee49a8b68246451af7b1718bbce836b7e` / blob `a279e290d1b593b37bf633eef62a96f0333c203b` บน `qa/archive-managed-rollback-rehearsal-d15`. ยืนยันใน native PostgreSQL 17.12 ใต้ non-superuser installer ก่อนใช้งาน. Managed rehearsal เฉพาะ Supabase แยก ref เดิม, migration-history receipt `20261128122141`. ใช้ private synthetic namespace, 3 NOLOGIN roles, advisory key ชุดแยกและ rollback subtransaction; ไม่คัดข้อมูลผู้เล่น/ledger เกม. ตรวจ target เป็น isolated idle และไม่มี archive ก่อนเริ่ม.
+- Free/VIP ทั้งสองโหมด aggregate ได้ **30 และ 9** จากข้อมูลจำลองที่รอบปิดที่เจ็ด; 999 ที่ขอบปลายตรงเวลาไม่ถูกรวม. ปฏิเสธ aggregate ไม่ล็อก, closer อ่าน raw accounts/ledger ไม่ได้, snapshot ที่ฝังชื่อถูกปฏิเสธ, INSERT ซ้ำไม่เพิ่มแถว, closer/reader เขียนทับไม่ได้, reader อ่าน snapshot แบบไม่ระบุตัวตนแต่เรียก aggregate หรืออ่าน ledger ไม่ได้. เป็น SQL role switching บน managed connection เดียว ไม่ใช่ Google/physical pool ของ reader หรือการ freeze ผลจริง.
+- Readback ก่อน/หลังตรงกันทุกช่องยกเว้น migration receipt: ไม่มี scratch namespace, ไม่มี 3 temporary roles, **0 archive / 0 playing / 3 ledger rows รวม 70**, writer guard ยังเปิด และ binding เดิมปิด. ไม่มี Railway deploy/variables, UI v12, main, Production, จริง/ค่าบริการเพิ่มหรือ Codespaces. ไม่ตั้ง epoch จริงหรือเปิด archive.
+- งานถัดไปเริ่มแล้ว: `14ec06f95a7f858ce68fcc173dc6f6e7e6f58c2c` บน `qa/provisional-archive-http-preview-d15`. Unmounted handler ใช้เฉพาะรอบก่อนหน้าตามนาฬิกา server, auth ก่อน checkout และมี VIP gate, role check + read-only repeatable-read ใน session เดียว, provisional/ไม่มี ledger fallback. **4/4 PASS** ด้วย fixture: wrong privileges, 401/403 ก่อนอ่าน, path/query/date guards, success/no-store, drift fail-closed และ missing handling. ไม่เปิด URL หรือใช้ auth provider จริง.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/40** · P4 **72/90/70** · P5 **25/0/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **71% / 76% / 49%** (71.00/76.45/49.47). ใช้ Dot, GitHub, PostgreSQL local และ Supabase; ไม่อ้าง Work/Codex Cloud.
