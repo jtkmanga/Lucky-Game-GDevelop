@@ -13,7 +13,7 @@ const { createRequire } = require('node:module');
 const { performance } = require('node:perf_hooks');
 const { setTimeout: delay } = require('node:timers/promises');
 const root = path.resolve(__dirname,'..');
-const runtime = path.join(root,'railway-runtime');
+const runtime = fs.realpathSync(path.join(root,'railway-runtime'));
 const use = createRequire(path.join(runtime,'backend/railway/secure-server.cjs'));
 const { WebSocket } = use('ws');
 const {startDisposablePg17}=require('./helpers/disposable-pg17.cjs');
@@ -235,7 +235,7 @@ http.Server.prototype.listen = function(port, host) {
     }),'expected packet did not arrive: '+JSON.stringify(packets));
    }finally{events.off('changed',f);}
   }
-  return {send,waitFor,closed,packets};
+  return {send,waitFor,closed,packets,disconnect:()=>ws.close()};
  }
  return {data,firstCommit,launch,connect,observe,afterExpiry};
 }
@@ -313,3 +313,44 @@ for(const scope of ['synthetic','postgres17'])for(const signal of ['SIGTERM','SI
    ', '+Math.round(performance.now()-terminatedAt)+' ms after signal');
  });
 }
+
+test('two healthy packaged workers do not combine split Free4 queues', {timeout:12000},async t=>{
+ const {data,launch,connect}=createFixture(t,null);
+ const workers=await Promise.all([launch('A'),launch('B')]),clients=[];
+ for(let i=0;i<4;i++){
+  const socket=await connect(workers[i%2]);clients.push(socket);socket.send(join(i));
+  await socket.waitFor(p=>p.type==='waiting');
+ }
+ await Promise.all(clients.slice(2).map(c=>c.waitFor(p=>p.type==='waiting'&&p.joined===2&&p.needed===4)));
+ assert.equal(data.inserts,0);
+ assert.equal(clients.some(c=>c.packets.some(p=>p.event?.type==='start')),false);
+ workers.forEach(w=>w.noBrokerErrors());
+});
+test('healthy nonowner cannot resume the room over its socket while healthy owner can', {timeout:15000},async t=>{
+ const {data,launch,connect}=createFixture(t,null);
+ const [a,b]=await Promise.all([launch('A'),launch('B')]),old=[];
+ for(let i=0;i<4;i++){
+  const socket=await connect(a);old.push(socket);socket.send(join(i));
+  if(i!==3)await socket.waitFor(p=>p.type==='waiting');
+ }
+ const started=await old[0].waitFor(p=>p.event?.type==='start');
+ const leaseOwner=data.room.lease_owner;
+ old[0].disconnect();await beforeDeadline(old[0].closed,'seat transport did not close');
+ const other=await connect(b);
+ other.send({...join(0),resumeRoomId:started.roomId});
+ const waiting=await other.waitFor(p=>p.type==='resume_wait');
+ assert.equal(waiting.roomId,started.roomId);
+ await delay(120);
+ other.send({...join(0),resumeRoomId:started.roomId});
+ await other.waitFor(p=>p.type==='resume_wait'&&p!==waiting);
+ const same=await connect(a);
+ same.send({...join(0),resumeRoomId:started.roomId});
+ const recovered=await same.waitFor(p=>p.event?.type==='resume');
+ assert.equal(recovered.roomId,started.roomId);
+ assert.equal(recovered.seat,0);
+ assert.equal(data.room.lease_owner,leaseOwner);
+ assert.equal(data.inserts,1);
+ assert.equal(data.blockedClaims,2);
+ assert.equal(other.packets.some(p=>p.event?.type==='resume'||p.event?.type==='start'),false);
+ a.noBrokerErrors();b.noBrokerErrors();
+});
