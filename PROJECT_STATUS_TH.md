@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** c2227732 Free4 hosted PASS: สี่ Google QA เริ่ม 2+2, กลับเข้าห้องเดิม, 8 rolls/1 timeout. คืน baseline 1/1 และล้างแล้ว. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**.
+**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** Free4 ลด registration p95 ใน fixture ที่หน่วง DB 1,004 → 481ms. Native suites/100 local ผ่าน; candidate ยังไม่ Deploy. Hosted PASS รุ่น c2227732 คงเดิม. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `26ac94f6-6af1-4266-ab7b-1d324cfc7e58` exact `56e41aa8`, online 1/1; c2227732 pilot REMOVED. Desired metadata ยัง QA/2 replicas; ปิด flags/blank scoped secret แบบ skipDeploys/no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** reproduce และลด advisory-lock contention ใน allocator ก่อนเสนอ hosted load test; exact c2227732 pilot ผ่านและปิดรอบแล้ว.
+- **งานถัดไป:** วัด lock/queue timeline ด้วยหลายค่า RTT ก่อนเลือกรุ่นสำหรับทดสอบ latency/capacity บน Staging; ไม่ใช้วงเงิน one-room เดิมซ้ำ.
 
 ---
 
@@ -2240,3 +2240,14 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - **ค่าใช้จ่าย:** Railway trial display **$4.96 ก่อนและหลัง** (ปัดเศษ, ไม่ใช่ยอดจริงเฉพาะ pilot). Codespaces 2-core estimate **$0.01–$0.02** สำหรับ probe ตาม [GitHub rates](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces), ไม่ใช่ยอดบิลจริง. Scope อนุมัติรอบนี้ใช้แล้วและปิดครบ.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว**, P1 **90/95/80**, P2 **90/98/65**, P3 **88/98/46**, P4 **76/95/77**, P5 **98/99/30**, P6 **0/0/0**. Weighted **79% / 87% / 55%** (79.10/87.35/55.37). ปรับ P5 readiness จาก 20→30 เพราะ exact release hosted initial 2+2 + rejoin/turn pass, ไม่อนุมานว่า load 100 หรือ 10K ผ่าน.
 - **NEXT:** ทำ targeted native two-worker contention fixture ที่จับ allocator lock phase และจงใจหน่วงรอบ DB; วัดเวลารอ/rollback ก่อนแก้ ลดเวลาจับคู่โดยไม่ทำลาย FIFO, idempotency, generation/cancel และ lease. จากนั้นค่อยขอ scope/budget hosted capacity เพิ่มเมื่อมีหลักฐาน ไม่รันโหลดทันทีและไม่ reuse one-room authorization.
+
+
+### D15 — ลดเวลาถือล็อกจับคู่ Free4 และเลื่อนงานที่ไม่ต้องรอ (29 พ.ย. 2026 เวลาไทย)
+
+- Candidate `ea3522f1e927805ebed75f8120817dbcd64b402f` / `qa/p5-allocator-contention-d15`, parent hosted PASS `c2227732441eec8f584b09c22c43908d662e6b1b`, GitHub blob readback ตรง 8 ไฟล์. `register` รวมตรวจ active room/ล้าง seat เก่า/รักษาหรือเพิ่มคิวใน statement เดียวใต้ advisory lock, เก็บตำแหน่ง FIFO เมื่อ generation เปลี่ยนในคิวที่ยังสด, reset identity เป็น DEFAULT เฉพาะแถวหมดอายุ. `allocate/watch/prune` ใช้ transaction try-lock และเลื่อนรอบถ้าล็อกไม่ว่าง. Deferred watch ไม่ใช่ empty result, ห้ามเตะ socket; pending allocation ID คงเดิมจน reconcile. Register/cancel ยังล็อกเพื่อความถูกต้องและอาจ timeout; ไม่เพิ่ม DDL/grants หรือเปลี่ยน gameplay/VIP/UI.
+- **Native A/B 2/2 PASS (2 DB worker pools; 12 registrations; หน่วง 65ms ต่อ statement แบบจำลอง):** transactions รวม **108 → 60 calls**, registration p95 **1,004 → 481ms**, wall **4,976 → 2,129ms**. เมื่อถือ advisory lock จริง 2,250ms, parent optional allocate/watch/prune รอ **2,004/2,003/2,010ms** แล้วเจอ `55P03` **3/3**; candidate เลื่อนใน **2/3/23ms** โดยไม่เกิด error และไม่แตะคิวที่ยังรอ. หลังปล่อยล็อกตรวจ exact FIFO, stale generation reject, expiry ต่อท้าย, one room/no premature clock, replay ID เดิม และ room assignment เดิม. ตัวเลขนี้ไม่ใช่ RTT บน Railway.
+- **Packaged WS local queue 4/4 PASS**: production-like Node processes สองตัว, 2+2, 100-client burst local 7,994ms/25 rooms, lost COMMIT ack และ targeted held-lock. เคสหลัง WebSocket ทั้งสี่อยู่ต่อโดยยังไม่มี playable state แล้วสร้างห้องเดียวใน **224ms** หลังปล่อยล็อก. **Recovery/cancel 10/10 PASS** (natural owner failover 228ms หลัง lease expiry, cancel gap 10ms/ห้องใหม่เดียว). **Hosted-profile loopback 1/1 PASS** กับ exact restricted role / 2+2 / 4 rolls / 1,185ms / zero score; ไม่ใช่ deployed acceptance.
+- **100-connection local soak 1/1 PASS:** active 61.664s, 25 rooms, 125 rolls/75 skips/50 cross-listener resumes/800 synchronized snapshots. Queue p95 **318.22ms** (parent local sample **290.01ms**, ไม่ได้เร็วขึ้นทุกสภาวะ); roll 253.72ms, resume 18.89ms, max skip lag 252ms; blocking/optional lock query p95 0.31/0.34ms, 342 DB samples, 10 peak DB connections, 0 deadlocks. Fix ลด contention ใน fixture; ยังต้องวัดบน hosted ก่อนกล่าวว่าลด latency จริงหรือรองรับ 100+ hosted.
+- **ค่าใช้จ่ายคลาวด์เพิ่มจากงานนี้ $0**: Dot/GitHub + native Node/PostgreSQL isolated local; ไม่เปิด Codespaces, ไม่แก้/deploy/load Railway หรือ Supabase, ไม่แตะ Production/main/เงินจริง. v12 SHA256 `d63ea39bc1db1796fe3f9cf268886df0f93e7ac122be1068d0c1f754dbe38975` คงเดิม. Last hosted baseline `26ac94f6`/1 replica และ desired warning เดิม; ไม่อ้างว่า read ใหม่.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว**, P1 **90/95/80**, P2 **90/98/65**, P3 **88/98/46**, P4 **76/95/77**, P5 **99/99/30**, P6 **0/0/0**. รวม **79% / 87% / 55%** (79.20/87.35/55.37); readiness คงจาก hosted proof รุ่นก่อน.
+- **NEXT:** ทำ replay ที่บันทึก lock hold/queue timeline ภายใต้หลายค่า RTT (ไม่ยิง Staging), แล้วเลือกว่า candidate ควรไป exact hosted latency pilot หรือปรับ polling ก่อน. จากนั้นวางขอบเขต/วงเงินการทดสอบแบบหลายห้องแยกจาก one-room approval เก่า; ยังไม่รันโหลดใหญ่.
