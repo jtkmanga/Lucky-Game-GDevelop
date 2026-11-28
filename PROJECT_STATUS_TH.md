@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** ซ้อม archive Free/VIP บน Supabase Staging ด้วยข้อมูลจำลองผ่าน และยืนยัน rollback ไม่ทิ้ง schema/role/ข้อมูลเกม. ต่อด้วย candidate หน้าอ่านผลชั่วคราวที่ต้องยืนยันสิทธิ์ แต่ยังไม่เปิด route. รวม **71% โค้ด / 76% ทดสอบ / 49% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** ประกอบ isolated read-only archive pilot สำหรับ Railway แล้ว: จอ v12 เดิม + ข้อมูลจำลองแยก Free/VIP และ 2 Google QA identities, native lifecycle ผ่าน, Node 8/8. ยังไม่ Deploy หรือสร้าง role บน managed. รวม **71% โค้ด / 77% ทดสอบ / 49% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** ตัวที่รันจริง `56e41aa8` (rollback `8ef66040`, 1 replica, SUCCESS, /health ready). Desired source ยัง pin writer QA `ddd56468` แต่ปิด profile/credential แล้ว. ห้าม Redeploy จาก desired เดิม.
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 สิทธิ์/จับคู่ และ VIP2 จบเกมบันทึก +10 ผ่าน writer guard บนฐานแยก. ยังไม่เปิด hosted archive หรือ VIP leaderboard.
-- **งานถัดไป:** ประกอบ isolated route rehearsal ที่ยืนยัน Google Free/VIP และ reader Session Pooler ต่อจากผล managed SQL; path ยังไม่เปิด. ก่อนเปิด archive จริงต้องยืนยัน epoch จาก coverage ของ writer และแผน catch-up.
+- **งานถัดไป:** รอ exact approval สำหรับ Deploy `cfd4fd4c` ชั่วคราวและ 2 synthetic rows/reader credential บนฐานแยก; ตรวจ Free/VIP access และ readiness/rollback ก่อนเปิด archive จริง. ไม่ตั้ง epoch หรือ scheduler.
 
 ---
 
@@ -1972,3 +1972,13 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - Readback ก่อน/หลังตรงกันทุกช่องยกเว้น migration receipt: ไม่มี scratch namespace, ไม่มี 3 temporary roles, **0 archive / 0 playing / 3 ledger rows รวม 70**, writer guard ยังเปิด และ binding เดิมปิด. ไม่มี Railway deploy/variables, UI v12, main, Production, จริง/ค่าบริการเพิ่มหรือ Codespaces. ไม่ตั้ง epoch จริงหรือเปิด archive.
 - งานถัดไปเริ่มแล้ว: `14ec06f95a7f858ce68fcc173dc6f6e7e6f58c2c` บน `qa/provisional-archive-http-preview-d15`. Unmounted handler ใช้เฉพาะรอบก่อนหน้าตามนาฬิกา server, auth ก่อน checkout และมี VIP gate, role check + read-only repeatable-read ใน session เดียว, provisional/ไม่มี ledger fallback. **4/4 PASS** ด้วย fixture: wrong privileges, 401/403 ก่อนอ่าน, path/query/date guards, success/no-store, drift fail-closed และ missing handling. ไม่เปิด URL หรือใช้ auth provider จริง.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/40** · P4 **72/90/70** · P5 **25/0/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **71% / 76% / 49%** (71.00/76.45/49.47). ใช้ Dot, GitHub, PostgreSQL local และ Supabase; ไม่อ้าง Work/Codex Cloud.
+
+
+### D15 — ประกอบ isolated read-only archive route candidate (28 พ.ย. 2026)
+
+- Commit `cfd4fd4c045d6dc0dbc3c710449b96f6d3ea41c4` บน `qa/isolated-archive-reader-runtime-d15`; GitHub readback ตรง 10 ไฟล์. Listener ระบุ exact Railway project/env/isolated Supabase TLS Session Pooler, allowlist Google QA เดิม 2 บัญชี, cutoff ≤30 นาที. ปฏิเสธ WebSocket, ไม่เปิด gameplay/admin/closer/reader ภายนอก allowlist หรือชำระเงิน. VIP entitlement อ่านผ่าน gameplay login ที่ต้องเปิด default transaction read-only; archive reader เป็น login คนละตัวและอ่านได้เฉพาะ private synthetic schema, ห้าม USAGE บน game/auth. API previous-only, no-store, role check ใน read-only transaction และไม่มี live ledger fallback.
+- UI v12 markup/CSS ที่อยู่นอก scripts เหมือนเดิม; ใช้ renderer เดิมและติดป้าย “อันดับชั่วคราว (ข้อมูลทดสอบ)”. Auth token ใช้ในหน่วยความจำแบบ same-origin และไม่เขียนลง storage ใหม่. Fixture Free 30 / VIP 9; ไม่มี UID, account details หรือ archive จริงใน synthetic rows.
+- Candidate setup blob `931b7e4c08508e672bb8dba7f422c206ad5c0d36`, cleanup blob `85b7d75c0adaf07cdf717811c6a7925b95e16628`; PostgreSQL 17.12 local setup/read/guarded cleanup ผ่านด้วย non-superuser installer. ตรวจ RLS, schema แยก, 2 แถว, role อ่านได้แต่แก้หรืออ่าน game archive ไม่ได้; หลัง cleanup schema/login หาย. Node **8/8 PASS** และ generated JS build. ยังไม่ทดสอบ Google/adapter ผ่าน hosted build นี้.
+- Managed preflight read-only: 0 playing / 0 archive, 3 ledger rows รวม 70, ไม่มี scratch/reader role, game/auth ไม่ให้ schema USAGE แก่ PUBLIC. Railway `8ef66040-93ae-4fef-b2a9-301ab142d6cc` SUCCESS หนึ่ง replica/no patch, desired ยัง pin writer QA ที่ปิด credential. ไม่ install, deploy, สลับ env, เปิด Codespaces, merge main, แตะ Production หรือเงินจริง. เครื่องมือ Dot, GitHub, PostgreSQL local และ connectors อ่านอย่างเดียว.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/40** · P4 **74/91/70** · P5 **25/0/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **71% / 77% / 49%** (71.40/76.65/49.47). พร้อมจริงไม่เพิ่มจาก local และไม่ใช่อนุมัติเปิดจริง.
+- **NEXT:** exact owner + Railway deploy approval สำหรับ one-slot read-only rehearsal: 2 ตัวเลขจำลอง, 1 temporary QA VIP grant, test allowed/denied, rollback/retire/guarded removal; ไม่สร้าง patch/password ค้างก่อนอนุมัติ. ไม่มี official epoch, final archive, scheduler หรือเปิดสาธารณะเพิ่ม.
