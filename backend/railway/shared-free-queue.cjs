@@ -22,7 +22,7 @@ async function withTx(pool,fn){
  }finally{c.release(!good);}
 }
 async function lock(c){await c.query('SELECT pg_advisory_xact_lock(451750,1282)');}
-function allocator(pool,owner){
+function allocator(pool,owner,scope=null){
  owner=id(owner);
  return {
   async register(uid,kind,generation){
@@ -53,11 +53,12 @@ function allocator(pool,owner){
   },
   async allocate(kind,roomId){
    kind=mode(kind);roomId=id(roomId);
+   if(scope&&roomId!==scope.roomId)throw Error('P5_SCOPE_WRONG_ROOM');
    return withTx(pool,async c=>{
     await lock(c);
     const replay=await c.query('SELECT mode,lease_owner FROM game.rooms WHERE room_id=$1',[roomId]);
     if(replay.rowCount){
-     if(replay.rows[0].mode!==kind||replay.rows[0].lease_owner!==owner)throw Error('room id belongs to another allocation');
+     if(replay.rows[0].mode!==kind||(!scope&&replay.rows[0].lease_owner!==owner))throw Error('room id belongs to another allocation');
      return {roomId,replay:true};
     }
     const count=4;
@@ -67,6 +68,7 @@ function allocator(pool,owner){
     if(head.rowCount!==count)return null;
     const uids=head.rows.map(row=>row.uid);
     const game=Rules.create(head.rows.map(row=>row.name),kind);
+    if(scope){game.gift=89;Rules.assertRoomBoard(game);}
     const inserted=await c.query(`INSERT INTO game.rooms(room_id,mode,seats,game_state,deadline_ms,status,lease_owner,lease_epoch,lease_until)
       SELECT $1,$2,$3::jsonb,$4::jsonb,
        (extract(epoch FROM statement_timestamp())*1000)::bigint+20000,'playing',$5,1,statement_timestamp()+interval '30 seconds'

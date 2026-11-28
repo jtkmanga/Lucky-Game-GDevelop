@@ -2,6 +2,7 @@
 // Supabase PostgreSQL private "game" schema adapter for Railway Node.js.
 // No schema was applied; no database credentials here. Draft, untested.
 const {Pool}=require('pg');
+const {loadScope,verifyWriter}=require('../railway/staging-free4-scope.cjs');
 const {allocator,enableSharedQueue}=require('../railway/shared-free-queue.cjs');
 const {enableRollMailbox,rollMailbox}=require('../railway/roll-mailbox.cjs');
 const {enableRoomFeed,makeRoomFeedReader}=require('../railway/remote-room-feed.cjs');
@@ -58,13 +59,17 @@ async function createLockedVipRoom(pool, uids, insert, reservationCurrent){
 function createRailwayStore(connectionString,config=null,{atomicVip=false}={}){
  if(!connectionString)throw Error('DATABASE_URL required');
  const pilot=pilotBinding(config);
+ const scope=loadScope();
+ if(scope&&pilot)throw Error('P5_SCOPE_PROFILE_CONFLICT');
  const pool=new Pool(poolConnectionOptions(connectionString));
  const leases=createRoomLeaseStore(pool,pilot);
  return {
-  ...(!pilot&&enableSharedQueue()?{sharedQueue(owner){return allocator(pool,owner);}}:{}),
-  ...(!pilot&&enableRollMailbox()?{rollMailbox:rollMailbox(pool)}:{}),
-  ...(!pilot&&enableRoomFeed()?{readRemoteRoomFeed:makeRoomFeedReader(pool)}:{}),
+  ...(scope?{writeScope:scope}:{}),
+  ...(!pilot&&(scope||enableSharedQueue())?{sharedQueue(owner){return allocator(pool,owner,scope);}}:{}),
+  ...(!pilot&&(scope||enableRollMailbox())?{rollMailbox:rollMailbox(pool)}:{}),
+  ...(!pilot&&(scope||enableRoomFeed())?{readRemoteRoomFeed:makeRoomFeedReader(pool)}:{}),
   async health(){
+   if(scope)return verifyWriter(pool,scope);
    // Startup must confirm the actual session uses the restricted DB role;
    // no fallback to postgres even when schema checks would otherwise pass.
    const identity=await pool.query("SELECT current_user AS role_name, session_user AS session_name, has_schema_privilege(current_user,'game','USAGE') AS schema_ok, has_table_privilege(current_user,'game.orders','SELECT') AS orders_read");
@@ -95,6 +100,12 @@ function createRailwayStore(connectionString,config=null,{atomicVip=false}={}){
   listRecoverableRooms:leases.listRecoverable,
   commitFencedTurn:leases.commitFencedTurn,
   async player(uid,name){
+   if(scope){
+    if(!scope.allows(uid,'free'))throw Error('P5_SCOPE_UID_UNAVAILABLE');
+    const r=await pool.query('SELECT uid,display_name FROM game.players WHERE uid=$1',[uid]);
+    if(r.rowCount!==1)throw Error('P5_SCOPE_PROFILE_MISSING');
+    return r.rows[0];
+   }
    mustUid(uid);
    const normalized=String(name||'Player').trim().slice(0,50);
    if(normalized.length<2)throw Error('Name must be >=2 characters');

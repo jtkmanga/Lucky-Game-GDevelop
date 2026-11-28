@@ -42,6 +42,8 @@ const MAX_CONNECTIONS=500; // conservative until authorized capacity validation
 const TURN_MS=20000;
 const OWNER_ID=crypto.randomUUID(); // unique per Node process; never supplied by a player
 const sharedQueue=store.sharedQueue?.(OWNER_ID);
+const writeScope=store.writeScope;
+const scopeExpired=()=>Boolean(writeScope&&Date.now()>=writeScope.cutoffMs);
 if(sharedQueue&&(!store.rollMailbox||!store.readRemoteRoomFeed))throw Error('Shared Free4 requires a working room feed and roll relay');
 const LEASE_MS=30000;
 const RENEW_MS=10000;
@@ -116,6 +118,7 @@ function armPilotCutoff(room){
  room.cutoffTimer.unref?.();
 }
 async function restoreRoom(roomId){
+ if(writeScope&&(scopeExpired()||roomId!==writeScope.roomId))return null;
  if(pilot&&(roomId!==pilot.roomId||pendingCreates.has(roomId)))return null;
  if(rooms.has(roomId))return rooms.get(roomId);
  if(restoreTasks.has(roomId))return restoreTasks.get(roomId);
@@ -360,7 +363,7 @@ function scheduleSharedQueue(){
  queueTimer=setTimeout(async()=>{
   queueTimer=null;queueBusy=true;
   try{
-   const candidate=pendingAllocation||crypto.randomUUID();
+   const candidate=pendingAllocation||writeScope?.roomId||crypto.randomUUID();
    // Reconcile the same ID after a lost COMMIT reply; never substitute a fresh
    // ID until the previous result is known. Durable seat bindings are atomic.
    pendingAllocation=candidate;
@@ -608,6 +611,7 @@ function schedule(room){
  room.timer.unref?.();
 }
 async function advance(room,roll,relay=null){
+ if(scopeExpired())return;
  if(room.busy||room.game.over||room.halted)return;
  room.busy=true;
  // Evidence must be visible to the catch handler after an ambiguous COMMIT.
@@ -685,6 +689,7 @@ async function advance(room,roll,relay=null){
  }finally{room.busy=false;}
 }
 async function handle(ws,msg){
+ if(scopeExpired())return ws.close(4001,'QA window closed');
  if(!msg||typeof msg!=='object'||Array.isArray(msg))return;
  if(msg.type==='join'){
   if(ws.session||ws.observer||ws.queueEntry)return send(ws,{type:'error',message:'อยู่ในคิวหรือห้องแล้ว'});
@@ -698,6 +703,8 @@ async function handle(ws,msg){
   if(sharedQueue&&mode!=='free')return send(ws,{type:'error',message:'รุ่นทดสอบนี้รองรับเฉพาะ Free4'});
   // Every join and resume must supply a valid Supabase access token.
   const auth=await requirePlayerIdentity(msg);
+  if(writeScope&&(!writeScope.allows(auth.uid,mode)||(resumeOnly&&requestedRoom!==writeScope.roomId)))
+   return send(ws,{type:'error',message:'บัญชีหรือห้องนี้ไม่อยู่ในรอบทดสอบ'});
   if(pilot&&(pilotQuarantined||!pilot.admits(auth.uid,mode)))
    return send(ws,{type:'error',message:'บัญชีนี้ไม่ได้รับอนุญาตให้เข้าห้องทดสอบ'});
   await requireRoomAccess(auth,mode,store);
@@ -921,6 +928,7 @@ const server=http.createServer((req,res)=>{
 const wss=new WebSocketServer({server,path:'/ws',maxPayload:16384,perMessageDeflate:false});
 const socketHeartbeat=startSocketHeartbeat({wss,open:WebSocket.OPEN});
 wss.on('connection',ws=>{
+ if(scopeExpired()){ws.close(4001,'QA window closed');return;}
  if(clients.size>=MAX_CONNECTIONS){ws.close(1013,'Server capacity gate');return;}
  clients.add(ws);
  let last=0,processing=false;
@@ -969,12 +977,23 @@ async function recoverOrphanedRoomsAtStartup(){
   catch(error){console.error('Room recovery deferred:',item.room_id,error.code||error.message);}
  }
 }
+let scopedExpiryTimer;
+function stopScopedWindow(){
+ shuttingDown=true;startupReady=false;socketHeartbeat.stop();
+ clearTimeout(observeTimer);clearTimeout(relayTimer);clearTimeout(queueTimer);
+ for(const r of rooms.values()){r.halted=true;clearTimeout(r.timer);clearTimeout(r.leaseTimer);}
+ for(const ws of clients)ws.close(4001,'QA window closed');
+}
 beginListening({
  health:()=>store.health(),
  recover:recoverOrphanedRoomsAtStartup,
- server,port:PORT,shouldStop:()=>shuttingDown,
+ server,port:PORT,shouldStop:()=>shuttingDown||scopeExpired(),
  onReady:()=>{
   startupReady=true;
+  if(writeScope){
+   scopedExpiryTimer=setTimeout(stopScopedWindow,Math.max(0,writeScope.cutoffMs-Date.now()));
+   scopedExpiryTimer.unref?.();
+  }
   pollRelay();
   console.log('Lucky Game Supabase-auth leased draft listening on '+PORT);
  }
@@ -990,6 +1009,7 @@ process.on('SIGTERM',()=>{
  shutdownStarted=true;
  shuttingDown=true;startupReady=false;
  socketHeartbeat.stop();
+ clearTimeout(scopedExpiryTimer);
  clearTimeout(observeTimer);
  clearTimeout(relayTimer);
  clearTimeout(queueTimer);
