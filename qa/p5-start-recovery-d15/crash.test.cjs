@@ -203,3 +203,38 @@ test('remote bound player cancels before start; a stale generation cannot cancel
  f.clients[1].send({type:'cancel'});
  await assertClosedAndRematch(f,t,start);
 });
+test('a row lock before start cannot eat into Free4 first-turn time', {timeout:18000},async t=>{
+ const f=await formingAfterCrash(t,1280);
+ const {old,pool,connect,a,clients,rows}=f;
+ const lock=await pool.connect();
+ let held=false,afterRelease;
+ try{
+  await lock.query('BEGIN');held=true;
+  await lock.query('SELECT room_id FROM game.rooms WHERE room_id=$1 FOR NO KEY UPDATE',[old.room_id]);
+  const fourth=await connect(a,3);clients.push(fourth);fourth.join(old.room_id);
+  const until=Date.now()+2500;
+  let ready=0;
+  while(Date.now()<until){
+   ready=(await pool.query(`SELECT count(*)::int n FROM qa_roll_relay.connections WHERE room_id=$1
+    AND ready_generation=generation AND ready_until>clock_timestamp()`,[old.room_id])).rows[0].n;
+   if(ready===4)break;
+   await delay(30);
+  }
+  assert.equal(ready,4,'all exact generations must be ready while the lock is held');
+  await delay(1150);
+  assert.equal((await rows())[0].deadline_ms,null);
+  assert.equal(clients.some(c=>c.msgs.some(m=>m.type==='state')),false);
+  afterRelease=Date.now();
+  await lock.query('COMMIT');held=false;
+ }finally{
+  if(held)await lock.query('ROLLBACK').catch(()=>{});
+  lock.release();
+ }
+ const first=await Promise.all(clients.map(c=>c.wait(m=>m.type==='state',4500)));
+ assert.deepEqual(first.map(m=>m.roomId),Array(4).fill(old.room_id));
+ assert.equal(new Set(first.map(m=>m.deadline)).size,1);
+ const fromRelease=first[0].deadline-afterRelease;
+ assert.ok(fromRelease>=19950,'deadline after lock release: '+fromRelease+'ms');
+ assert.equal((await rows())[0].revision,0);
+ t.diagnostic('four seats ready while DB lock held 1150ms; first deadline '+fromRelease+'ms after releasing it');
+});

@@ -45,21 +45,29 @@ function rollMailbox(pool){
    if(!pending.length)return [];
    if(pending.length>32)throw Error('startup room batch limit');
    const ids=pending.map(x=>x.id),epochs=pending.map(x=>x.leaseEpoch);
-   await pool.query(`UPDATE game.rooms r SET
+   // Don't queue behind a database row lock (or sample the start clock
+   // before one). A later poll can retry without burning the first turn.
+   await pool.query(`WITH candidate AS MATERIALIZED (
+     SELECT r.room_id FROM game.rooms r
+     JOIN unnest($2::uuid[],$3::bigint[],$4::boolean[]) i(id,epoch,eligible)
+       ON r.room_id=i.id AND r.lease_epoch=i.epoch
+     WHERE i.eligible AND r.lease_owner=$1 AND r.lease_until>clock_timestamp()
+       AND r.status='playing' AND r.revision=0 AND r.deadline_ms IS NULL AND r.mode='free'
+     ORDER BY r.room_id FOR NO KEY UPDATE OF r SKIP LOCKED
+   )
+   UPDATE game.rooms r SET
       deadline_ms=CASE WHEN r.created_at<=statement_timestamp()-interval '90 seconds' THEN NULL
-        ELSE floor(extract(epoch FROM statement_timestamp())*1000)::bigint+20000 END,
+        ELSE floor(extract(epoch FROM clock_timestamp())*1000)::bigint+20000 END,
       status=CASE WHEN r.created_at<=statement_timestamp()-interval '90 seconds' THEN 'closed' ELSE r.status END,
       lease_owner=CASE WHEN r.created_at<=statement_timestamp()-interval '90 seconds' THEN NULL ELSE r.lease_owner END,
       lease_until=CASE WHEN r.created_at<=statement_timestamp()-interval '90 seconds' THEN NULL ELSE r.lease_until END,
       updated_at=statement_timestamp()
-    FROM unnest($2::uuid[],$3::bigint[],$4::boolean[]) i(id,epoch,eligible)
-    WHERE i.eligible AND r.room_id=i.id AND r.lease_epoch=i.epoch AND r.lease_owner=$1
-      AND r.lease_until>clock_timestamp() AND r.status='playing'
-      AND r.revision=0 AND r.deadline_ms IS NULL AND r.mode='free'
+    FROM candidate c
+    WHERE r.room_id=c.room_id AND r.lease_until>clock_timestamp()
       AND (r.created_at<=statement_timestamp()-interval '90 seconds' OR
-       (SELECT count(*) FROM qa_roll_relay.connections c WHERE c.room_id=r.room_id
-        AND c.ready_generation=c.generation AND c.ready_until>clock_timestamp()
-        AND r.seats @> jsonb_build_array(jsonb_build_object('uid',c.uid::text)))=4)`,[ownerId,ids,epochs,pending.map(x=>!x.halted)]);
+       (SELECT count(*) FROM qa_roll_relay.connections m WHERE m.room_id=r.room_id
+        AND m.ready_generation=m.generation AND m.ready_until>clock_timestamp()
+        AND r.seats @> jsonb_build_array(jsonb_build_object('uid',m.uid::text)))=4)`,[ownerId,ids,epochs,pending.map(x=>!x.halted)]);
    // Reconcile committed outcomes even if the previous acknowledgement was
    // lost. A cancelled room may have been closed by a different listener.
    const r=await pool.query(`SELECT r.room_id,r.lease_epoch::text,r.deadline_ms::text,r.status
