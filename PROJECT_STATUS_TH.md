@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** ตรวจ Railway/Supabase Staging แบบ read-only และเตรียมเกณฑ์วัดเวลา Free4 รุ่น `ea3522f1` (evaluator 8/8 local). รุ่นนี้ยังไม่ Deploy; รออนุมัติ pilot ใหม่แยกจาก `c2227732`. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**.
+**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** `ea3522f1` ผ่านการเล่น Free4 ข้าม Railway 2 replicas (2+2, ทอย 4 ตา), แต่ **ไม่ผ่านเกณฑ์เริ่มเกม ≤10s**; ช่วงที่วัดได้ 12.157–26.588s. คืน baseline `56e41aa8` 1/1 และ cleanup แล้ว. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -12,9 +12,9 @@
 ## สถานะปัจจุบัน / เริ่มงานจากตรงนี้ (28 พ.ย. 2026, เวลาไทย)
 
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
-- **Railway Staging:** active `26ac94f6-6af1-4266-ab7b-1d324cfc7e58` exact `56e41aa8`, online 1/1; c2227732 pilot REMOVED. Desired metadata ยัง QA/2 replicas; ปิด flags/blank scoped secret แบบ skipDeploys/no patch. **ห้าม Redeploy desired ตรง.**
+- **Railway Staging:** active `cbcb983e-2cf9-4a9a-81d0-83f4ce6a07af` exact `56e41aa8`, online 1/1; `ea3522f1` REMOVED. Desired metadata ยัง QA/2 replicas; ปิด runtime flag/blank scoped secret แบบ skipDeploys, ไม่มี patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** หลังอนุมัติ exact `ea3522f1` / 2 replicas / 1 Free4 / 15 นาที / $0.25 จึงเปิด fresh writer และ probe เส้นทางเดียวกับ Railway ก่อน Deploy. แผน 100 connections แยก ไม่ใช้สิทธิ์ pilot นี้.
+- **งานถัดไป:** แยกวัดช่วง getSession/WS open/Google verify → ลงคิว → allocate/restore → ส่ง state แล้วแก้เฉพาะช่วงที่ช้าโดยรักษา caps/RLS/UI v12. ไม่ทดสอบหลายห้อง hosted จนกว่าจะผ่าน latency gate และได้วงเงินแยก.
 
 ---
 
@@ -2273,3 +2273,15 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - **ค่าใช้จ่ายคลาวด์เพิ่มจากงานนี้ $0**: ไม่เปิด Codespaces ไม่ deploy ไม่เขียน DB ไม่ยิงเกม ไม่แตะ main/Production/เงินจริง/UI. **ยังไม่รัน** fresh writer probe ด้วย credential ของ pilot ที่จะ deploy เพราะยังไม่สร้าง writer ก่อนอนุมัติ. เกณฑ์ auth เดิม: exact Node/pg + session pooler :5432/TLS/CA + fresh role/binding/room; หยุดก่อน Deploy ถ้าไม่ PASS.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว**, P1 **90/95/80**, P2 **90/98/65**, P3 **88/98/46**, P4 **76/95/77**, P5 **99/99/30**, P6 **0/0/0**. รวม **79% / 87% / 55%** (79.20/87.35/55.37); ไม่เพิ่มจากเครื่องมือวัด.
 - **NEXT:** รออนุมัติ exact candidate Staging `ea3522f1`, 2 replicas, ห้องเดียว/Google QA เดิม 4, รวม ≤15 นาที และ ≤$0.25 Trial; จากนั้นยืนยันเพดานต้นทุนและ rollback, fresh writer preflight ก่อน apply patch. งบรอบเดิมใช้แล้ว. ห้าม Redeploy จาก desired ที่ค้าง.
+
+
+### D15 — ผล hosted Free4 ea3522f1: เล่นได้ข้ามสอง replicas; latency NO-GO (29 พ.ย. 2026 เวลาไทย)
+
+- **ขอบเขตดำเนินการจริง:** เจ้าของอนุมัติ exact `ea3522f1e927805ebed75f8120817dbcd64b402f` / Railway Staging เท่านั้น / 2 replicas ชั่วคราว / Google QA เดิม 4 / Free4 ห้องเดียว / ≤15 นาที / Trial ≤$0.25. ไม่แก้ main/UI v12/Production/เงินจริง. ไม่เปิดบริการหรือรันหลายห้อง.
+- **Preflight ก่อน Deploy:** โค้ดจาก exact git archive, packaged Node/pg และ CA เดียวกับ Railway ผ่าน Supavisor 5432 TLS. ครั้งแรก wrapper บน Codespace ไม่ได้ใส่ตัวระบุระบบ Railway จึงหยุดที่ validation `P5_WRONG_RAILWAY_TARGET` (ไม่ได้ลอง DB); ใส่ ID จาก environment ที่ยืนยันแล้วและ probe ผ่าน **191ms**, checks exact-role, exact-scope, expiry, RLS. ไม่ลดการตรวจ cert หรือใช้ fallback. Supabase prepare migration `20261128172134`, fresh role/binding/room. Codespace เดิม 2-core หยุดทันทีหลัง probe, GitHub ยืนยัน stopped.
+- **Hosted functional PASS:** candidate deployment `4aab3745-8d64-42c5-8991-5436f559692d` / exact SHA / 2/2 boot. Isolated Supabase และ tab isolation จริง. สี่ Google sessions เดิมเข้าห้องเดียว, `P5_QA_DELIVERY` rev0 A: seats 0,1 และ B: 2,3 (2+2), spread ระหว่าง server send ~31ms **ไม่ใช่** client latency. ทอยจริง 4 ตา actor 0–3, ทุก UI ตรงกัน; เวลา UI ยืนยันแต่ละทอย **3.840 / 1.914 / 2.424 / 2.415s** (n=4, ไม่ใช่ p95). DB ห้อง 1/ที่นั่ง 4/rev5, ใบรับต่อเนื่อง roll 4 + timeout 1, awards 0, ledger 3/70 คงเดิม.
+- **Latency NO-GO:** evaluator ที่ commit `915f9d24142ba585fb5d9d75aa5956e4d420cdde` คำนวณขอบเขต fourth click → all boards **12,157–26,588ms**, `MATCH_TOO_SLOW`; ไม่เห็นในรอบอ่านแรก (~13.2s จากจุดเริ่ม), ยืนยันภายหลังครบสี่ (~26.6s). ช่วงกว้างเพราะแยกรอบอ่าน; ไม่อ้างเวลาจริงเป็นจุดเดียวหรือ p95. ไม่เก็บ preparing marker จริง (4/4 ใน UI ไม่แทน WS field). Railway app log ไม่พบ `55P03`/`28P01` ตอนเปิดเกม แต่ Supabase query ช่วงเล่นไม่มี log rows จึง **ไม่ยืนยัน zero จาก DB**; พบ `28P01` ของ pilot writer หนึ่งครั้งหลัง `NOLOGIN` (17:25:57.696 UTC; retire 17:25:47; baseline online 17:25:28.602) ไม่ใช่ startup failure. ยังไม่สรุปสาเหตุ latency หรือผล A/B hosted.
+- **คืนระบบและ cleanup ยืนยันแล้ว:** active `cbcb983e-2cf9-4a9a-81d0-83f4ce6a07af`, exact baseline `56e41aa8b6d70fc024e59d97bcad47de6a558f88`, 1/1; candidate REMOVED, no patch, blank scoped vars/flag off แบบ skipDeploys. NOLOGIN migration `20261128172547`, ปิด 6 idle sessions เฉพาะ role นี้, cleanup `20261128172621`. Readback marker1, scoped/playing/receipts/scratch/writer/sessions = 0, 3 ledger rows /70 points.
+- **ต้นทุน:** provider candidate created → REMOVED **161.102s**, ทดสอบ+คืนระบบ+cleanup อยู่ใน ≤15 นาที. Trial UI ก่อน/หลังแสดง $4.96 เท่ากัน (แสดงแบบปัดเศษ ไม่ใช่ต้นทุน $0 หรือค่าใช้จ่ายราย deploy). Codespaces เช็กก่อนเปิด: repo $0.20/$5, account $4.34/$10; exact incremental bill ยังไม่ยืนยันจาก billing. ไม่มีการเพิ่มแพ็กเกจ/ซื้อเครดิต.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว**, P1 **90/95/80**, P2 **90/98/65**, P3 **88/98/46**, P4 **76/95/77**, P5 **99/99/30**, P6 **0/0/0**. รวม **79% / 87% / 55%** (79.20/87.35/55.37); รุ่นนี้ยังไม่ผ่าน launch gate และไม่เพิ่ม readiness.
+- **NEXT:** ตรวจคอขวดก่อน state โดยเทียบ cold/warm แบบแยกในเครื่อง: ขอบเขตเริ่มจาก client getSession / WS open / server Auth verify / player lookup / register / allocate+restore / state visibility; ใช้ timestamp monotonic ต่อฝั่ง, บันทึกเวลาเท่านั้นไม่บันทึก UID/token. คง policy และไม่เพิ่ม polling จนมีหลักฐาน. ทดสอบหลายห้อง hosted เฉพาะเมื่อผ่านเกณฑ์และวงเงินแยก. งบ pilot นี้ปิดแล้ว.
