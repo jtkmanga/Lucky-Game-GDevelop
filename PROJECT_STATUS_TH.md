@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** ประกอบ isolated read-only archive pilot สำหรับ Railway แล้ว: จอ v12 เดิม + ข้อมูลจำลองแยก Free/VIP และ 2 Google QA identities, native lifecycle ผ่าน, Node 8/8. ยังไม่ Deploy หรือสร้าง role บน managed. รวม **71% โค้ด / 77% ทดสอบ / 49% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** archive-reader fixture มีในฐานแยก แต่ Apply ไม่เกิดทัน cutoff; ทิ้ง patch/ปิด credentials, Railway คง baseline. Cleanup แถวจำลองและ role รอยืนยันระบบ. งานคู่ขนาน: local ยืนยันช่องว่างสอง replica และแก้ retry ชั่วคราวบน QA branch. รวม **71% โค้ด / 77% ทดสอบ / 49% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** ตัวที่รันจริง `56e41aa8` (rollback `8ef66040`, 1 replica, SUCCESS, /health ready). Desired source ยัง pin writer QA `ddd56468` แต่ปิด profile/credential แล้ว. ห้าม Redeploy จาก desired เดิม.
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 สิทธิ์/จับคู่ และ VIP2 จบเกมบันทึก +10 ผ่าน writer guard บนฐานแยก. ยังไม่เปิด hosted archive หรือ VIP leaderboard.
-- **งานถัดไป:** รอ exact approval สำหรับ Deploy `cfd4fd4c` ชั่วคราวและ 2 synthetic rows/reader credential บนฐานแยก; ตรวจ Free/VIP access และ readiness/rollback ก่อนเปิด archive จริง. ไม่ตั้ง epoch หรือ scheduler.
+- **งานถัดไป:** ยืนยัน cleanup เฉพาะ isolated fixture ของรอบหมดเวลา แล้วเริ่มรอบทดสอบเดิมเมื่อเจ้าของพร้อมกดยืนยันระบบทันที. ห้าม Apply การ์ด/patch หมดเวลา. ก่อน P5 load ต้องแก้ shared queue และ owner-aware resume.
 
 ---
 
@@ -1982,3 +1982,12 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - Managed preflight read-only: 0 playing / 0 archive, 3 ledger rows รวม 70, ไม่มี scratch/reader role, game/auth ไม่ให้ schema USAGE แก่ PUBLIC. Railway `8ef66040-93ae-4fef-b2a9-301ab142d6cc` SUCCESS หนึ่ง replica/no patch, desired ยัง pin writer QA ที่ปิด credential. ไม่ install, deploy, สลับ env, เปิด Codespaces, merge main, แตะ Production หรือเงินจริง. เครื่องมือ Dot, GitHub, PostgreSQL local และ connectors อ่านอย่างเดียว.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/40** · P4 **74/91/70** · P5 **25/0/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **71% / 77% / 49%** (71.40/76.65/49.47). พร้อมจริงไม่เพิ่มจาก local และไม่ใช่อนุมัติเปิดจริง.
 - **NEXT:** exact owner + Railway deploy approval สำหรับ one-slot read-only rehearsal: 2 ตัวเลขจำลอง, 1 temporary QA VIP grant, test allowed/denied, rollback/retire/guarded removal; ไม่สร้าง patch/password ค้างก่อนอนุมัติ. ไม่มี official epoch, final archive, scheduler หรือเปิดสาธารณะเพิ่ม.
+
+
+### D15 — Reader rehearsal หมดเวลาก่อน Apply; ตรวจแยกสอง replica (28 พ.ย. 2026)
+
+- ได้ owner approval ของ `cfd4fd4c045d6dc0dbc3c710449b96f6d3ea41c4` และติดตั้ง synthetic schema บน Supabase แยก migration `20261128123151` พร้อม 2 แถวเท่านั้น. Railway staged แค่ service เดิม; system Apply card ไม่เสร็จในเวลาและ cutoff คือ **12:59:01.996 UTC**. ตรวจพบ patch ยัง STAGED และ runtime เดิมยัง SUCCESS. ทิ้ง patch เก่าผ่าน Railway UI ยืนยัน no pending patch; **รุ่นนี้ไม่ถูก Deploy และไม่มี hosted Free/VIP reader PASS**. Active baseline `8ef66040-93ae-4fef-b2a9-301ab142d6cc` คงเดิม, desired เป็น writer QA เดิมที่ไม่ควร redeploy ตรง.
+- Retire password ของ isolated runtime/fixture reader ทั้งคู่ และ reset temporary default read-only. Reader schema/role และ grant หมดอายุ 1 แถวยังอยู่แบบไม่เปิดใช้: managed readback **0 active grants, 0 archives, 3 ledger rows 70 points**. Cleanup ขอบเขตเฉพาะ fixture โดยระบบส่ง confirmation card แต่หมดอายุ 10 นาที ไม่ได้ลบแถว/role. ไม่เปิดรอบใหม่หรือสร้าง password ค้าง ต้องยืนยัน cleanup ใหม่เมื่อเจ้าของพร้อม. ไม่แตะ main/Production, เงินจริง หรือเปิด Codespaces.
+- ซ่อม retry แยก `bc5413c85ed2e769017fbc8c237f1f66270e9616` บน `qa/archive-client-same-mode-retry-d15`: เปิดตารางอันดับเดิมเองแล้ว retry transient 5xx/network ได้หนึ่งครั้งเท่านั้น; ไม่ auto-retry จาก repaint, ไม่ retry 403 หรือ stale session. **2/2 PASS**, build ผ่านและ non-script markup v12 ตรงเดิม. ไม่เปลี่ยน SHA ที่อนุมัติหรือ deploy follow-up.
+- P5 preflight `537000c94b5c753e6da2a81f4ba6d5b0ab7fd4ac` บน `qa/two-healthy-routing-repro-d15` ต่อจาก `f1baacd7`: **2/2 PASS** ในความหมาย reproduce ข้อจำกัดบน loopback processes + synthetic store. สองคนต่อ worker ไม่รวมคิวเป็น Free4; nonowner ที่ยัง healthy ตอบ resume_wait ทั้งสองครั้ง ขณะที่เข้า owner process เดิมกลับ room/seat เดิมได้และไม่สร้างห้องใหม่. ไม่ใช่ Railway load, ไม่แก้ topology, ไม่มีหลักฐาน 10K. ต้องออกแบบ shared matchmaking + owner-aware resume ก่อนเพิ่ม replica/จ่ายโหลด.
+- **P0–P6 คงเดิม (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/40** · P4 **74/91/70** · P5 **25/0/0** · P6 **0/0/0**. รวม **71% / 77% / 49%**; failure reproduction ไม่ใช่ scale gate และไม่เพิ่ม hosted readiness.
