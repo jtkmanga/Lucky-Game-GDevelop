@@ -6,12 +6,12 @@ const http=require('node:http');
 const base=path.dirname(process.argv[1]);
 const db=new URL(process.env.LUCKY_QA_WORKER_URL);
 if(!process.send||process.env.PORT!=='0'||db.hostname!=='127.0.0.1'||db.pathname!=='/lucky_queue_qa'||
-   db.username!=='lucky_p5_qa_write_lab')throw Error('only disposable local QA child');
+   !/^lucky_p5_w_[0-9a-f]{32}$/.test(db.username))throw Error('only disposable local QA child');
 const cfg=require(path.join(base,'staging-free4-host.cjs'));
 const parse=cfg.readHosted;
 cfg.readHosted=(...args)=>{
  const host=parse(...args);
- if(!host)throw Error('host profile failed to enable');
+ if(!host||db.username!==host.scope.writerRole)throw Error('host profile failed to enable');
  const tls=host.poolOptions(); // verify pinned TLS configuration; no network connect to hosted
  if(!tls.ssl.rejectUnauthorized)throw Error('invalid TLS policy');
  return {...host,poolOptions:()=>({connectionString:db.toString(),max:tls.max,statement_timeout:1500})};

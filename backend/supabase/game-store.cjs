@@ -2,7 +2,7 @@
 // Supabase PostgreSQL private "game" schema adapter for Railway Node.js.
 // No schema was applied; no database credentials here. Draft, untested.
 const {Pool}=require('pg');
-const {loadScope,verifyWriter}=require('../railway/staging-free4-scope.cjs');
+const {loadScope,verifyWriter,verifyWriterExpiry}=require('../railway/staging-free4-scope.cjs');
 const {allocator,enableSharedQueue}=require('../railway/shared-free-queue.cjs');
 const {enableRollMailbox,rollMailbox}=require('../railway/roll-mailbox.cjs');
 const {enableRoomFeed,makeRoomFeedReader}=require('../railway/remote-room-feed.cjs');
@@ -74,12 +74,7 @@ function createRailwayStore(connectionString,config=null,{atomicVip=false,hosted
    if(shared){if(!mailbox)throw Error('Missing shared startup mailbox');await mailbox.checkStartup();}
    if(scope){
     await verifyWriter(pool,scope);
-    if(hosted){
-     const r=await pool.query(`SELECT floor(extract(epoch FROM rolvaliduntil)*1000)::bigint::text AS end_ms
-      FROM pg_roles WHERE rolname=session_user AND rolcanlogin AND rolvaliduntil>'-infinity'::timestamptz
-      AND rolvaliduntil<'infinity'::timestamptz`);
-     if(r.rowCount!==1||r.rows[0].end_ms!==String(scope.cutoffMs))throw Object.assign(Error('P5_HOST_ROLE_EXPIRY'),{code:'P5_HOST_ROLE_EXPIRY'});
-    }
+    if(hosted)await verifyWriterExpiry(pool,scope);
     return;
    }
    // Startup must confirm the actual session uses the restricted DB role;

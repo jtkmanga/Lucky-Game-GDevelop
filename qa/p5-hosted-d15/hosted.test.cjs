@@ -5,8 +5,9 @@ const path=require('node:path');
 const {Pool}=require('pg');
 const {fork}=require('node:child_process');
 const {randomBytes}=require('node:crypto');
-const {scopeConfig,verifyWriter}=require('../../backend/railway/staging-free4-scope.cjs');
+const {verifyWriter,writerRoleForBinding,verifyWriterExpiry}=require('../../backend/railway/staging-free4-scope.cjs');
 const pg=require('pg'),fs=require('node:fs');
+const {renderScopedSQL}=require('./render-scoped-sql.cjs');
 const {readHosted,authenticate}=require('../../backend/railway/staging-free4-host.cjs');
 const {rosterDigest,REF,PROJECT,ENV,SERVICE,POOL_HOST}=require('../../backend/railway/staging-free4-preflight.cjs');
 const {once,EventEmitter}=require('node:events');
@@ -27,6 +28,9 @@ async function fixture(t,{size=5,offset=0}={}){
  t.after(()=>pool.end());
  const ids=tickets.map((_,i)=>uid(offset+i));
  const cfg={roomId:uid(90),bindingId:uid(91),roster:ids.slice(0,4),cutoffMs:Date.now()+12000};
+ const writerRole=writerRoleForBinding(cfg.bindingId);
+ const workerURL=new URL(process.env.LUCKY_QA_WORKER_URL);
+ workerURL.username=writerRole;
  await pool.query('INSERT INTO auth.users SELECT unnest($1::uuid[])',[ids]);
  await pool.query(`INSERT INTO game.players(uid,display_name,name_key)
  SELECT uid,'Fixed QA '||n,'fixed qa '||n FROM unnest($1::uuid[]) WITH ORDINALITY x(uid,n)`,[ids]);
@@ -40,15 +44,15 @@ async function fixture(t,{size=5,offset=0}={}){
    await p.query('BEGIN');
    for(const [k,x] of Object.entries({bind:v.bindingId,room:v.roomId,roster:v.roster.join(','),cutoff:String(v.cutoffMs)}))
     await p.query('SELECT set_config($1,$2,true)',['lucky.p5_'+k,x]);
-   await p.query(fs.readFileSync(path.join(__dirname,which+'.PROPOSAL.sql'),'utf8'));
+   await p.query(renderScopedSQL(fs.readFileSync(path.join(__dirname,which+'.PROPOSAL.sql'),'utf8'),v.bindingId));
    await p.query('COMMIT');
   }catch(e){await p.query('ROLLBACK');throw e;}finally{p.release();}
  }
  await assert.rejects(operator('PREPARE',{roster:ids.slice(1,5)}),/P5 prepare guard refused/);
  await operator('PREPARE');
- const pw=new URL(process.env.LUCKY_QA_WORKER_URL).password;
+ const pw=workerURL.password;
  assert.match(pw,/^[a-f0-9]{40}$/);
- const arm=async ms=>pool.query("ALTER ROLE lucky_p5_qa_write_lab LOGIN PASSWORD '"+pw+"' VALID UNTIL '"+new Date(ms).toISOString()+"'");
+ const arm=async ms=>pool.query("ALTER ROLE "+writerRole+" LOGIN PASSWORD '"+pw+"' VALID UNTIL '"+new Date(ms).toISOString()+"'");
  await arm(cfg.cutoffMs+1000);
  const root=path.resolve(__dirname,'../..');
  const makeEnv=(v=cfg)=>({LUCKY_P5_SHARED_RUNTIME:'true',RAILWAY_PROJECT_ID:PROJECT,RAILWAY_ENVIRONMENT_ID:ENV,
@@ -56,8 +60,13 @@ async function fixture(t,{size=5,offset=0}={}){
   SUPABASE_PUBLISHABLE_KEY:'sb_publishable_synthetic_hosted_qa',PG_SSL_ROOT_CERT_PATH:path.join(root,'prod-ca-2021.crt'),
   LUCKY_P5_QA_UIDS:v.roster.join(','),LUCKY_P5_BINDING_ID:v.bindingId,LUCKY_P5_ROOM_ID:v.roomId,
   LUCKY_P5_CUTOFF_MS:String(v.cutoffMs),
-  LUCKY_P5_WRITER_DATABASE_URL:'postgresql://lucky_p5_qa_write_lab.'+REF+':not-a-real-credential@'+POOL_HOST+':5432/postgres'});
+  LUCKY_P5_WRITER_DATABASE_URL:'postgresql://'+writerRoleForBinding(v.bindingId)+'.'+REF+':not-a-real-credential@'+POOL_HOST+':5432/postgres'});
  const host=readHosted(makeEnv());
+ assert.equal(host.scope.writerRole,writerRole);
+ assert.throws(()=>readHosted({...makeEnv(),LUCKY_P5_WRITER_DATABASE_URL:
+  makeEnv().LUCKY_P5_WRITER_DATABASE_URL.replace(writerRole,'lucky_p5_qa_write_lab')}),{code:'P5_HOST_WRITER_TARGET'});
+ assert.throws(()=>readHosted({...makeEnv(),LUCKY_P5_WRITER_DATABASE_URL:
+  makeEnv().LUCKY_P5_WRITER_DATABASE_URL.replace(writerRole,writerRoleForBinding(uid(87)))}),{code:'P5_HOST_WRITER_TARGET'});
  const known={id:ids[0],aud:'authenticated',is_anonymous:false,email_confirmed_at:'fixture',
   app_metadata:{provider:'google'},identities:[{provider:'google',user_id:ids[0]}]};
  const mock=u=>async()=>({ok:true,json:async()=>u});
@@ -67,7 +76,7 @@ async function fixture(t,{size=5,offset=0}={}){
  async function worker({override={},expectedFailure=null}={}){
   const child=fork(path.join(root,'railway-runtime/backend/railway/secure-server.cjs'),[],{
    execArgv:['--require',path.join(__dirname,'preload.cjs')],
-   env:{PATH:process.env.PATH,NODE_PATH:process.env.NODE_PATH,PORT:'0',LUCKY_QA_WORKER_URL:process.env.LUCKY_QA_WORKER_URL,
+   env:{PATH:process.env.PATH,NODE_PATH:process.env.NODE_PATH,PORT:'0',LUCKY_QA_WORKER_URL:workerURL.toString(),
     ...makeEnv({...cfg,...override}),LUCKY_QA_TICKETS:JSON.stringify(Object.fromEntries(tickets.map((ticket,i)=>[ticket,uid(offset+i)])))},
    stdio:['ignore','pipe','pipe','ipc']
   });
@@ -112,19 +121,20 @@ async function fixture(t,{size=5,offset=0}={}){
   assert.equal(config.url,'https://'+REF+'.supabase.co');
   assert.equal(config.pilotTabIsolation,true,'four simultaneous Google sessions require tab isolation');
  }
- return {a,b,pool,connect,worker,cfg,operator};
+ return {a,b,pool,connect,worker,cfg,operator,workerURL,writerRole,host};
 }
 
 
 
 test('packaged two-listener fixed-room Free4 uses dedicated writer; expiry shuts both listeners and DB writes', {timeout:24000},async t=>{
- const {a,b,pool,connect,cfg,worker,operator}=await fixture(t);
- const writer=new (require('pg').Client)(process.env.LUCKY_QA_WORKER_URL);
+ const {a,b,pool,connect,cfg,worker,operator,workerURL,writerRole,host}=await fixture(t);
+ const writer=new pg.Client(workerURL.toString());
  await writer.connect(); t.after(()=>writer.end().catch(()=>{}));
- await verifyWriter(writer,scopeConfig(cfg));
- await worker({override:{bindingId:uid(88)},expectedFailure:'P5_SCOPE_MARKER_MISMATCH'});
+ await verifyWriter(writer,host.scope);
+ await verifyWriterExpiry(writer,host.scope);
+ await worker({override:{roomId:uid(88)},expectedFailure:'P5_SCOPE_MARKER_MISMATCH'});
  await pool.query('CREATE POLICY p5_fixture_drift ON qa_roll_relay.commands FOR SELECT TO PUBLIC USING(false)');
- try{await assert.rejects(verifyWriter(writer,scopeConfig(cfg)),{code:'P5_SCOPE_POLICY_DRIFT'});}
+ try{await assert.rejects(verifyWriter(writer,host.scope),{code:'P5_SCOPE_POLICY_DRIFT'});}
  finally{await pool.query('DROP POLICY p5_fixture_drift ON qa_roll_relay.commands');}
  assert.equal((await writer.query('SELECT count(*)::int n FROM game.rooms')).rows[0].n,0);
  assert.equal((await writer.query('SELECT count(*)::int n FROM game.players')).rows[0].n,4);
@@ -171,17 +181,17 @@ test('packaged two-listener fixed-room Free4 uses dedicated writer; expiry shuts
  const counts=await pool.query(`SELECT (SELECT count(*)::int FROM game.turn_receipts WHERE room_id=$1) receipts,
  (SELECT count(*)::int FROM game.score_events) scores,(SELECT count(*)::int FROM qa_roll_relay.commands) commands`,[cfg.roomId]);
  assert.deepEqual(counts.rows,[{receipts:4,scores:0,commands:0}]);
- const lateLogin=new pg.Client(process.env.LUCKY_QA_WORKER_URL);
+ const lateLogin=new pg.Client(workerURL.toString());
  try{await assert.rejects(lateLogin.connect(),{code:'28P01'});}finally{await lateLogin.end().catch(()=>{});}
  await assert.rejects(operator('CLEANUP'),/P5 cleanup guard refused/);
  const retired=await Promise.all([a.retired(),b.retired()]);
  assert.deepEqual(retired,[[0,null],[0,null]]);
  await writer.end();
- await pool.query('ALTER ROLE lucky_p5_qa_write_lab NOLOGIN PASSWORD NULL');
+ await pool.query('ALTER ROLE '+writerRole+' NOLOGIN PASSWORD NULL');
  await assert.rejects(operator('CLEANUP',{bindingId:uid(88)}),/P5 cleanup guard refused/);
  await operator('CLEANUP');
  assert.deepEqual((await pool.query('SELECT room_id,revision::int FROM game.rooms ORDER BY room_id')).rows,
   [{room_id:uid(120),revision:0},{room_id:uid(121),revision:0}]);
- assert.deepEqual((await pool.query("SELECT to_regnamespace('qa_p5_scope')::text s,to_regrole('lucky_p5_qa_write_lab')::text r")).rows,[{s:null,r:null}]);
+ assert.deepEqual((await pool.query("SELECT to_regnamespace('qa_p5_scope')::text s,to_regrole($1)::text r",[writerRole])).rows,[{s:null,r:null}]);
  t.diagnostic('host-target Free4 2+2 / four roll receipts / zero score, 4-roll sync '+rollCycleMs+'ms; real cutoff and guarded local cleanup');
 });

@@ -3,7 +3,11 @@ const {rosterDigest,REF,MAX_MS}=require('./staging-free4-preflight.cjs');
 const ROLE='lucky_p5_qa_write_lab';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 function refusal(code){throw Object.assign(Error(code),{code});}
-function scopeConfig(input,now=Date.now()){
+function writerRoleForBinding(bindingId){
+ if(!UUID.test(bindingId??''))refusal('P5_SCOPE_BAD_INPUT');
+ return 'lucky_p5_w_'+bindingId.replaceAll('-','');
+}
+function scopeConfig(input,now=Date.now(),{freshWriter=false}={}){
  const {bindingId,roomId,cutoffMs,roster}=input;
  if(!UUID.test(bindingId??'')||!UUID.test(roomId??'')||bindingId===roomId||
   !Number.isSafeInteger(cutoffMs)||cutoffMs<=now||cutoffMs-now>MAX_MS||
@@ -11,6 +15,7 @@ function scopeConfig(input,now=Date.now()){
   refusal('P5_SCOPE_BAD_INPUT');
  const ids=new Set(roster);
  return Object.freeze({bindingId,roomId,cutoffMs,digest:rosterDigest(roster),
+  writerRole:freshWriter?writerRoleForBinding(bindingId):ROLE,
   allows(uid,mode,wall=Date.now()){return mode==='free'&&wall<cutoffMs&&ids.has(uid);}
  });
 }
@@ -29,7 +34,7 @@ async function verifyWriter(pool,scope,now=Date.now()){
   NOT has_any_column_privilege(current_user,'game.orders','SELECT,INSERT,UPDATE,REFERENCES') AND
   NOT has_table_privilege(current_user,'game.orders','DELETE,TRUNCATE,TRIGGER') AS no_orders`);
  const i=a.rows[0];
- if(!i||i.login!==ROLE||i.role!==ROLE||
+ if(!i||i.login!==scope.writerRole||i.role!==scope.writerRole||
  ['limited','standalone','no_auth','no_schema_create','no_scores','no_profile_writes','no_orders'].some(k=>i[k]!==true))
   refusal('P5_SCOPE_ROLE_DRIFT');
  const m=await pool.query(`SELECT project_ref,room_id,binding_id,roster_hash,roster,cutoff_ms::text,
@@ -51,12 +56,18 @@ async function verifyWriter(pool,scope,now=Date.now()){
  const policies=await pool.query(`SELECT policyname FROM pg_policies
   WHERE (schemaname,tablename) IN (('game','players'),('game','rooms'),('game','turn_receipts'),
    ('qa_durable_match','waiting'),('qa_durable_match','seats'),('qa_roll_relay','connections'),('qa_roll_relay','commands'))
-   AND roles && ARRAY['public','lucky_p5_qa_write_lab']::name[]`);
+   AND roles && ARRAY['public',$1]::name[]`,[scope.writerRole]);
  const expected=['p5_players_read','p5_room_read','p5_room_insert','p5_room_update','p5_receipt_read','p5_receipt_insert',
   'p5_queue_exact','p5_seat_exact','p5_connection_exact','p5_command_exact'];
  const observed=policies.rows.map(row=>row.policyname).sort().join(',');
  if(observed!==expected.sort().join(','))refusal('P5_SCOPE_POLICY_DRIFT');
 }
+async function verifyWriterExpiry(pool,scope){
+ const r=await pool.query(`SELECT floor(extract(epoch FROM rolvaliduntil)*1000)::bigint::text AS end_ms
+  FROM pg_roles WHERE rolname=session_user AND rolcanlogin AND rolvaliduntil>'-infinity'::timestamptz
+  AND rolvaliduntil<'infinity'::timestamptz`);
+ if(r.rowCount!==1||r.rows[0].end_ms!==String(scope.cutoffMs))refusal('P5_HOST_ROLE_EXPIRY');
+}
 // Never enabled by an environment setting. Replaced only in loopback QA.
 function loadScope(){return null;}
-module.exports={ROLE,scopeConfig,verifyWriter,loadScope};
+module.exports={ROLE,writerRoleForBinding,scopeConfig,verifyWriter,verifyWriterExpiry,loadScope};

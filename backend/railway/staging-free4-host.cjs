@@ -1,6 +1,6 @@
 'use strict';
 const {parse,connectionOptions,REF,POOL_HOST}=require('./staging-free4-preflight.cjs');
-const {scopeConfig,ROLE}=require('./staging-free4-scope.cjs');
+const {scopeConfig,writerRoleForBinding}=require('./staging-free4-scope.cjs');
 function err(code){throw Object.assign(Error(code),{code});}
 function readHosted(env=process.env,now=Date.now()){
  const flag=env.LUCKY_P5_SHARED_RUNTIME;
@@ -10,7 +10,7 @@ function readHosted(env=process.env,now=Date.now()){
   err('P5_HOST_PROFILE_CONFLICT');
  let u;try{u=new URL(env.LUCKY_P5_WRITER_DATABASE_URL);}catch{err('P5_HOST_WRITER_TARGET');}
  if(u.protocol!=='postgresql:'||u.hostname!==POOL_HOST||u.port!=='5432'||u.pathname!=='/postgres'||
-    u.username!==`${ROLE}.${REF}`||!u.password||u.search||u.hash)
+    u.username!==`${writerRoleForBinding(env.LUCKY_P5_BINDING_ID)}.${REF}`||!u.password||u.search||u.hash)
   err('P5_HOST_WRITER_TARGET');
  // Reuse the preflight's exact target/roster/cutoff validator. Only validate
  // URL shape in this adapter; no probe role is opened or used for gameplay.
@@ -19,7 +19,7 @@ function readHosted(env=process.env,now=Date.now()){
  const checked=parse({...env,LUCKY_P5_SHARED_RUNTIME:undefined,LUCKY_P5_PREFLIGHT:'true',
   LUCKY_P5_PROBE_DATABASE_URL:validationURL.href},now);
  const scope=scopeConfig({bindingId:checked.bindingId,roomId:checked.roomId,cutoffMs:checked.cutoffMs,
-  roster:env.LUCKY_P5_QA_UIDS.split(',')},now);
+  roster:env.LUCKY_P5_QA_UIDS.split(',')},now,{freshWriter:true});
  return Object.freeze({scope,origin:env.SUPABASE_URL,key:env.SUPABASE_PUBLISHABLE_KEY,
   poolOptions(){return {...connectionOptions({...checked,connectionString:u.href},Date.now()),
    max:4,application_name:'lucky-p5-hosted-writer'};}});
