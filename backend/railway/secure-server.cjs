@@ -120,7 +120,8 @@ function armPilotCutoff(room){
  },delay);
  room.cutoffTimer.unref?.();
 }
-async function restoreRoom(roomId){
+async function restoreRoom(roomId,observer=null){
+ if(shuttingDown)return null;
  if(writeScope&&(scopeExpired()||roomId!==writeScope.roomId))return null;
  if(pilot&&(roomId!==pilot.roomId||pendingCreates.has(roomId)))return null;
  if(rooms.has(roomId))return rooms.get(roomId);
@@ -141,7 +142,7 @@ async function restoreRoom(roomId){
   }
   // Claim ownership BEFORE any local timer/state is reconstructed. If another
   // worker has a valid lease, do not operate the room on this process.
-  const claim=await store.acquireRoomLease(roomId,OWNER_ID,LEASE_MS/1000);
+  const claim=await store.acquireRoomLease(roomId,OWNER_ID,LEASE_MS/1000,observer);
   if(!claim){
    if(pilot){
     console.error('Pilot recovery deferred: lease unavailable');
@@ -288,13 +289,30 @@ async function refreshRoomStarts(){
 const observers=new Map();
 const observerSlots=createObserverSlotBudget(MAX_OBSERVERS);
 let observeTimer=null, observeBusy=false;
+// One claim per room on a listener, at most four in flight. No recovery
+// based on a missing row or feed error, and no global recovery scan.
+const observerRecovery=new Map();
+function recoverForObserver(entry){
+ if(!entry.current()||scopeExpired())return;
+ const binding=entry.ws.rollBinding;
+ if(binding?.roomId!==entry.roomId||binding.uid!==entry.uid)return entry.fail();
+ if(observerRecovery.has(entry.roomId)||observerRecovery.size>=4)return;
+ // An unchanged expired hint after a failed conditional claim is not a
+ // reason to hold a stale/replaced session indefinitely.
+ if(entry.recoveryFailures>=4)return entry.fail();
+ const task=restoreRoom(entry.roomId,binding);
+ observerRecovery.set(entry.roomId,task);
+ task.then(room=>{
+  if(!room||room.halted)entry.recoveryFailures++;
+ },()=>{entry.recoveryFailures++;}).finally(()=>observerRecovery.delete(entry.roomId));
+}
 function scheduleObservation(){
  if(observeBusy||observeTimer||!observers.size||shuttingDown)return;
  observeTimer=setTimeout(async()=>{
   observeTimer=null;observeBusy=true;
   const batch=[...observers.values()];
   try{
-   const rows=await store.readRemoteRoomFeed.batch(batch.map(({uid,roomId,forming})=>({uid,roomId,forming})));
+   const rows=await store.readRemoteRoomFeed.batch(batch.map(({uid,roomId,forming})=>({uid,roomId,forming,recover:Boolean(sharedQueue)})));
    const byUid=new Map(), ambiguous=new Set();
    for(const row of rows){
     if(byUid.has(row.subscriber_uid))ambiguous.add(row.subscriber_uid);
@@ -305,6 +323,10 @@ function scheduleObservation(){
   finally{observeBusy=false;scheduleObservation();}
  },250);
  observeTimer.unref?.();
+}
+function retireOtherObserver(uid,ws){
+ const prior=observers.get(uid);
+ if(prior&&prior.ws!==ws){prior.stop();prior.ws.close(4000,'duplicate session');}
 }
 async function attachRemoteRoom(ws,uid,roomId,firstEvent='resume',stillCurrent=()=>true,silent=false){
  if(!store.readRemoteRoomFeed)return false;
@@ -329,11 +351,13 @@ async function attachRemoteRoom(ws,uid,roomId,firstEvent='resume',stillCurrent=(
  };
  const packet=(r,first)=>{
   const rev=BigInt(r.revision),e=BigInt(r.lease_epoch);
-  if(e<epoch||rev<=revision||rev>BigInt(Number.MAX_SAFE_INTEGER))return;
+  if(e<epoch||rev<revision||rev>BigInt(Number.MAX_SAFE_INTEGER))return;
   if(!Number.isInteger(r.seat)||r.seat<0||r.seat>3||r.room_id!==roomId)throw Error('invalid observed room');
+  if(rev===revision){epoch=e;return;} // refresh the relay fence, not the UI
   if(!first&&!['roll','timeout'].includes(r.event_type))throw Error('missing committed receipt');
   const game=verifiedRoomSnapshot({game:r.game_state});
-  const event=first?{type:rev===0n?firstEvent:'resume'}:r.event_type==='timeout'?{type:'timeout'}:
+  const event=first?{type:rev===0n?firstEvent:'resume'}:
+   (e>epoch&&rev>revision+1n)?{type:'resume'}:r.event_type==='timeout'?{type:'timeout'}:
    {type:'roll',actor:r.actor_index,dice:r.roll,outcome:r.outcome};
   if(ws.bufferedAmount>=262144)throw Error('observer backpressure');
   send(ws,{type:'state',roomId,revision:Number(rev),seat:r.seat,game,deadline:r.deadline_ms===null?null:Number(r.deadline_ms),event});
@@ -347,6 +371,8 @@ async function attachRemoteRoom(ws,uid,roomId,firstEvent='resume',stillCurrent=(
   if(!current())return stop();
   if(!r)return fail();
   try{
+   if(r.recoverable){recoverForObserver(entry);return;}
+   entry.recoveryFailures=0;
    if(entry.forming&&r.status==='closed'){stop();send(ws,{type:'cancelled'});return;}
    if(entry.forming&&r.revision==='0'&&r.deadline_ms===null){errors=0;return;}
    const first=revision<0n;
@@ -355,7 +381,7 @@ async function attachRemoteRoom(ws,uid,roomId,firstEvent='resume',stillCurrent=(
   }
   catch{fail();}
  };
- const entry={ws,uid,roomId,forming:Boolean(sharedQueue&&initial.revision==='0'&&initial.deadline_ms===null),stop,fail,deliver,roll:()=>requestRelayRoll(ws,String(epoch),String(revision))};
+ const entry={ws,uid,roomId,forming:Boolean(sharedQueue&&initial.revision==='0'&&initial.deadline_ms===null),stop,fail,deliver,current,recoveryFailures:0,roll:()=>requestRelayRoll(ws,String(epoch),String(revision))};
  if(store.rollMailbox)await bindRollSocket(ws,uid,roomId,()=>!shuttingDown&&stillCurrent());
  if(ws.readyState!==WebSocket.OPEN||shuttingDown||!stillCurrent())return false;
  observers.set(uid,entry);ws.observer=entry;
@@ -425,6 +451,7 @@ async function deliverSharedRoom(ws,uid,roomId,event,stillCurrent=()=>true){
  local.ws=ws;ws.session=local;
  await bindRollSocket(ws,uid,roomId,()=>local.ws===ws&&stillCurrent());
  if(ws.readyState!==WebSocket.OPEN||local.ws!==ws||room.halted||!stillCurrent())return false;
+ retireOtherObserver(uid,ws);
  if(sharedQueue&&room.revision===0&&room.deadline===null){prepareStartSocket(ws,event);return true;}
  send(ws,{type:'state',roomId,revision:room.revision,seat:local.index,game:verifiedRoomSnapshot(room),
    deadline:room.deadline,event:{type:room.revision===0?event:'resume'}});
@@ -956,6 +983,7 @@ async function handle(ws,msg){
      if(store.rollMailbox&&room.mode==='free'){
       await bindRollSocket(ws,uid,room.id,()=>existing.ws===ws);
       if(ws.readyState!==WebSocket.OPEN||existing.ws!==ws||ws.session!==existing||room.halted)return;
+      retireOtherObserver(uid,ws);
      }
      if(sharedQueue&&room.revision===0&&room.deadline===null){
       prepareStartSocket(ws,resumeOnly?'resume':'start',resumeOnly);return;

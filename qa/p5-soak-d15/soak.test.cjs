@@ -41,10 +41,10 @@ async function fixture(t,{size=5,offset=0}={}){
  async function connect(w,i){
   const ws=new WebSocket('ws://127.0.0.1:'+w.port+'/ws');
   t.after(()=>ws.terminate());ws.on('error',()=>{});
-  const msgs=[],e=new EventEmitter();
-  ws.on('message',x=>{msgs.push(JSON.parse(x));e.emit('changed');});
+  const msgs=[],arrival=new WeakMap(),e=new EventEmitter();
+  ws.on('message',x=>{const m=JSON.parse(x);arrival.set(m,performance.now());msgs.push(m);e.emit('changed');});
   await within(once(ws,'open'),3000,'could not open /ws');
-  return {ws,msgs,send:msg=>ws.send(JSON.stringify(msg)),join:room=>ws.send(JSON.stringify({
+  return {ws,msgs,arrival,send:msg=>ws.send(JSON.stringify(msg)),join:room=>ws.send(JSON.stringify({
    type:'join',mode:'free',name:'QA '+offset+' '+i,accessToken:tickets[i],...(room?{resumeRoomId:room}:{})
   })),wait:async(predicate,ms=4000)=>{
    if(msgs.some(predicate))return msgs.find(predicate);
@@ -66,7 +66,7 @@ function percent(values){
 }
 test('100 Free4 sockets through three real deadlines with 50 cross-listener reconnects', {timeout:120000},async t=>{
  const {a,b,pool,connect}=await fixture(t,{size:100,offset:500});
- const groups=[],queueDelay=[],rollDelay=[],skipLag=[],resumeDelay=[];
+ const groups=[],queueDelay=[],joinToPreparing=[],preparingToState=[],rollDelay=[],skipLag=[],resumeDelay=[];
  const probes=[];
  const dbStat=async()=> (await pool.query(`SELECT xact_commit::int,blks_hit::int,blks_read::int,deadlocks::int
    FROM pg_stat_database WHERE datname=current_database()`)).rows[0];
@@ -89,7 +89,16 @@ test('100 Free4 sockets through three real deadlines with 50 cross-listener reco
    if(i<3)await c.wait(x=>x.type==='waiting');
   }
   const start=await Promise.all(sockets.map((c,i)=>c.wait(x=>x.event?.type==='start',6000)
-   .then(m=>{queueDelay.push(performance.now()-entered[i]);return m;})));
+   .then(m=>{
+    const received=c.arrival.get(m);
+    const preparing=c.msgs.find(x=>x.type==='waiting'&&x.preparing===true);
+    assert.ok(preparing,'shared room must signal forming first');
+    const bound=c.arrival.get(preparing);
+    queueDelay.push(received-entered[i]);
+    joinToPreparing.push(bound-entered[i]);
+    preparingToState.push(received-bound);
+    return m;
+   })));
   const room=start[0].roomId;
   start.forEach((r,i)=>assert.deepEqual([r.roomId,r.seat,r.revision],[room,i,0]));
   groups.push({room,sockets,sides,last:start[0]});
@@ -175,6 +184,7 @@ test('100 Free4 sockets through three real deadlines with 50 cross-listener reco
  const summary={activeMs,rooms:25,peakOpen:100,rolls:125,skips:75,resumes:50,matchingSnapshots:800,
   queueMs:percent(queueDelay),rollMs:percent(rollDelay),skipLagMs:percent(skipLag),resumeMs:percent(resumeDelay),
   poolMs:percent(metrics.flatMap(m=>m.pool)),advisoryLockQueryMs:percent(metrics.flatMap(m=>m.locks)),
+  queueStageMs:{joinToPreparing:percent(joinToPreparing),preparingToState:percent(preparingToState)},
   startupQueryMs:Object.fromEntries(['startupSeat','startupArm','startupRead'].map(k=>[k,percent(metrics.flatMap(m=>m[k]))])),
   dbDelta:Object.fromEntries(Object.entries(after).map(([k,v])=>[k,v-before[k]])),
   samples:probes.length,peakWorkerConnections:Math.max(...probes.map(x=>x.connections)),

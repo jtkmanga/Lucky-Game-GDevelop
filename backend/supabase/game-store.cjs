@@ -69,7 +69,7 @@ function createRailwayStore(connectionString,config=null,{atomicVip=false,hosted
   ...(scope?{writeScope:scope}:{}),
   ...(shared?{sharedQueue(owner){return allocator(pool,owner,scope);}}:{}),
   ...(mailbox?{rollMailbox:mailbox}:{}),
-  ...(!pilot&&(scope||enableRoomFeed())?{readRemoteRoomFeed:makeRoomFeedReader(pool)}:{}),
+  ...(!pilot&&(scope||enableRoomFeed())?{readRemoteRoomFeed:makeRoomFeedReader(pool,{recover:shared})}:{}),
   async health(){
    if(shared){if(!mailbox)throw Error('Missing shared startup mailbox');await mailbox.checkStartup();}
    if(scope){

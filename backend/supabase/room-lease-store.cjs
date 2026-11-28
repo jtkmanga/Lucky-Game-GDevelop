@@ -57,21 +57,29 @@ function buildRoomLeaseStore(pool,config,beginAwardPeriod) {
  if(!pool||typeof pool.query!=='function'||typeof pool.connect!=='function')throw Error('PostgreSQL connection pool required');
  return {
   // Contention is decided by the database clock, not the Railway host clock.
-  async acquire(roomId,ownerId,ttlSeconds=30){
+  async acquire(roomId,ownerId,ttlSeconds=30,observer=null){
    checkUuid(roomId);checkUuid(ownerId);
    if(!Number.isInteger(ttlSeconds)||ttlSeconds<10||ttlSeconds>120)throw Error('Invalid lease TTL');
    const isPilot=pilot?.roomId===roomId;
    if(pilot && !isPilot)throw Error('Unexpected pilot room');
+   if(observer){
+    if(pilot)throw Error('Unexpected observer recovery');
+    checkUuid(observer.uid);checkUuid(observer.generation);
+   }
    const r=await pool.query(
     `UPDATE game.rooms
       SET lease_owner=$2::uuid, lease_epoch=lease_epoch+1,
           lease_until=clock_timestamp()+($3::integer*interval '1 second')
       WHERE room_id=$1::uuid AND status='playing'
         AND ${isPilot?"mode='free' AND game_state->'_free4CutoffV1'=$4::jsonb":"NOT (game_state ? '_free4CutoffV1')"}
-        AND (lease_owner IS NULL OR lease_until<clock_timestamp()
-          OR lease_owner=$2::uuid)
+        AND (lease_owner IS NULL OR lease_until<=clock_timestamp()
+          ${observer?"":"OR lease_owner=$2::uuid"})
+        ${observer?`AND mode='free'
+          AND seats @> jsonb_build_array(jsonb_build_object('uid',$4::uuid::text))
+          AND EXISTS (SELECT FROM qa_roll_relay.connections c
+            WHERE c.room_id=game.rooms.room_id AND c.uid=$4 AND c.generation=$5::uuid)`:""}
       RETURNING room_id,lease_epoch,lease_until,revision,game_state,seats,mode,deadline_ms`,
-    [roomId,ownerId,ttlSeconds,...(isPilot?[JSON.stringify(pilot)]:[])]
+    [roomId,ownerId,ttlSeconds,...(isPilot?[JSON.stringify(pilot)]:observer?[observer.uid,observer.generation]:[])]
    );
    return r.rowCount?{leaseEpoch:Number(r.rows[0].lease_epoch),checkpoint:publicRow(r.rows[0],pilot)}:null;
   },

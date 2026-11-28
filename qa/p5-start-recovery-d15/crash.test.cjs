@@ -35,7 +35,7 @@ async function fixture(t,{size=5,offset=0}={}){
   t.after(async()=>{if(child.exitCode===null&&child.signalCode===null){child.kill('SIGTERM');await within(end,3500,'shutdown timeout').catch(()=>child.kill('SIGKILL'));}await end;});
   const [{port}]=await within(Promise.race([once(child,'message'),end.then(()=>{throw Error(log);})]),5000,'listener missing');
   assert.equal((await fetch('http://127.0.0.1:'+port+'/health',{signal:AbortSignal.timeout(1800)})).status,200);
-  return {port,pid:child.pid,log:()=>log,dead:()=>within(end,9000,'child did not stop after allocation'),stop:async()=>{child.kill('SIGTERM');await within(end,4000,'worker did not stop');}};
+  return {port,pid:child.pid,log:()=>log,kill:async()=>{child.kill('SIGKILL');const [,signal]=await within(end,4000,'kill timeout');assert.equal(signal,'SIGKILL');},dead:()=>within(end,9000,'child did not stop after allocation'),stop:async()=>{child.kill('SIGTERM');await within(end,4000,'worker did not stop');}};
  }
  async function connect(w,i){
   const ws=new WebSocket('ws://127.0.0.1:'+w.port+'/ws');
@@ -238,3 +238,82 @@ test('a row lock before start cannot eat into Free4 first-turn time', {timeout:1
  assert.equal((await rows())[0].revision,0);
  t.diagnostic('four seats ready while DB lock held 1150ms; first deadline '+fromRelease+'ms after releasing it');
 });
+
+async function activeOwnerCrash(t,{offset,fast}){
+ const {pool,worker,connect}=await fixture(t,{size:4,offset});
+ const a=await worker(),b=await worker();
+ const initial=await allJoin(connect,[a]);
+ const room=initial.packets[0].roomId;
+ const record=async()=> (await pool.query(`SELECT lease_owner,lease_epoch::int,lease_until,revision::int,deadline_ms
+   FROM game.rooms WHERE room_id=$1`,[room])).rows[0];
+ const revisions=async()=> (await pool.query(`SELECT revision::int,event_type,actor_index,lease_epoch::int
+   FROM game.turn_receipts WHERE room_id=$1 ORDER BY revision`,[room])).rows;
+ const identityAt=seat=>initial.packets.findIndex(m=>m.seat===seat);
+ const remote=await Promise.all([1,2].map(async i=>{
+  const identity=identityAt(i);
+  const old=initial.sockets[identity].ws;
+  const closed=once(old,'close');old.close();await within(closed,3000,'old socket remained open');
+  const client=await connect(b,identity);client.join(room);
+  assert.equal((await client.wait(m=>m.event?.type==='resume')).seat,i);
+  return client;
+ }));
+ const actor0=initial.sockets[initial.packets.findIndex(m=>m.seat===0)];
+ actor0.send({type:'roll'});
+ await Promise.all(remote.map(c=>c.wait(m=>m.revision===1&&m.event?.type==='roll')));
+ const before=await record();
+ assert.equal(before.revision,1);
+ await a.kill();
+ const killed=Date.now();
+ if(fast){
+  // Local fixture: expire only the exact room's lease, keeping the current
+  // deadline and revision unmodified so epoch-only relay refresh is tested.
+  await pool.query("UPDATE game.rooms SET lease_until=clock_timestamp()-interval '1 second' WHERE room_id=$1",[room]);
+ }
+ const expiry=fast?killed:new Date(before.lease_until).getTime();
+ const until=expiry+5500;
+ let after;
+ while(Date.now()<until){
+  assert.ok(remote.every(c=>c.ws.readyState===WebSocket.OPEN),'surviving socket disconnected');
+  after=await record();
+  if(after.lease_epoch>before.lease_epoch)break;
+  await delay(75);
+ }
+ const takeoverMs=Date.now()-expiry;
+ assert.ok(after.lease_epoch===before.lease_epoch+1&&after.lease_owner!==before.lease_owner);
+ if(!fast)assert.ok(Date.now()-killed>=25000);
+ if(fast){
+  assert.equal(after.revision,1);assert.equal(after.deadline_ms,before.deadline_ms);
+  await delay(500); // two observer poll intervals for the internal epoch refresh
+  assert.ok(remote.every(c=>c.msgs.filter(m=>m.type==='state'&&m.revision===1).length===1));
+ }else{
+  await Promise.all(remote.map(c=>c.wait(m=>m.roomId===room&&m.revision===2&&
+   m.event?.type==='timeout',5000)));
+ }
+ const current=fast?1:2;
+ remote[current-1].send({type:'roll'});
+ const next=await Promise.all(remote.map(c=>c.wait(m=>m.roomId===room&&
+  m.revision===current+1&&m.event?.type==='roll',5500)));
+ assert.ok(next.every(m=>m.event.actor===current));
+ assert.deepEqual(next.map(m=>m.seat),[1,2]);
+ assert.deepEqual(await revisions(),[
+  {revision:1,event_type:'roll',actor_index:0,lease_epoch:before.lease_epoch},
+  ...(!fast?[{revision:2,event_type:'timeout',actor_index:1,lease_epoch:after.lease_epoch}]:[]),
+  {revision:current+1,event_type:'roll',actor_index:current,lease_epoch:after.lease_epoch}
+ ]);
+ const count=(await pool.query(`SELECT count(*)::int n FROM game.rooms WHERE status='playing'
+  AND seats @> jsonb_build_array(jsonb_build_object('uid',$1::text))`,[uid(offset)])).rows[0].n;
+ assert.equal(count,1);
+ assert.ok(remote.every(c=>c.ws.readyState===WebSocket.OPEN));
+ // A later ordinary resume on the new owner replaces an observer only once
+ // the new connection generation is ready, never on an unrelated identity.
+ const oldClosed=once(remote[0].ws,'close');
+ const replacement=await connect(b,identityAt(1));replacement.join(room);
+ assert.equal((await replacement.wait(m=>m.event?.type==='resume')).seat,1);
+ assert.equal((await within(oldClosed,3000,'duplicate observer did not retire'))[0],4000);
+ assert.equal(remote[1].ws.readyState,WebSocket.OPEN);
+ t.diagnostic('new lease after '+takeoverMs+'ms from expiry, two original sockets rolled without rejoin; '+(fast?'same revision fence refresh':'natural lease expiry and one timeout'));
+}
+test('same-socket takeover refreshes an epoch at the same revision without a duplicate event',
+ {timeout:18000},t=>activeOwnerCrash(t,{offset:1380,fast:true}));
+test('same-socket takeover after a natural owner lease expiry preserves two live observers',
+ {timeout:54000},t=>activeOwnerCrash(t,{offset:1480,fast:false}));
