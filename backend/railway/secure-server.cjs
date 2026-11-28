@@ -1,4 +1,7 @@
 'use strict';
+// The operator-only P5 probe must never fall through to the gameplay entry.
+if(process.env.LUCKY_P5_PREFLIGHT!==undefined&&process.env.LUCKY_P5_PREFLIGHT!=='false')
+ throw Error('P5_PREFLIGHT_REQUIRES_SEPARATE_OPERATOR_COMMAND');
 /**
  * Draft Railway single-instance authoritative multiplayer listener.
  * Requires DATABASE_URL, SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY; no unauthenticated fallback.

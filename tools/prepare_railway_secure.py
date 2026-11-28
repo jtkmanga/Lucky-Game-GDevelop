@@ -21,7 +21,7 @@ AUTH=API/'auth'
 APP.mkdir(parents=True, exist_ok=True)
 AUTH.mkdir(parents=True, exist_ok=True)
 
-for name in ('secure-server.cjs','health-readiness.cjs','health-http-handler.cjs','startup-lifecycle.cjs','socket-shutdown.cjs','socket-heartbeat.cjs','remote-room-feed.cjs','roll-mailbox.cjs','shared-free-queue.cjs','postgres-store.cjs','rules.js',
+for name in ('secure-server.cjs','health-readiness.cjs','health-http-handler.cjs','startup-lifecycle.cjs','socket-shutdown.cjs','socket-heartbeat.cjs','remote-room-feed.cjs','roll-mailbox.cjs','shared-free-queue.cjs','staging-free4-preflight.cjs','run-staging-free4-preflight.cjs','postgres-store.cjs','rules.js',
              'board-maps.cjs','board-definitions.json','multi-board-rules.cjs',
              'rule-transition-guard.cjs','free4-pilot.cjs'):
     shutil.copy2(ROOT/'backend/railway'/name,APP/name)
