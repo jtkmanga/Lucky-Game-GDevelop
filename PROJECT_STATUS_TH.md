@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** Catch-up อันดับ Free/VIP ผ่าน PostgreSQL 17 แยก จำกัดปิดได้ทีละรอบและเฉพาะ 7 รอบปิดล่าสุดที่ยืนยันครอบคลุม. ยังไม่เปิด archive บน Staging. รวม **70% โค้ด / 76% ทดสอบ / 48% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** ซ้อมเก็บและอ่าน archive Free/VIP ด้วยสิทธิ์แยกผ่าน 12/12 บน PostgreSQL 17 แยก; ไม่คืนข้อมูลบัญชีและยังไม่เปิดบน managed Staging. รวม **71% โค้ด / 76% ทดสอบ / 48% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** ตัวที่รันจริง `56e41aa8` (rollback `8ef66040`, 1 replica, SUCCESS, /health ready). Desired source ยัง pin writer QA `ddd56468` แต่ปิด profile/credential แล้ว. ห้าม Redeploy จาก desired เดิม.
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 สิทธิ์/จับคู่ และ VIP2 จบเกมบันทึก +10 ผ่าน writer guard บนฐานแยก. ยังไม่เปิด hosted archive หรือ VIP leaderboard.
-- **งานถัดไป:** จัด rehearsals ของ closer/reader บน Staging แยกโดยใช้ข้อมูลจำลองและ epoch ที่ยืนยันขอบเขตชัดเจน; ออกผล provisional เท่านั้น. ต้องพิสูจน์สิทธิ์และชี้รอบที่ค้างได้ก่อนเปิดผลถาวรหรือเริ่ม schedule.
+- **งานถัดไป:** เตรียม exact rollback-only managed rehearsal ใน namespace ทดสอบ ไม่ใช้ข้อมูลบัญชีจริงหรือ writer ที่รันอยู่. ยืนยันผล provisional/clipped role grants ก่อนเปิด archive; ยังไม่กำหนด epoch จริงหรือ schedule.
 
 ---
 
@@ -1954,3 +1954,12 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - Planner แบบอ่านอย่างเดียวเลือกเพียงรอบเก่าสุดที่ยังอยู่ในขอบเพื่อ review และรายงาน `hold_aged_out` ถ้ามีช่องว่างเก่าเกินขอบ แทนการข้ามเงียบ. รวม **8/8 PASS** (2 native mode subtests + parent, planner 5). Managed Supabase read-only: writer guard ยังทำงาน, 0 playing, 0 archive, ไม่มี verified epoch, gameplay ไม่มี archive access. ไม่ติดตั้ง closer/reader, migration, deploy, เปลี่ยน UI v12, Production, เงินจริง, main, Codespaces หรือ schedule. ใช้ Dot/shell native/GitHub/Supabase read-only.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **84/95/35** · P4 **72/90/70** · P5 **25/0/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **70% / 76% / 48%** (70.20/75.85/48.42). ไม่เพิ่ม readiness hosted จากผล native.
 - **NEXT:** สร้าง staging-only provisional rehearsal ของ closer/read roles กับข้อมูลทดสอบแยก ตรวจไม่มีทางอ่านข้อมูลบัญชีและไม่มี overwrite; ไม่เดา epoch จริงหรืออนุญาต backfill เกินขอบจากหลักฐานนี้.
+
+
+### D15 — ซ้อม closer/reader สิทธิ์แยกและ snapshot ไม่ระบุตัวตน (28 พ.ย. 2026)
+
+- QA `0f45045671b04848459782c20bc404dbcf5abd89` บน `qa/archive-separated-role-rehearsal-d15`; ไฟล์ GitHub ตรง artifact. ตัดสิทธิ์ closer อ่าน players และ raw ledger; เรียก aggregate เฉพาะโหมด/รอบปิดที่ถูกล็อกและ verified ภายใน 7 รอบ. Aggregate role เป็น NOLOGIN, เห็นเฉพาะคอลัมน์ที่จำเป็น, ส่งกลับผลรวม ไม่ส่ง UID/ชื่อ. ตรวจ RLS visibility ก่อนคำนวณและหยุดถ้าเกิด policy ที่อาจทำให้ผลคะแนนไม่ครบ. ไม่มีสิทธิ์ให้ gameplay อ่าน archive.
+- Reader ใช้ identity และ policy แยกจาก closer, ปฏิเสธ privilege drift, ไม่ตกกลับไปอ่าน ledger เมื่อ snapshot หาย, แยก missing จาก archive จริงที่ว่าง, ตรวจขอบ/ลำดับ/ชนิดคะแนนและใช้เลขแบบไม่เสีย precision. Output เป็น provisional เท่านั้น. Trigger อีกชั้นบังคับ row format v12 แบบไม่ระบุตัวตน (4 ช่องมาตรฐาน) และปฏิเสธชื่อหรือฟิลด์เพิ่ม; snapshot ยัง immutable. ยังไม่ได้ทำ trusted public route หรือ authorize Free/VIP reader ผ่าน Google บน hosted.
+- Native PostgreSQL 17.12 / pg 8.23.1 และ fixture separate backend roles **12/12 PASS**. ทดสอบ role ผิด, privilege/policy drift, อ่าน account/raw score ไม่ได้, ไม่ล็อก period, partial visibility, snapshot ที่ฝังชื่อจำลองถูกปฏิเสธ, readback ตรง 10 คะแนนแบบไม่ระบุตัวตน, แก้ archive ไม่ได้ พร้อม Free/VIP catch-up regressions. Native private cluster หยุดและล้างแล้ว; managed Supabase read-only ยังมี writer guard, 0 archive/3 scores รวม 70 และไม่มี rehearsal function. ไม่ติดตั้ง/Deploy, ไม่แก้ UI, main, Production หรือเงินจริง, ไม่เปิด Codespaces/schedule. ใช้ Dot, PostgreSQL local, GitHub และ Supabase read-only.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **86/97/35** · P4 **72/90/70** · P5 **25/0/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **71% / 76% / 48%** (70.60/76.25/48.42); readiness ไม่เปลี่ยนเพราะยังไม่ซ้อม archive ผ่าน managed.
+- **NEXT:** เตรียม candidate สำหรับ managed rehearsal แบบ rollback-only, ยืนยัน roles ทำงานโดยไม่ให้แตะข้อมูลจริง และไม่เผยแพร่ standings; ต้องประเมิน permission/guard exact scope ก่อนดำเนินการ.
