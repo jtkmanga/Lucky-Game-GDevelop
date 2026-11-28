@@ -1,0 +1,3 @@
+# P5 local observer skew boundary
+
+Build the packaged runtime, set PGBIN to native PostgreSQL 17, and run the local-only run-local.sh. The test uses two ordinary loopback listeners and disposable restricted fixture auth, not a hosted test. It concentrates 64 observer seats on one listener for persisted rooms owned by the other. The 65th explicit resume gets resume_wait without state; freeing one slot allows the same verified seat to resume without a second room. This proves only the explicit resume boundary and recovery. It does not exercise fresh shared-queue delivery under skew or permit higher hosted load. Next: prevent over-capacity assignments before consuming shared queue seats and test deadline behavior at the 65th observer.
