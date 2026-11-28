@@ -390,6 +390,9 @@ replace_hook('  const data=LEADERBOARD_DATA[mode];',
              '''  if(luckyPreviousArchive)$('boardScopeChip').textContent='อันดับชั่วคราว (ข้อมูลทดสอบ) · '+mode.toUpperCase();
   const data=luckyPreviousArchive?.rowsFor(mode)??LEADERBOARD_DATA[mode];''')
 
+replace_hook("document.querySelectorAll('[data-jump]').forEach(btn=>btn.addEventListener('click',()=>{navigate('lobby'); requestAnimationFrame(()=>$(btn.dataset.jump).scrollIntoView({block:'start'}));}));",
+             "document.querySelectorAll('[data-jump]').forEach(btn=>btn.addEventListener('click',()=>{navigate('lobby'); if(btn.dataset.jump==='leaderboard')luckyPreviousArchive?.retryOnExplicitOpen(); requestAnimationFrame(()=>$(btn.dataset.jump).scrollIntoView({block:'start'}));}));")
+
 # Replace the v12 local-only nickname handler, keeping the original name field/button.
 replace_hook("$('saveName').addEventListener('click',()=>{const name=$('playerName').value.trim(); if(name.length<2){toast('กรุณาใส่ชื่ออย่างน้อย 2 ตัวอักษร'); return;} state.name=name; try{localStorage.setItem('lucky-new-ui-name',name)}catch{} $('welcomeName').textContent=name; if($('localPlayer0'))$('localPlayer0').value=name; toast('บันทึกชื่อบนอุปกรณ์นี้แล้ว'); renderPlayerSlots();});",
  """$('saveName').addEventListener('click',()=>{const name=$('playerName').value.trim().slice(0,20);if(name.length<2){toast('กรุณาใส่ชื่ออย่างน้อย 2 ตัวอักษร');return;}luckyPersistPlayerName(name);});""")
