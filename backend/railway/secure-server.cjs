@@ -571,7 +571,9 @@ function scheduleSharedQueue(){
        dropQueue(e);releaseWaiter(e);send(e.ws,{type:'cancelled'});
       }
      }catch(err){console.error('Seat delivery deferred',err.code||'SEAT_DELIVERY_FAILED');}
-    }else if(e.registered&&!row?.waiting){
+    }else if(e.registered&&row&&!row.waiting){
+     // Registration can settle while watch is in flight. A socket not in
+     // that generation snapshot has no row, not evidence of expiration.
      dropQueue(e);releaseWaiter(e);e.ws.close(4000,'queue session replaced or expired');
     }
    }
