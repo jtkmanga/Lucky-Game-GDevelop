@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** Free4 local ปิดห้องที่รอไม่ครบ/ยกเลิกก่อนเริ่มและจับคู่ใหม่ได้; DB lock ไม่ตัดเวลาเทิร์นแรก. Recovery 5/5 และ 100 local soak ผ่าน. รุ่นนี้ยังไม่ Deploy. รวม **79% โค้ด / 87% ทดสอบ / 54% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** Free4 local อีก listener รับช่วงหลัง owner หยุด โดย socket เดิมเล่นต่อในห้องและที่นั่งเดิม. Recovery 7/7, 100 local soak ผ่าน. รุ่นนี้ยังไม่ Deploy. รวม **79% โค้ด / 87% ทดสอบ / 54% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `11bb1101-cd06-4dfe-bb9c-d5139ec28684` exact `56e41aa8`, health ready และ deployment Details **1 replica**, pilot REMOVED. Service desired metadata ยังค้าง QA SHA/2 replicas จาก provider rollback; ปิด flags/blank secret แบบ skipDeploys/no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** รับช่วงห้องเมื่อ owner หยุดโดยไม่บังคับ socket บนอีก replica ให้ reconnect; แยกวัดเวลารอแต่ละ poll ก่อนทดสอบ hosted เพิ่ม.
+- **งานถัดไป:** ลดเวลารอจาก preparing ถึง playable state โดยไม่เพิ่ม polling ตอน idle; รักษาการกู้ห้องข้าม listener และตรวจ cancel ช่วง queue→binding.
 
 ---
 
@@ -2155,3 +2155,13 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - **ค่าใช้จ่ายใหม่จากงานนี้ $0**: Dot/GitHub + Node/PG local เท่านั้น; ไม่เปิด Codespaces/Work runner หรือเปลี่ยน Railway/Supabase, ไม่ Deploy/migrate/เปลี่ยนจำนวน replica; ไม่ได้อ่านยอด billing ใหม่. No main/Production/payment/scheduled task. HTML v12 byte-identical SHA256 `d63ea39bc1db1796fe3f9cf268886df0f93e7ac122be1068d0c1f754dbe38975`; last hosted baseline และคำเตือน desired config คงเดิม.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **95/98/20** · P6 **0/0/0**. รวม **79% / 87% / 54%** (78.80/87.25/54.32), readiness ไม่เพิ่มจาก isolated tests.
 - **NEXT:** ทดสอบและแก้การรับช่วง room owner เมื่อเซิร์ฟเวอร์เดิมหยุดแต่ socket บนอีก replica ยังอยู่ โดยคง revision/receipt เดิมและจำกัด recovery ต่อห้อง. แยกกรณียกเลิกระหว่าง queue–binding และวัดเวลารอแต่ละ poll stage ก่อนทดสอบ hosted เพิ่ม.
+
+
+### D15 — อีกเซิร์ฟเวอร์รับช่วงห้อง Free4 โดย socket เดิมยังเล่นต่อ (28 พ.ย. 2026)
+
+- Candidate `851e1295797ed7be99ebaab17d62fcedfb8fb36f` / `qa/p5-same-socket-d15`, parent `6d01783307acdeafdef86568be45c73cc3ac2cf3`. ตรวจ GitHub blob ตรงกับไฟล์ที่ทดสอบทั้ง 7 ไฟล์. จำกัดเฉพาะ shared Free4: feed ให้สัญญาณ recoverable เมื่อ lease ของห้องเดิมหมดตาม PostgreSQL สำหรับ socket ที่ติดตามห้องอยู่ ไม่ส่ง snapshot หมดอายุหรือยึดจาก feed error/missing row. ใช้ PostgreSQL conditional lease claim ที่ตรวจ room/seat UID/current connection generation, ไม่แย่ง lease สด, คุมหนึ่ง claim ต่อห้องและพร้อมกันไม่เกินสี่ต่อ listener. คง socket/slot/revision เดิม, refresh epoch โดยไม่แสดงเหตุการณ์ซ้ำ, ใช้ receipt/lease fence ต่อเมื่อ roll. ไม่เพิ่ม schema หรือเปลี่ยน VIP/UI.
+- **Packaged Node + PostgreSQL 17 native 7/7 PASS**. สองกรณีใหม่หยุด process เจ้าของห้องจริง หลัง roll แรก: (1) รอ lease หมดตามจริงราว 30s แล้ว listener ที่ยังอยู่รับช่วงใน **168ms หลัง lease หมด**; สอง socket เดิมเห็น timeout หนึ่งครั้งและ roll ถัดไปโดยไม่ rejoin (2) เลื่อนเฉพาะ lease ของ fixture ให้หมดก่อน deadline, รับช่วง **309ms**; คง revision/deadline, ไม่ส่ง event ซ้ำและ roll ได้. ทั้งสองกรณีใช้ room/seat เดิม, ขยับ lease epoch ครั้งเดียวและตรวจจำนวน receipt ตามลำดับจริง. การ resume บน listener ใหม่แทนที่เฉพาะ socket ของ UID เดียวหลังตั้ง generation แล้ว. ทดสอบ parent เชิงลบ: socket หลุดเมื่อ lease หมด. ผู้เล่นที่เชื่อมกับ process ที่ล้มเองยังต้อง reconnect; ไม่อ้าง failover แบบทันทีหรือข้าม DB outage.
+- **Local 100 connections PASS**, active 61.705s / 25 ห้อง / 125 rolls / 75 real timeouts / 50 cross-listener reconnects / 800 matching snapshots. Queue p95 **377.91ms**, roll **341.34ms**, resume **17.41ms**, max skip lag **326ms**, 10 peak worker DB connections / 0 deadlocks. แยกเวลา p95 จาก client join ถึง preparing **114.20ms** และ preparing ถึง state **272.65ms** (ไม่บวก p95 ตรง ๆ); startup readiness/arm/read DB RTT p95 **1.35/1.22/0.83ms**. เลือกวัดและลดเวลารอหลัง preparing ก่อนแตะ pool หรือเพิ่ม replicas; ไม่สรุป speed-up/capacity hosted จาก single local run. Exact hosted-profile **local fixture 1/1 PASS**: 2+2, four-roll sync **1,014ms**, zero score writes.
+- Dot/Node/PG local และ GitHub เท่านั้น. ไม่มี external deployment/migration/change to replicas หรือ replay Google; **ค่าใช้จ่ายคลาวด์เพิ่ม $0 จากงานนี้** (ไม่ได้อ่านยอด billing ใหม่). ไม่แตะ main/Production/เงินจริง ไม่ตั้ง scheduled task. UI v12 byte-identical `d63ea39bc1db1796fe3f9cf268886df0f93e7ac122be1068d0c1f754dbe38975`. Hosted baseline/desired config warning คงเดิม; รุ่น branch นี้ยังไม่ Deploy.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **96/99/20** · P6 **0/0/0**. รวม **79% / 87% / 54%** (78.90/87.35/54.32); ไม่เพิ่ม readiness จากหลักฐาน local.
+- **NEXT:** ลดเวลารอ preparing→state โดยทดสอบ debounce ของการเริ่ม/ส่ง state เทียบ baseline โดยไม่เพิ่ม idle poll หรือลด readiness safeguards. คงเปิดงานแยกเรื่อง cancel ในช่วง queue→binding; ยังต้อง exact hosted write/cost scope ก่อนยืนยัน capacity จริง.
