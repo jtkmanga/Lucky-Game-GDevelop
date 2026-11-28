@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** P5 hosted Free4 candidate `5d149df7` ผ่าน native exact prepare/play/cutoff/cleanup. Staging ยัง baseline, 4 Google QA accounts eligible จาก read-only. รออนุมัติ exact 2-replica/4-account pilot เท่านั้น. รวม **78% โค้ด / 86% ทดสอบ / 52% พร้อมจริง**.
+**Checkpoint ล่าสุด 28 พ.ย. 2026 (D15):** เจ้าของอนุมัติ `5d149df7` แต่ preflight พบ hosted profile ไม่แยก Google sessions ใน browser เดิม จึงไม่ Deploy. รุ่นแก้ `041db587` ผ่าน native HTTP/WebSocket/SQL; รอ exact approval ใหม่. รวม **78% โค้ด / 86% ทดสอบ / 52% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** runtime `0b747042-0947-4e16-8bea-5a644f5f15b8` exact `56e41aa8` SUCCESS / 1 replica / health ready `draft-auth-required`; desired source ยัง pin archive QA `5b95eb2e` แต่ flags ปิดและ credentials ถูกยกเลิกแล้ว ห้าม Redeploy desired ตรง.
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** exact owner approval สำหรับ `5d149df71bc63097a73569c14e5a0a458a0d7ecb` และ pinned SQL/2 replicas/4 Google QA/≤15 นาที; ยืนยันแผนและ allowance live ก่อน staging apply. หากยืนยันขอบเขตหรือค่าใช้จ่ายไม่ได้ ห้ามเปลี่ยน Staging.
+- **งานถัดไป:** exact Staging approval สำหรับรุ่นแก้ `041db58724fcc58ac78bff19002d533b1d6cc11e`; ใช้แผนเดิม 4 Google QA, 2 replicas ชั่วคราว, ≤15 นาที, ≤USD 0.25 จาก allowance เดิมและ verified rollback. ห้าม Deploy `5d149df7` เพื่อการทดสอบสี่แท็บใน browser เดิม.
 
 ---
 
@@ -2105,3 +2105,13 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - Read-only live: Railway `0b747042-0947-4e16-8bea-5a644f5f15b8` SUCCESS `56e41aa8b6d70fc024e59d97bcad47de6a558f88`, no staged patch. Isolated Supabase exact 1 historical Free4/4 QA/4 Google-only, 0 playing/archive, ledger 3 events/70 points, no public scoped base table policies, no scratch schemas/dedicated writer. ไม่ deploy/apply/change credentials/replicas/งบ/Production/main/เงินจริง. เครื่องมือ Dot, GitHub, Node/PostgreSQL local, Railway/Supabase read-only.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 **100/100/ไม่เกี่ยว** · P1 **90/95/80** · P2 **90/98/65** · P3 **88/98/46** · P4 **76/95/77** · P5 **88/88/0** · P6 **0/0/0**. ถ่วงน้ำหนักเดิม **78% / 86% / 52%** (78.10/86.25/52.21); readiness **52%**, ไม่ใช่ production/scale approval.
 - **NEXT / owner action:** approve exact hosted 4-account staging pilot, pinned SQL and temporary 2 replicas for ≤15min, incremental cap proposal USD 0.25 from existing allowance *only*: check remaining balance/current plan/billing evidence and rollback before any mutation. Follow platform approvals. Abort if limits/routing unverified; restore 1 replica, revoke roles and cleanup exact. No new plan, service, paid upgrade, payment, Production, 100 hosted load or 10K. Runbook `qa/p5-hosted-d15/README.md`.
+
+
+### D15 — พบ browser preflight blocker ก่อน Deploy; แก้ Google tab isolation (28 พ.ย. 2026)
+
+- เจ้าของอนุมัติ `5d149df71bc63097a73569c14e5a0a458a0d7ecb` สำหรับ 4 Google QA / 2 replicas / ≤15 min / ≤$0.25 จากวงเงินเดิม. Read-only Railway dashboard เห็น trial credit **$4.97** ณ เวลาตรวจ, 1 replica baseline `0b747042-0947-4e16-8bea-5a644f5f15b8` `56e41aa8` SUCCESS + rollback available, no staged patch. Isolated DB ยืนยัน roster Google-only 4 eligible, closed binding 1, 0 playing/archive, 3 ledger events/70 points, no scratch schema/writer; operator มี privilege สร้าง role และเป็นเจ้าของ 3 RLS tables. ไม่ได้สร้าง patch, apply SQL, เปิด credential หรือ deploy; ไม่มี rollout หรือค่าใช้จ่ายส่วนเพิ่มจาก pilot (ไม่ประเมิน baseline spend).
+- Native HTTP test บน source exact เดิม FAIL: `/api/supabase-config` ค่า `pilotTabIsolation` ที่คาด true กลับ undefined เมื่อเปิด hosted P5. Generated client จึงเลือก Supabase client ที่เก็บ session ร่วม แทน per-tab PKCE/sessionStorage; ไม่เหมาะกับแผนสี่บัญชีในเบราว์เซอร์เดียว. ไม่มี hosted result หรือ Google login failure ที่สังเกตในรอบนี้.
+- รุ่นแก้ `041db58724fcc58ac78bff19002d533b1d6cc11e` บน `qa/p5-hosted-free4-tab-isolation-d15` (3 ไฟล์ readback ตรง) ส่ง flag สำหรับ hosted QA โดย default เดิม; เพิ่ม `P5_QA_DELIVERY` เฉพาะ start/resume ส่ง seat/revision/listener ephemeral/event ไม่บันทึก UID/token/ชื่อ. Logs คือ send attempt ต้องตรวจพร้อม state ฝั่งผู้เล่นและ DB receipt. Artifact SQL PREPARE/CLEANUP blobs คงเดิม; generated v12 byte-identical (`d63ea39bc1db1796fe3f9cf268886df0f93e7ac122be1068d0c1f754dbe38975`).
+- Native exact hosted-profile **1/1 PASS**: HTTP config สอง listener, 2+2 state ตรง audit, 4 roll receipts / 0 scores, sync **1,009ms local**, cutoff/expiry/cleanup ผ่าน. Shared Free4 regression **3/3 PASS**, 100 local sockets/25 rooms/100 rolls/400 matching snapshots, burst **4,299ms local**. ไม่ใช่ 100 hosted CCU หรือทดสอบ Google จริง. เครื่องมือ Dot, Node/PostgreSQL, GitHub, Railway/Supabase read-only และ Browser read-only dashboard.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 100/100/ไม่เกี่ยว · P1 90/95/80 · P2 90/98/65 · P3 88/98/46 · P4 76/95/77 · P5 88/88/0 · P6 0/0/0. ถ่วงน้ำหนัก **78% / 86% / 52%** (78.10/86.25/52.21), คงเพราะยังไม่รัน hosted. ไม่แตะ Production/main/UI v12/paid plan/เงินจริง.
+- **NEXT owner action:** ขออนุมัติ exact รุ่นแก้ภายใต้ scope เดิม; ไม่ใช้อนุมัติ SHA เดิมแทน. ก่อน stage/apply ตรวจ allowance และ baseline ซ้ำ และปฏิบัติตาม platform confirmation.
