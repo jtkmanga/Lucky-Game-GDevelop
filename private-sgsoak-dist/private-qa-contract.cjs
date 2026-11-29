@@ -42,7 +42,7 @@ function platform(m,kind,env){
 function tickets(m,encoded,now=Date.now){
  if(typeof encoded!=='string'||!/^[a-f0-9]{64}$/.test(encoded))throw Error('SGSOAK_KEY_REJECTED');
  const key=Buffer.from(encoded,'hex'),uids=new Set(m.roster);
- const mac=(kind,uid,serviceSide)=>createHmac('sha256',key).update(JSON.stringify([m.run,m.environment,m.expiry,kind,uid,serviceSide])).digest('hex');
+ const mac=(kind,uid,serviceSide,room=null)=>createHmac('sha256',key).update(JSON.stringify([m.run,m.environment,m.expiry,kind,uid,serviceSide,room])).digest('hex');
  function current(){const at=now();if(at<m.armedAt||at>=m.intake)throw Error('SGSOAK_WINDOW_CLOSED');}
  function side(k){if(k!=='a'&&k!=='b')throw Error('SGSOAK_TICKET_REJECTED');}
  function match(got,want){
@@ -51,13 +51,17 @@ function tickets(m,encoded,now=Date.now){
  return {
   header(k){current();side(k);return mac('upgrade','',k);},
   checkHeader(value,k){current();side(k);return match(value,mac('upgrade','',k));},
-  issue(uid,k){current();side(k);if(!uids.has(uid))throw Error('SGSOAK_TICKET_REJECTED');return uid+'.'+mac('join',uid,k);},
+  issue(uid,k,room=null){
+   current();side(k);if(!uids.has(uid)||(room!==null&&!UUID.test(room)))throw Error('SGSOAK_TICKET_REJECTED');
+   return uid+'.'+mac(room===null?'join':'resume',uid,k,room);
+  },
   identify(msg,k){
    current();side(k);
-   if(msg?.type!=='join'||msg.mode!=='free'||Object.hasOwn(msg,'resumeRoomId')||typeof msg.accessToken!=='string'||msg.accessToken.length!==101)
+   const resume=msg&&Object.hasOwn(msg,'resumeRoomId'),room=resume?msg.resumeRoomId:null;
+   if(msg?.type!=='join'||msg.mode!=='free'||(resume&&(typeof room!=='string'||!UUID.test(room)))||typeof msg.accessToken!=='string'||msg.accessToken.length!==101)
     throw Error('SGSOAK_TICKET_REJECTED');
    const [uid,sig]=msg.accessToken.split('.');
-   if(!uids.has(uid)||!match(sig,mac('join',uid,k)))throw Error('SGSOAK_TICKET_REJECTED');
+   if(!uids.has(uid)||!match(sig,mac(resume?'resume':'join',uid,k,room)))throw Error('SGSOAK_TICKET_REJECTED');
    return {uid};
   },
  };

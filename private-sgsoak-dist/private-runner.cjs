@@ -17,7 +17,7 @@ async function runSoak(m,auth,fixture){
  const control=new AbortController(),signal=control.signal;setMaxListeners(130,signal);
  const clients=[],report=createReport(),traffic=coverage();
  const boot=performance.now();
- let activeAt,cutoff,heartbeat,hard,activeRooms=0,finishes=0,rematches=0,rematchChain=Promise.resolve(), ending=false;
+ let activeAt,cutoff,heartbeat,hard,activeRooms=0,finishes=0,rematches=0,reconnects=0,skips=0,rematchChain=Promise.resolve(), ending=false;
  const elapsed=()=>performance.now()-activeAt;
  const withinWindow=()=>!ending&&!signal.aborted&&elapsed()<duration;
  function fail(code){if(!signal.aborted)control.abort(Error(code));}
@@ -25,8 +25,9 @@ async function runSoak(m,auth,fixture){
  function sample(){
   if(!withinWindow())return;
   const n=clients.filter(c=>c.ws.readyState===WebSocket.OPEN).length;
-  traffic.observe({atMs:elapsed(),openSockets:n,activeRooms});
-  if(n!==100)fail('SOAK_CONNECTIVITY_LOSS');
+  const plannedReconnects=clients.filter(c=>c.planned&&c.ws.readyState!==WebSocket.OPEN).length;
+  traffic.observe({atMs:elapsed(),openSockets:n,activeRooms,plannedReconnects});
+  if(n+plannedReconnects!==100)fail('SOAK_CONNECTIVITY_LOSS');
  }
  function frame(c,p){
   if(!p||typeof p.type!=='string'||p.type==='error')return fail('SOAK_SERVER_REFUSED');
@@ -34,17 +35,21 @@ async function runSoak(m,auth,fixture){
   if(c.inbox.length>=5)return fail('SOAK_INBOX_OVERFLOW');
   c.inbox.push(p);
  }
- async function open(uid,i){
-  const side=i%2?'b':'a',headers={'x-lucky-qa-admission':auth.header(side)};
-  const ws=new WebSocket(m.urls[i%2],{headers,followRedirects:false,handshakeTimeout:5000,maxPayload:131072});
-  const c={ws,uid,side,inbox:[],name:'QA player '+(i+1)};clients.push(c);
-  ws.on('close',()=>{if(!ending)fail('SOAK_SOCKET_CLOSED');});
-  ws.on('error',()=>{if(!ending)fail('SOAK_SOCKET_ERROR');});
-  ws.on('message',raw=>{try{frame(c,JSON.parse(raw.toString()));}catch{fail('SOAK_BAD_FRAME');}});
+ async function wire(c){
+  const side=c.side,headers={'x-lucky-qa-admission':auth.header(side)};
+  const ws=new WebSocket(m.urls[side==='a'?0:1],{headers,followRedirects:false,handshakeTimeout:5000,maxPayload:131072});
+  c.ws=ws;
+  ws.on('close',()=>{if(!ending&&c.ws===ws&&!c.planned)fail('SOAK_SOCKET_CLOSED');});
+  ws.on('error',()=>{if(!ending&&c.ws===ws)fail('SOAK_SOCKET_ERROR');});
+  ws.on('message',raw=>{if(c.ws===ws)try{frame(c,JSON.parse(raw.toString()));}catch{fail('SOAK_BAD_FRAME');}});
   await once(ws,'open',{signal});return c;
  }
- async function take(c,want){
-  const until=performance.now()+9500;
+ async function open(uid,i){
+  const c={uid,side:i%2?'b':'a',inbox:[],name:'QA player '+(i+1),planned:false};clients.push(c);
+  return wire(c);
+ }
+ async function take(c,want,waitMs=9500){
+  const until=performance.now()+waitMs;
   while(performance.now()<until){
    signal.throwIfAborted();
    if(c.inbox.length){
@@ -97,12 +102,48 @@ async function runSoak(m,auth,fixture){
    r.last=one;
   }catch(e){done('failed',elapsed());throw e;}
  }
- async function lifecycle(r){
+ async function exercise(r){
+  const p=r.last,seat=(p.game.current+1)%4,c=r.players[seat],old=c.ws;
+  if(Date.now()>p.deadline-6500||p.deadline-Date.now()+3200>=duration-elapsed())return;
+  c.planned=true;const started=elapsed();
+  try{
+   const closed=once(old,'close',{signal});old.close();
+   // Bounded close, not a retry or a new concurrent socket allocation.
+   let timer;
+   try{await Promise.race([closed,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('SOAK_RECONNECT_CLOSE')),1700);})]);}
+   finally{clearTimeout(timer);}
+   sample();
+   await wire(c);
+   c.ws.send(JSON.stringify({type:'join',mode:'free',name:c.name,resumeRoomId:r.id,accessToken:auth.issue(c.uid,c.side,r.id)}));
+   const resumed=await take(c,x=>x.event?.type==='resume'&&x.roomId===r.id&&x.revision===p.revision,6200);
+   check(p.game,resumed,'live');
+   if(resumed.seat!==seat||resumed.deadline!==p.deadline)throw Error('SOAK_RESUME_DIVERGENCE');
+   reconnects++;
+   let at=elapsed();if(at<duration)report.add({kind:'resume',atMs:at,latencyMs:at-started});
+   c.planned=false;
+   const packets=await Promise.all(r.players.map(x=>take(x,v=>v.roomId===r.id&&v.revision===p.revision+1&&v.event?.type==='timeout',23000)));
+   const one=packets[0];
+   if(one.game.over||one.game.current!==(p.game.current+1)%4||Date.now()<p.deadline||
+     !isDeepStrictEqual(one.game.players,p.game.players)||!isDeepStrictEqual(one.game.board,p.game.board))
+    throw Error('SOAK_TIMEOUT_DIVERGENCE');
+   packets.forEach((v,i)=>{
+    check(one.game,v,'live');if(v.seat!==i||v.deadline!==one.deadline)throw Error('SOAK_TIMEOUT_DIVERGENCE');
+   });
+   skips++;r.last=one;
+   at=elapsed();if(at<duration)report.add({kind:'skip',atMs:at,latencyMs:Math.max(0,Date.now()-p.deadline)});
+  }finally{c.planned=false;}
+ }
+ async function lifecycle(r,index){
+  let exercised=false;
   while(withinWindow()){
    await delay(cadence);
    if(!withinWindow())return;
    await turn(r);
-   if(!r.last.game.over)continue;
+   if(!r.last.game.over){
+    const due=loopback?(fixture?.exercise===true&&index===0):elapsed()>=45000+index*120000;
+    if(!exercised&&due){await exercise(r);exercised=true;}
+    continue;
+   }
    activeRooms--;finishes++;
    const previous=r;
    const job=rematchChain.then(async()=>{
@@ -130,14 +171,14 @@ async function runSoak(m,auth,fixture){
   heartbeat=setInterval(()=>{
    try{
     sample();
-    if(!loopback&&withinWindow())console.log('SGSOAK_HEARTBEAT '+JSON.stringify({elapsedMs:Math.floor(elapsed()),activeRooms,sockets:clients.filter(c=>c.ws.readyState===WebSocket.OPEN).length}));
+    if(!loopback&&withinWindow())console.log('SGSOAK_HEARTBEAT '+JSON.stringify({elapsedMs:Math.floor(elapsed()),activeRooms,reconnects,skips,sockets:clients.filter(c=>c.ws.readyState===WebSocket.OPEN).length}));
    }catch{fail('SOAK_TELEMETRY');}
   },2000);
   // End new work at the configured duration, then drain in-flight actions.
   cutoff=setTimeout(()=>{ending=true;},duration);
   hard=setTimeout(()=>fail('SOAK_DRAIN_DEADLINE'),duration+12000);
   await Promise.all(initial.map(lifecycle));signal.throwIfAborted();
-  return {durationMs:duration,allReadyMs,attempts:clients.length,initialRooms:25,finishes,rematches,
+  return {durationMs:duration,allReadyMs,attempts:clients.length,initialRooms:25,finishes,rematches,reconnects,skips,
    coverage:traffic.snapshot(),latency:report.snapshot()};
  }finally{
   ending=true;clearInterval(heartbeat);clearTimeout(cutoff);clearTimeout(hard);

@@ -342,7 +342,9 @@ CREATE POLICY qa_cutoff_game_room ON lg_p5p_game.rooms AS RESTRICTIVE TO @WRITER
 CREATE POLICY qa_cutoff_receipt ON lg_p5p_game.turn_receipts AS RESTRICTIVE TO @WRITER@
  USING(lg_p5p_scope.live() AND lg_p5p_scope.contains_room(room_id))
  WITH CHECK(lg_p5p_scope.write_window() AND lg_p5p_scope.contains_room(room_id)
-  AND revision BETWEEN 1 AND 1200 AND actor_index BETWEEN 0 AND 3 AND event_type='roll' AND jsonb_typeof(award_events)='array' AND jsonb_array_length(award_events)<=2);
+  AND revision BETWEEN 1 AND 1200 AND actor_index BETWEEN 0 AND 3 AND (
+   (event_type='roll' AND roll BETWEEN 1 AND 6 AND jsonb_typeof(award_events)='array' AND jsonb_array_length(award_events)<=2)
+   OR (event_type='timeout' AND roll IS NULL AND award_events='[]'::jsonb)));
 CREATE POLICY qa_cutoff_queue ON lg_p5p_queue.waiting AS RESTRICTIVE TO @WRITER@
  USING(lg_p5p_scope.live() AND mode='free' AND lg_p5p_scope.admitted(uid))
  WITH CHECK(lg_p5p_scope.write_window() AND mode='free' AND lg_p5p_scope.admitted(uid));
