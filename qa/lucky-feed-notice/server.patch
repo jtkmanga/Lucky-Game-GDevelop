@@ -1,0 +1,72 @@
+--- a/backend/railway/remote-room-feed.cjs
++++ b/backend/railway/remote-room-feed.cjs
+@@ -12,18 +12,29 @@
+   const r=await pool.query(`SELECT q.uid AS subscriber_uid,r.room_id,
+      ${recover?"(q.recover AND r.status='playing' AND (r.lease_until IS NULL OR r.lease_until<=statement_timestamp()))":"false"} AS recoverable,
+      r.revision::text,r.lease_epoch::text,r.game_state,r.deadline_ms,r.status,
+-     (s.n-1)::int AS seat,t.event_type,t.actor_index,t.roll,t.outcome
+-    FROM unnest($1::uuid[],$2::uuid[],$3::boolean[],$4::boolean[]) q(room_id,uid,forming,recover)
++     (s.n-1)::int AS seat,t.event_type,t.actor_index,t.roll,t.outcome,hist.lucky_notice
++    FROM unnest($1::uuid[],$2::uuid[],$3::boolean[],$4::boolean[],$5::bigint[]) q(room_id,uid,forming,recover,since)
+     JOIN lg_p5p_game.rooms r USING(room_id)
+     CROSS JOIN LATERAL jsonb_array_elements(r.seats) WITH ORDINALITY s(seat,n)
+     LEFT JOIN lg_p5p_game.turn_receipts t ON t.room_id=r.room_id AND t.revision=r.revision
++    LEFT JOIN LATERAL (
++      SELECT (jsonb_agg(jsonb_build_object('revision',h.revision::text,'points',a.fact->'points')))->0 AS lucky_notice
++      FROM lg_p5p_game.turn_receipts h
++      CROSS JOIN LATERAL jsonb_array_elements(h.award_events) AS a(fact)
++      WHERE q.since IS NOT NULL AND r.revision-q.since>1
++        AND h.room_id=r.room_id AND h.revision BETWEEN GREATEST(q.since+1,r.revision-31) AND r.revision
++        AND h.event_type='roll' AND h.actor_index=s.n-1
++        AND a.fact->>'kind'='lucky_box' AND a.fact->>'uid'=q.uid::text
++        AND a.fact->'points'=h.outcome->'reward'
++      HAVING count(*)=1
++    ) hist ON true
+     WHERE r.mode='free' AND s.seat->>'uid'=q.uid::text
+       AND NOT (r.game_state ? '_free4CutoffV1') AND
+       ((r.status='playing' AND r.lease_until>statement_timestamp()) OR
+        ${recover?"(q.recover AND r.status='playing' AND (r.lease_until IS NULL OR r.lease_until<=statement_timestamp())) OR":""}
+        (q.forming AND r.status='closed' AND r.revision=0 AND r.deadline_ms IS NULL) OR
+        (r.status='finished' AND t.event_type='roll' AND r.updated_at>clock_timestamp()-interval '30 seconds'))`,[
+-    entries.map(x=>x.roomId),entries.map(x=>x.uid),entries.map(x=>x.forming===true),entries.map(x=>x.recover===true)
++    entries.map(x=>x.roomId),entries.map(x=>x.uid),entries.map(x=>x.forming===true),entries.map(x=>x.recover===true),entries.map(x=>x.since??null)
+   ]);
+   return r.rows;
+  }
+--- a/backend/railway/secure-server.cjs
++++ b/backend/railway/secure-server.cjs
+@@ -345,8 +345,8 @@
+  if(!batch.length)return scheduleObservation();
+  observeBusy=true;nextFormingProbe=now+FORMING_PROBE_MS;
+  try{
+-  const rows=await store.readRemoteRoomFeed.batch(batch.map(({uid,roomId,forming})=>({
+-   uid,roomId,forming,recover:regular&&Boolean(sharedQueue)
++  const rows=await store.readRemoteRoomFeed.batch(batch.map(({uid,roomId,forming,since})=>({
++   uid,roomId,forming,since:since(),recover:regular&&Boolean(sharedQueue)
+   })));
+   const byUid=new Map(),ambiguous=new Set();
+   for(const row of rows){
+@@ -399,8 +399,14 @@
+   const event=first?{type:rev===0n?firstEvent:'resume'}:
+    (e>epoch&&rev>revision+1n)?{type:'resume'}:r.event_type==='timeout'?{type:'timeout'}:
+    {type:'roll',actor:r.actor_index,dice:r.roll,outcome:r.outcome};
++  const lucky=r.lucky_notice, noticeRevision=Number(lucky?.revision);
++  const notify=!first&&rev-revision>1n&&typeof lucky?.revision==='string'&&
++   Number.isSafeInteger(noticeRevision)&&noticeRevision>Number(revision)&&noticeRevision<=Number(rev)&&
++   Number(rev)-noticeRevision<32&&Number.isSafeInteger(lucky.points)&&lucky.points>0&&
++   !(noticeRevision===Number(rev)&&event.type==='roll'&&event.actor===r.seat);
+   if(ws.bufferedAmount>=262144)throw Error('observer backpressure');
+-  send(ws,{type:'state',roomId,revision:Number(rev),seat:r.seat,game,deadline:r.deadline_ms===null?null:Number(r.deadline_ms),event});
++  send(ws,{type:'state',roomId,revision:Number(rev),seat:r.seat,game,deadline:r.deadline_ms===null?null:Number(r.deadline_ms),event,
++   ...(notify?{committedLucky:{revision:noticeRevision,points:lucky.points}}:{})});
+   revision=rev;epoch=e;
+  };
+  const fail=()=>{
+@@ -423,6 +429,7 @@
+  };
+  const entry={ws,uid,roomId,forming:Boolean(sharedQueue&&initial.revision==='0'&&initial.deadline_ms===null),
+   probeFrom:Infinity,probeUntil:0,stop,fail,deliver,current,recoveryFailures:0,
++  since:()=>revision<0n?null:String(revision),
+   roll:()=>requestRelayRoll(ws,String(epoch),String(revision))};
+  if(store.rollMailbox&& !await bindRollSocket(ws,uid,roomId,()=>!shuttingDown&&stillCurrent(),generation))return false;
+  if(ws.readyState!==WebSocket.OPEN||shuttingDown||!stillCurrent())return false;
