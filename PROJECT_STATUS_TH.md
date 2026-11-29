@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [Railway Singapore เล่นจบ/จับคู่ใหม่ผ่าน](qa/p5-hosted-sustained-readiness/NATURAL_HOSTED_PASS_TH.md) `6e690d4`: 2 เกมจบ, 2 rematches, 172 receipts, p95/p99 389/393ms, Dashboard $0.0002, 3/3 removed, DB QA 0/0/0. เริ่มเก็บข้อมูลแบ่งช่วงสำหรับรุ่น 1h. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**; 1h/10K ยังไม่รัน.
+**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [ตรวจจับห้องค้างและ coverage ของ soak ผ่านในเครื่อง](qa/p5-hosted-sustained-readiness/ROOM_HEALTH_TH.md) เพิ่ม $0; [Railway เล่นจบ/จับคู่ใหม่](qa/p5-hosted-sustained-readiness/NATURAL_HOSTED_PASS_TH.md) ยังคงผ่าน. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**; 1h/10K ยังไม่รัน.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -2633,3 +2633,8 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 ### D15 — Railway Singapore natural game 8/2 PASS
 
 - [ผล](qa/p5-hosted-sustained-readiness/NATURAL_HOSTED_PASS_TH.md): 2 เกมจบ/2 rematches, 172 durable receipts, roll p95/p99 389/393ms; Dashboard $0.0002, 3/3 removed และ QA 0/0/0, token revoked. P0–P6 รวม 79.20/87.35/55.37 คงเดิม. เริ่มออกแบบเก็บหลักฐานทุก 5 นาทีสำหรับ 1h, unit 2/2.
+
+
+### D15 — ตรวจจับห้องค้างแยกจาก receipts รวม
+
+- [ผล](qa/p5-hosted-sustained-readiness/ROOM_HEALTH_TH.md): supervisor 7/7, PG17 1/1, coverage 2/2; $0 เพิ่ม. P0–P6 รวม 79.20/87.35/55.37 คงเดิม. ยังไม่เปิด Railway ใหม่.

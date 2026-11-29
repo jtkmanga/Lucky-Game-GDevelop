@@ -16,12 +16,12 @@ function observeChild(child){
  });
 }
 async function supervise({child,durable,telemetry,now=()=>performance.now(),config={}}){
- const {activeMs=LIMITS.activeMs,pollMs=2000,queryMs=1200,quietMs=45000,graceMs=3000}=config;
+ const {activeMs=LIMITS.activeMs,pollMs=2000,queryMs=1200,quietMs=45000,graceMs=3000,requireRoomHealth=false}=config;
  const ns=[activeMs,pollMs,queryMs,quietMs,graceMs];
  if(!ns.every(x=>Number.isSafeInteger(x)&&x>0)||activeMs>LIMITS.activeMs||
   pollMs>5000||queryMs>3000||quietMs>45000||graceMs>5000||
-  typeof durable!=='function'||typeof telemetry!=='function')throw Error('invalid supervisor configuration');
- const created=now(),end=observeChild(child);let ended=false,lastProgress=created,old=null,lastReconnects=0,roomDrift=0,checks=0,ticks=0,timer;
+  typeof requireRoomHealth!=='boolean'||typeof durable!=='function'||typeof telemetry!=='function')throw Error('invalid supervisor configuration');
+ const created=now(),end=observeChild(child);let ended=false,lastProgress=created,old=null,lastReconnects=0,roomDrift=0,overdueStreak=0,checks=0,ticks=0,timer;
  end.then(()=>{ended=true;},()=>{ended=true;});
  const cutoff=new Promise(resolve=>{timer=setTimeout(()=>resolve('STOP_TIME_COMPLETE'),activeMs);});
  let current=true;
@@ -41,6 +41,14 @@ async function supervise({child,durable,telemetry,now=()=>performance.now(),conf
    const verdict=decide({elapsedMs,ageMs,listeners:wire.listeners,rooms:db.rooms,
     roomsCreated:db.roomsCreated,receipts:db.receipts,reconnects:wire.reconnects,
     badStates:wire.badStates,paused:wire.paused});
+   if(requireRoomHealth){
+    const counts=[db.playableRooms,db.formingRooms,db.overdueRooms,db.maxOverdueMs];
+    if(!counts.every(x=>Number.isSafeInteger(x)&&x>=0)||db.playableRooms+db.formingRooms!==db.rooms||
+       db.overdueRooms>db.playableRooms||(db.overdueRooms?db.maxOverdueMs<=2500:db.maxOverdueMs!==0))
+     return 'STOP_INVALID_ROOM_HEALTH';
+    overdueStreak=db.overdueRooms?overdueStreak+1:0;
+    if(overdueStreak>=3)return 'STOP_OVERDUE_ROOM';
+   }
    if(verdict!=='CONTINUE')return verdict;
    roomDrift=db.rooms===wire.rooms?0:roomDrift+1;
    if(db.revisionSum!==db.receipts||roomDrift>=3)return 'STOP_DIVERGENCE';

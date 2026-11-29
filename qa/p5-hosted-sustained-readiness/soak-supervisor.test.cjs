@@ -49,3 +49,17 @@ test('rejects regressions and binds independent query to the exact run',async t=
  a.deepEqual(await probe(),both(1));a.deepEqual(seen,[run]);
  await a.rejects(boundProbe({query:()=>({rows:[]})},run),/scope mismatch/);
 });
+test('continued writes in other rooms do not mask an overdue room',async t=>{
+ const c=await child(t,false);let i=0;
+ const r=await supervise({child:c,durable:()=>({...both(++i),playableRooms:24,formingRooms:1,overdueRooms:1,maxOverdueMs:2700}),
+  telemetry:wire,config:{...fast,requireRoomHealth:true}});
+ a.equal(r.reason,'STOP_OVERDUE_ROOM');a.equal(i,3);a.equal(r.childStopped,true);
+});
+test('forming and a transient overdue observation do not stop ordinary progress',async t=>{
+ const c=await child(t,false);let i=0;
+ const r=await supervise({child:c,durable:()=>{
+  const n=++i,overdue=n===2||n===4;
+  return {...both(n),playableRooms:24,formingRooms:1,overdueRooms:overdue?1:0,maxOverdueMs:overdue?2700:0};
+ },telemetry:wire,config:{...fast,activeMs:150,requireRoomHealth:true}});
+ a.equal(r.reason,'STOP_TIME_COMPLETE');a.ok(i>=4);
+});

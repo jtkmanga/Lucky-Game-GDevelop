@@ -17,10 +17,10 @@ test('disposable PG17 evidence independently controls child shutdown',{timeout:7
  CREATE SCHEMA lg_p5p_scope; CREATE SCHEMA lg_p5p_game;
  REVOKE ALL ON SCHEMA lg_p5p_scope,lg_p5p_game FROM PUBLIC;
  CREATE TABLE lg_p5p_scope.marker(singleton boolean PRIMARY KEY CHECK(singleton), run_id uuid NOT NULL);
- CREATE TABLE lg_p5p_game.rooms(id uuid PRIMARY KEY,status text NOT NULL,revision int NOT NULL);
+ CREATE TABLE lg_p5p_game.rooms(id uuid PRIMARY KEY,status text NOT NULL,revision int NOT NULL,deadline_ms bigint);
  CREATE TABLE lg_p5p_game.turn_receipts(room_id uuid NOT NULL,revision int NOT NULL,PRIMARY KEY(room_id,revision));
  INSERT INTO lg_p5p_scope.marker VALUES(true,'${run}');
- INSERT INTO lg_p5p_game.rooms VALUES('${room}','playing',0);
+ INSERT INTO lg_p5p_game.rooms VALUES('${room}','playing',0,null);
  GRANT USAGE ON SCHEMA lg_p5p_scope,lg_p5p_game TO lucky_probe_local;
  GRANT SELECT ON lg_p5p_scope.marker,lg_p5p_game.rooms,lg_p5p_game.turn_receipts TO lucky_probe_local;`);
  const dsn=new URL(u.href);dsn.username='lucky_probe_local';dsn.password=pw;
@@ -55,9 +55,20 @@ test('disposable PG17 evidence independently controls child shutdown',{timeout:7
  const wrong=await supervise({child:d,durable:rd,telemetry:wire,config});
  a.equal(wrong.reason,'STOP_DIVERGENCE');a.equal(wrong.checks,0);
  a.equal(quiet.childStopped,true);a.equal(wrong.childStopped,true);
+ // An independent DB clock, with one overdue and one forming room;
+ // timestamps of finished rooms must not count.
+ await admin.query(`UPDATE lg_p5p_game.rooms SET deadline_ms=0 WHERE id='${room}';
+ INSERT INTO lg_p5p_game.rooms VALUES(gen_random_uuid(),'playing',0,null);
+ INSERT INTO lg_p5p_game.rooms VALUES(gen_random_uuid(),'finished',0,0);`);
+ const view=await boundProbe(reader,run,{roomHealth:true})();
+ a.deepEqual([view.rooms,view.playableRooms,view.formingRooms,view.overdueRooms],[2,1,1,1]);
+ a.ok(view.maxOverdueMs>2500);
+ await admin.query("UPDATE lg_p5p_game.rooms SET deadline_ms=floor(extract(epoch FROM statement_timestamp())*1000)::bigint+20000 WHERE status='playing' AND deadline_ms IS NOT NULL");
+ const healthy=await boundProbe(reader,run,{roomHealth:true})();
+ a.deepEqual([healthy.overdueRooms,healthy.maxOverdueMs],[0,0]);
  await reader.end();open=false;
  await admin.query('DROP TABLE lg_p5p_game.turn_receipts,lg_p5p_game.rooms,lg_p5p_scope.marker; DROP SCHEMA lg_p5p_scope,lg_p5p_game; DROP ROLE lucky_probe_local;');
  const result=await admin.query("SELECT (SELECT count(*)::int FROM pg_namespace WHERE nspname IN ('lg_p5p_game','lg_p5p_scope')) schemas,(SELECT count(*)::int FROM pg_roles WHERE rolname='lucky_probe_local') roles,(SELECT count(*)::int FROM pg_stat_activity WHERE usename='lucky_probe_local') sessions");
  a.deepEqual(result.rows,[{schemas:0,roles:0,sessions:0}]);
- t.diagnostic('SUPERVISOR_PROOF '+JSON.stringify({quiet,wrong,committed:1,readerCannotWrite:true,wrongRunRefused:true,rollbackUnchanged:true,zero:result.rows[0]}));
+ t.diagnostic('SUPERVISOR_PROOF '+JSON.stringify({quiet,wrong,committed:1,readerCannotWrite:true,wrongRunRefused:true,rollbackUnchanged:true,overdueReadback:true,zero:result.rows[0]}));
 });
