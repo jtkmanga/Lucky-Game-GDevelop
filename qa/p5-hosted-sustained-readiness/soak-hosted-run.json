@@ -1,0 +1,22 @@
+{
+  "status": "RUNNING_NOT_ACCEPTED",
+  "release": "61a8c1aa5c4583f338101ab11bd7a6a8b3e92078",
+  "scope": {
+    "projectId": "5d695e45-30fe-4b08-b0d0-0b0d250937eb",
+    "environmentId": "5b20358b-fb67-464d-81db-745898d12136"
+  },
+  "deployments": {
+    "a": "de69bc79-1c52-4dc0-8cdb-8c744f593882",
+    "b": "a56446ea-4880-4848-afc7-744de47722b1",
+    "runner": "08331ffd-3603-4cb1-ba39-820c9905c05e"
+  },
+  "approvedUsd": 0.5,
+  "players": 100,
+  "rooms": 25,
+  "observedHeartbeat": "2026-11-29T14:28:14.474567790Z",
+  "observedReadyAfterMs": 6003,
+  "deadline": "2026-11-29T15:35:45.710Z",
+  "hardStop": "2026-11-29T15:32:45.710Z",
+  "dataIntakeStop": "2026-11-29T15:34:11.840Z",
+  "releaseReadiness": 55.37
+}
