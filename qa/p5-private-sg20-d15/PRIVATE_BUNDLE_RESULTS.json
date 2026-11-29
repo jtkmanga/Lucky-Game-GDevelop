@@ -1,0 +1,49 @@
+{
+  "unitPass": 14,
+  "localNativeRuns": [
+    {
+      "attempts": 20,
+      "rooms": 5,
+      "frames": 80,
+      "readyMs": 493,
+      "rollP95Ms": 265,
+      "receipts": 20,
+      "startupProofs": [
+        20,
+        16
+      ],
+      "deniedBoots": 2,
+      "unsignedDenied": 2,
+      "missingPublicPages": 2,
+      "workersExited": 2,
+      "legacyPreserved": true,
+      "teardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    },
+    {
+      "attempts": 20,
+      "rooms": 5,
+      "frames": 80,
+      "readyMs": 489,
+      "rollP95Ms": 255,
+      "receipts": 20,
+      "startupProofs": [
+        13,
+        13
+      ],
+      "deniedBoots": 2,
+      "unsignedDenied": 2,
+      "missingPublicPages": 2,
+      "workersExited": 2,
+      "legacyPreserved": true,
+      "teardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    }
+  ],
+  "hostedRun": false,
+  "additionalCloudUsd": 0
+}
