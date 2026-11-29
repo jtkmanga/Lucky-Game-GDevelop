@@ -2692,3 +2692,6 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 
 
 **ตรวจตัวเฝ้าระวังเพิ่ม:** `fdb8c1f7362b51b94471d320ca7e47c3f3b467cf` เปลี่ยน operator เท่านั้น, ยืนยัน tree ของ `private-sgsoak-dist` ไม่เปลี่ยน (`b526f2c037136750abc35ef196cbea1c32a270c9`). ตรวจสุขภาพ DB แต่ละตัวอย่างตามลำดับ จึงไม่กลบ revision/receipt ผิด, แตะเพดาน หรือห้อง overdue ต่อเนื่องด้วยแถวที่ดีถัดมา. ทำซ้ำได้ก่อนแก้ 2 กรณี; หลังแก้ผ่าน 16/16. รุ่น deploy ที่รออนุมัติยังเป็น `edeb2f3f`; operator ใช้ฉบับแก้. ไม่เปิด Railway, ไม่เปลี่ยนข้อมูล Staging, $0 เพิ่ม.
+
+
+**หลักฐานเสริม P5:** [วัด DB heartbeat ใกล้เพดาน](qa/p5-hosted-sustained-readiness/HEARTBEAT_SQL_BENCH_TH.md) ใน PostgreSQL 17 ชั่วคราว, 17,919 receipts, p95 SQL เดิม 100.089 ms; ยังไม่เปลี่ยนรุ่น Railway ที่รออนุมัติหรือ readiness. $0 เพิ่ม.

@@ -1,0 +1,138 @@
+{
+  "scope": "local PostgreSQL 17 warm buffers; no cloud spend",
+  "release": "edeb2f3f57677b0c0f2a2e553ea72abbafde1dff",
+  "data": [
+    {
+      "target": 0,
+      "receipts": 7,
+      "newLocalSessionMs": 7.541,
+      "checkoutMs": {
+        "p50": 0.059,
+        "p95": 2.582,
+        "max": 4.96
+      },
+      "responseMs": {
+        "p50": 1.602,
+        "p95": 4.728,
+        "max": 5.306
+      },
+      "explainExecMs": {
+        "p50": 1.209,
+        "p95": 1.881,
+        "max": 1.881
+      },
+      "plans": {
+        "hit": 1018,
+        "read": 0
+      },
+      "counterResponseMs": {
+        "p50": 1.492,
+        "p95": 2.619,
+        "max": 2.633
+      },
+      "counterExplainExecMs": {
+        "p50": 1.112,
+        "p95": 1.169,
+        "max": 1.169
+      },
+      "counterPlan": {
+        "hit": 990,
+        "read": 0
+      },
+      "concurrentCommits": 7,
+      "writesMs": {
+        "p50": 2.032,
+        "p95": 5.149,
+        "max": 5.149
+      }
+    },
+    {
+      "target": 2000,
+      "receipts": 2008,
+      "newLocalSessionMs": 5.737,
+      "checkoutMs": {
+        "p50": 0.05,
+        "p95": 0.144,
+        "max": 5.386
+      },
+      "responseMs": {
+        "p50": 9.792,
+        "p95": 11.732,
+        "max": 15.185
+      },
+      "explainExecMs": {
+        "p50": 9.278,
+        "p95": 9.746,
+        "max": 9.746
+      },
+      "plans": {
+        "hit": 9358,
+        "read": 0
+      },
+      "counterResponseMs": {
+        "p50": 1.513,
+        "p95": 1.989,
+        "max": 2.079
+      },
+      "counterExplainExecMs": {
+        "p50": 1.073,
+        "p95": 1.123,
+        "max": 1.123
+      },
+      "counterPlan": {
+        "hit": 993,
+        "read": 0
+      },
+      "concurrentCommits": 8,
+      "writesMs": {
+        "p50": 1.66,
+        "p95": 2.295,
+        "max": 2.295
+      }
+    },
+    {
+      "target": 17900,
+      "receipts": 17919,
+      "newLocalSessionMs": 4.736,
+      "checkoutMs": {
+        "p50": 0.04,
+        "p95": 0.132,
+        "max": 6.43
+      },
+      "responseMs": {
+        "p50": 73.554,
+        "p95": 100.089,
+        "max": 100.847
+      },
+      "explainExecMs": {
+        "p50": 73.644,
+        "p95": 74.497,
+        "max": 74.497
+      },
+      "plans": {
+        "hit": 75670,
+        "read": 0
+      },
+      "counterResponseMs": {
+        "p50": 1.667,
+        "p95": 2.099,
+        "max": 2.139
+      },
+      "counterExplainExecMs": {
+        "p50": 1.172,
+        "p95": 1.201,
+        "max": 1.201
+      },
+      "counterPlan": {
+        "hit": 1009,
+        "read": 0
+      },
+      "concurrentCommits": 19,
+      "writesMs": {
+        "p50": 1.388,
+        "p95": 3.126,
+        "max": 3.126
+      }
+    }
+  ]
+}
