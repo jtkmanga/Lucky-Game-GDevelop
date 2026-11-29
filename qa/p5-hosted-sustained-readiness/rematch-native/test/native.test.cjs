@@ -80,6 +80,13 @@ test('shared Free4: terminal settlement, same-socket rematch, and UID resume acr
   got.forEach(p=>{a.deepEqual(p.game,got[0].game);a.equal(p.deadline,got[0].deadline);});
   return {state:got[0],ms:performance.now()-sent};
  }
+ // A second live room must survive the first room's turnover untouched.
+ const parallel=await Promise.all([left,right,left,right].map((server,i)=>socket(server,i+4)));
+ for(const x of parallel)x.join();
+ const other=await Promise.all(parallel.map(x=>x.wait(p=>p.event?.type==='start')));
+ const otherId=other[0].roomId, otherBySeat=Array(4);
+ other.forEach((f,i)=>{a.equal(f.roomId,otherId);otherBySeat[f.seat]=parallel[i];});
+ a.notEqual(otherId,room);
  const bySeat=order.map(i=>playing[i]);
  const r1=await roll(bySeat,room,0,1);a.equal(r1.state.game.over,false);
  const mover=bySeat[1],closed=once(mover.ws,'close');mover.ws.close();await within(closed,1500,'old socket remains');
@@ -107,17 +114,21 @@ test('shared Free4: terminal settlement, same-socket rematch, and UID resume acr
  a.ok(!oldAsk.inbox.some(p=>p.type==='state'||p.type==='waiting'));
  const orderNext=Array.from({length:4});
  after.forEach((f,i)=>{orderNext[f.seat]=bySeat[i];});
- const r3=await roll(orderNext,next,0,1);
+ const [r3, otherRoll]=await Promise.all([roll(orderNext,next,0,1),roll(otherBySeat,otherId,0,1)]);
+ a.ok(otherRoll.state.game.players.every(p=>p.score===0));
+ for(const x of parallel)a.ok(x.inbox.filter(p=>p.type==='state').every(p=>p.roomId===otherId));
  a.equal(r3.state.game.over,false);
  const q=async(sql,args=[]) => (await op.query(sql,args)).rows;
- a.deepEqual(await q('SELECT room_id::text id,status,revision::int rev FROM lg_p5p_game.rooms ORDER BY revision'),[
+ a.deepEqual(await q('SELECT room_id::text id,status,revision::int rev FROM lg_p5p_game.rooms WHERE room_id<>$1 ORDER BY revision',[otherId]),[
   {id:next,status:'playing',rev:1},{id:room,status:'finished',rev:2}]);
- a.deepEqual(await q('SELECT room::text id,retired FROM lg_p5p_scope.rooms ORDER BY retired'),
+ a.deepEqual(await q('SELECT room::text id,retired FROM lg_p5p_scope.rooms WHERE room<>$1 ORDER BY retired',[otherId]),
   [{id:next,retired:false},{id:room,retired:true}]);
  a.deepEqual(await q("SELECT game_id::text id,uid::text uid,kind,points::int FROM lg_p5p_game.score_events"),[{id:room,uid:mover.uid,kind:'win',points:10}]);
- a.deepEqual(await q('SELECT room_id::text id,revision::int rev,actor_index actor,jsonb_array_length(award_events) awards FROM lg_p5p_game.turn_receipts ORDER BY room_id=$1 DESC,revision',[room]),
+ a.deepEqual(await q('SELECT room_id::text id,revision::int rev,actor_index actor,jsonb_array_length(award_events) awards FROM lg_p5p_game.turn_receipts WHERE room_id<>$2 ORDER BY room_id=$1 DESC,revision',[room,otherId]),
   [{id:room,rev:1,actor:0,awards:0},{id:room,rev:2,actor:1,awards:1},{id:next,rev:1,actor:0,awards:0}]);
  a.deepEqual(await q("SELECT (SELECT count(*)::int FROM lg_p5p_relay.connections WHERE room_id=$1) old_bindings,(SELECT count(*)::int FROM lg_p5p_relay.commands) commands,(SELECT count(*)::int FROM lg_p5p_queue.waiting) waiting",( [room] )),[{old_bindings:0,commands:0,waiting:0}]);
+ a.deepEqual(await q("SELECT status,revision::int rev FROM lg_p5p_game.rooms WHERE room_id=$1",[otherId]),[{status:'playing',rev:1}]);
+ a.equal((await q("SELECT count(*)::int n FROM lg_p5p_game.turn_receipts"))[0].n,4);
  for(const {c} of children)c.kill('SIGTERM');
  for(const {end} of children)a.deepEqual(await within(end,3800,'worker shutdown'),[0,null]);
  await op.query(render(catalog,'retire').sql);await op.query(render(catalog,'drop').sql);
@@ -125,6 +136,6 @@ test('shared Free4: terminal settlement, same-socket rematch, and UID resume acr
  a.deepEqual(zero,{schemas:0,roles:0,sessions:0});
  a.deepEqual(await q('SELECT status FROM game.rooms'),[{status:'previous-staging'}]);
  const ms=n=>Math.round(n);
- t.diagnostic('REMATCH_PROOF '+JSON.stringify({matches:2,sameSockets:4,crossListenerResume:1,initialJoinMs:ms(firstJoinMs),resumeMs:ms(resumeMs),rematchMs:ms(rematchMs),
+ t.diagnostic('REMATCH_PROOF '+JSON.stringify({matches:2,parallelRoomStayedIsolated:true,totalRooms:3,totalDurableReceipts:4,sameSockets:4,crossListenerResume:1,initialJoinMs:ms(firstJoinMs),resumeMs:ms(resumeMs),rematchMs:ms(rematchMs),
   rollSamplesMs:[r1,r2,r3].map(r=>ms(r.ms)),durableReceipts:3,winAwards:1,winPoints:10,oldRoomRejected:true,oldRelayBindings:0,zero}));
 });

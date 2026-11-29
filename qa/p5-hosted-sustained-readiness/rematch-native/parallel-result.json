@@ -1,0 +1,26 @@
+{
+  "matches": 2,
+  "parallelRoomStayedIsolated": true,
+  "totalRooms": 3,
+  "totalDurableReceipts": 4,
+  "sameSockets": 4,
+  "crossListenerResume": 1,
+  "initialJoinMs": 410,
+  "resumeMs": 2,
+  "rematchMs": 298,
+  "rollSamplesMs": [
+    112,
+    105,
+    316
+  ],
+  "durableReceipts": 3,
+  "winAwards": 1,
+  "winPoints": 10,
+  "oldRoomRejected": true,
+  "oldRelayBindings": 0,
+  "zero": {
+    "schemas": 0,
+    "roles": 0,
+    "sessions": 0
+  }
+}

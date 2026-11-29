@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [แก้จับคู่แมตช์ถัดไปและผ่าน native](qa/p5-hosted-sustained-readiness/REMATCH_NATIVE_TH.md): 2 แมตช์, resume ข้าม listener, 3 receipts, win +10 ครั้งเดียว, เพิ่ม $0. ผลล่าสุดบน Railway ยังเป็น [Private Singapore 100/25 ผ่านรอบสั้น](qa/p5-hosted-100-readiness/HOSTED_PASS_TH.md), p95/p99 475/590 ms. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**; sustained/10K ยังไม่ผ่าน.
+**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [แก้จับคู่แมตช์ถัดไปและผ่าน native](qa/p5-hosted-sustained-readiness/REMATCH_NATIVE_TH.md): ห้องเดิมและแมตช์ถัดไปทำงานควบคู่กับห้องอื่น, resume ข้าม listener, 4 receipts, win +10 ครั้งเดียว, เพิ่ม $0. ผลล่าสุดบน Railway ยังเป็น [Private Singapore 100/25 ผ่านรอบสั้น](qa/p5-hosted-100-readiness/HOSTED_PASS_TH.md), p95/p99 475/590 ms. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**; sustained/10K ยังไม่ผ่าน.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -2586,3 +2586,5 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 ### D15 — แก้ Free4 rematch ในแพ็กเกจ QA, ยังไม่ Hosted
 
 - [Native PG17 proof](qa/p5-hosted-sustained-readiness/REMATCH_NATIVE_TH.md): control ติดห้องเดิมหลังจบ; patch ปล่อยเฉพาะการผูกห้องเก่าหลัง commit/ส่งผล. 2 แมตช์, resume ข้ามเครื่อง 1, 3 receipts, win +10 ครั้งเดียว, relay เก่า 0. ไม่เปลี่ยน UI v12/Production/เงินจริง; เพิ่ม $0. P0–P6 รวม **79.20/87.35/55.37** คงเดิม. ขั้นถัดไป multi-room staggered rematch เพื่อเปิดทางไป 1h.
+
+- **ยืนยันเพิ่ม (แยกจาก control เดิม):** 8 UID จำลอง / สองห้อง live พร้อมกันขณะเปลี่ยนแมตช์; ห้องที่เล่นต่อไม่ได้รับ state ของห้องเก่า/ใหม่, 4 receipts รวม, +10 ครั้งเดียว. ไม่เพิ่มงบ ยังไม่ใช่ 25 ห้องหมุนแมตช์หรือ 1h.
