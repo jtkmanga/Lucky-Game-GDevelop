@@ -1,0 +1,127 @@
+{
+  "testCases": 23,
+  "managedLiveSessionRun": false,
+  "cloudIncrementUsd": 0,
+  "runs": [
+    {
+      "clients": 20,
+      "rooms": 5,
+      "receipts": 20,
+      "frames": 80,
+      "readyMs": 532,
+      "rollDeliveryMs": {
+        "n": 20,
+        "p50": 156,
+        "p95": 253,
+        "max": 253
+      },
+      "closeCodes": [
+        1001
+      ],
+      "lastCloseAfterIntakeMs": 5,
+      "watchdogIndependentKill": false,
+      "retiredSessions": 0,
+      "lateHandshakesDenied": 2,
+      "startupProofs": [
+        13,
+        19
+      ],
+      "deniedBoots": 2,
+      "standaloneWriter": true,
+      "markerVerified": true,
+      "markerMutationDenied": true,
+      "expiredLoginDenied": true,
+      "legacyRowsPreserved": true,
+      "legacyLockHeld": true,
+      "drainNewWriteDenied": true,
+      "lateDbWriteDenied": true,
+      "writerSessionsAfter": 0,
+      "scopedArtifactsAfter": 0,
+      "sentinelIntact": true,
+      "teardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    },
+    {
+      "clients": 20,
+      "rooms": 5,
+      "receipts": 20,
+      "frames": 80,
+      "readyMs": 501,
+      "rollDeliveryMs": {
+        "n": 20,
+        "p50": 152,
+        "p95": 253,
+        "max": 254
+      },
+      "closeCodes": [
+        1001
+      ],
+      "lastCloseAfterIntakeMs": 8,
+      "watchdogIndependentKill": false,
+      "retiredSessions": 0,
+      "lateHandshakesDenied": 2,
+      "startupProofs": [
+        12,
+        24
+      ],
+      "deniedBoots": 2,
+      "standaloneWriter": true,
+      "markerVerified": true,
+      "markerMutationDenied": true,
+      "expiredLoginDenied": true,
+      "legacyRowsPreserved": true,
+      "legacyLockHeld": true,
+      "drainNewWriteDenied": true,
+      "lateDbWriteDenied": true,
+      "writerSessionsAfter": 0,
+      "scopedArtifactsAfter": 0,
+      "sentinelIntact": true,
+      "teardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    },
+    {
+      "clients": 20,
+      "rooms": 5,
+      "receipts": 20,
+      "frames": 80,
+      "readyMs": 611,
+      "rollDeliveryMs": {
+        "n": 20,
+        "p50": 253,
+        "p95": 271,
+        "max": 271
+      },
+      "closeCodes": [
+        1001
+      ],
+      "lastCloseAfterIntakeMs": 5,
+      "watchdogIndependentKill": false,
+      "retiredSessions": 0,
+      "lateHandshakesDenied": 2,
+      "startupProofs": [
+        13,
+        12
+      ],
+      "deniedBoots": 2,
+      "standaloneWriter": true,
+      "markerVerified": true,
+      "markerMutationDenied": true,
+      "expiredLoginDenied": true,
+      "legacyRowsPreserved": true,
+      "legacyLockHeld": true,
+      "drainNewWriteDenied": true,
+      "lateDbWriteDenied": true,
+      "writerSessionsAfter": 0,
+      "scopedArtifactsAfter": 0,
+      "sentinelIntact": true,
+      "teardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    }
+  ]
+}

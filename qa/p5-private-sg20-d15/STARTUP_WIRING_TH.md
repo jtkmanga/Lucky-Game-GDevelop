@@ -1,0 +1,11 @@
+# P5: ผูก marker เข้ากับ startup ของ private 20/5
+
+**ผ่าน 3/3 ในเครื่อง และ 23/23 unit/fixture cases.** ใช้ native game package จากฐาน ac871876 ที่ผ่าน projection/direct grants ใน disposable PostgreSQL 17.12. Startup hook ใน fixture อ่านจาก fresh writer session และเรียกตัวตรวจ **ก่อน** native startup เปิด HTTP/WebSocket port. ไม่เปลี่ยน main หรือ entrypoint ของ Railway เดิม.
+
+- Marker ต้องตรง run/ref/role, digest คำนวณจากรายชื่อ 20 UID ที่ไม่ซ้ำ, 20/5, เวลาหยุดรับ/หมดอายุ และ expiry ที่ล็อกอิน. DB ยืนยัน session role จริง, NOINHERIT/no parent, ไม่มี legacy schema access, score writes หรือสิทธิ์แก้ marker, transaction timeout จาก role default และไม่มี prepared transactions. Gate ปฏิเสธ clock skew, malformed/duplicate marker และข้อมูลหลังเวลาหยุดรับ. Readiness ต้องรอทั้ง gate และ native health.
+- ในแต่ละรอบ **run ID ผิด** และ **roster ผิด** ทำให้ native process exit 1 ก่อนฟัง port ทั้งสองกรณี (**6/6 รวม**), ไม่มี socket/ready IPC. สอง process ที่ถูกต้องอ่านหลักฐานใช้ **12–24ms** ต่อเครื่อง แล้วเปิดเล่น **20 สาย / 5 ห้อง / 20 receipts / 80 packets**. Join **501–611ms**, roll ถึงทุกจอ p95 **253–271ms** (n=20 room-turns/รอบ). Cleanup 0 writer/scoped artifacts, sentinel อยู่, DB ถูกถอด.
+- Managed adapter เตรียมให้ใช้ Session Pooler :5432 ตาม ref เดิมและ CA ที่ผู้ปฏิบัติยืนยัน; ต้องเห็น encrypted/authorized/hostname บน socket **ก่อน** query marker. Fixture ปฏิเสธ TLS ไม่ครบ, connection error และ marker drift. **ยังไม่ได้รันกับ Supavisor จริงหรือรวมใน hosted entrypoint**. ยังต้องทำ audited DDL/rollback, ตรวจ namespace ไม่ออก Data API, ผูก private service/readback กับ manifest, และยืนยันงบก่อนขออนุมัติ 20/5. ไม่มี deployment flag หรือ token จริงในชุดนี้.
+
+ทำซ้ำ: ใช้ disposable projection ตาม STANDALONE_WRITER_TH.md จากนั้นรัน wire-local-startup.py /path/to/disposable-checkout --disposable-loopback (วาง startup-admission.cjs ไว้ข้างสคริปต์) แล้วใช้ LUCKY_QA_QUEUE_CASE=multi-cutoff LUCKY_QA_RX_MS=3 bash qa/p5-queue-int-d15/run-local.sh ด้วย PGBIN/Node deps เดิม. Unit: node --test startup-admission.test.cjs managed-startup-probe.test.cjs. [ผลแยกรอบ](./STARTUP_WIRING_RESULTS.json)
+
+ค่าใช้จ่ายเพิ่ม $0. ไม่รัน Railway exact-stop ซ้ำ ไม่แตะ Railway, Supabase, UI v12, main, Production หรือเงินจริง. P0–P6 และรวม 79.20 / 87.35 / 55.37 คงเดิม.
