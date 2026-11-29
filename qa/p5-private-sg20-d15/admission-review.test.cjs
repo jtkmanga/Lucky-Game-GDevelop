@@ -13,7 +13,7 @@ function scenario(){
   services:p.services.map((s,i)=>({...s,healthy:true,replicas:1,restart:'NEVER',volumes:0,publicRoutes:[],
    internalHost:'qa-'+i+'.railway.internal'})),dbRef:p.dbRef,role:p.role,legacyAccess:false,
   namespaceExposed:false,legacyLockShared:false,preparedTransactions:0,tlsVerified:true,freshSessionMode:true,
-  transactionTimeoutMs:1500,externalRemovalByDeployment:true,independentWriterRetire:true,
+  transactionTimeoutMs:1500,externalRemovalByDeployment:true,externalRemovalMethod:'environment-scoped-api',externalRemovalCredentialScoped:true,independentWriterRetire:true,
   ownerApprovedRun:p.run,approvedMaxUsd:.25,providerBudgetBoundVerified:true};
  return [p,o];
 }
@@ -35,6 +35,8 @@ for(const [name,alter] of [
  ['bounded-window',(p,o)=>p.expiresAt=p.intakeStop+o.transactionTimeoutMs+799],
  ['workload-scope',(p,o)=>p.maxConnections=100],
  ['retirement-readback',(p,o)=>o.externalRemovalByDeployment=false],
+ ['retirement-readback',(p,o)=>o.externalRemovalMethod='dashboard'],
+ ['retirement-readback',(p,o)=>o.externalRemovalCredentialScoped=false],
  ['explicit-budget',(p,o)=>o.providerBudgetBoundVerified=false],
  ['explicit-budget',(p,o)=>o.ownerApprovedRun=id(777)],
  ]){

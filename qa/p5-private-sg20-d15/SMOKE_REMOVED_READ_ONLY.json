@@ -1,0 +1,77 @@
+{
+  "description": {
+    "project": {
+      "id": "5d695e45-30fe-4b08-b0d0-0b0d250937eb"
+    },
+    "environment": {
+      "id": "e37d6eca-117c-4468-abd3-a43a1c78324a",
+      "name": "qa-stop-2585f7b4"
+    },
+    "staged": null,
+    "services": [
+      {
+        "id": "c8076b3a-d0ff-4cfc-aba1-20b7a4990b50",
+        "state": "live",
+        "numReplicas": 1,
+        "latestDeployment": null
+      }
+    ]
+  },
+  "runtime": {
+    "environment": {
+      "id": "e37d6eca-117c-4468-abd3-a43a1c78324a",
+      "name": "qa-stop-2585f7b4"
+    },
+    "summary": {
+      "totalServices": 1
+    },
+    "services": [
+      {
+        "serviceId": "c8076b3a-d0ff-4cfc-aba1-20b7a4990b50",
+        "state": "offline",
+        "replicaStatus": null,
+        "activeDeployments": []
+      }
+    ],
+    "pendingWork": []
+  },
+  "domains": [
+    {
+      "service": {
+        "id": "c8076b3a-d0ff-4cfc-aba1-20b7a4990b50"
+      },
+      "environment": {
+        "id": "e37d6eca-117c-4468-abd3-a43a1c78324a",
+        "name": "qa-stop-2585f7b4"
+      },
+      "serviceDomains": [],
+      "customDomains": []
+    }
+  ],
+  "serviceStatus": [
+    {
+      "tcpProxies": [],
+      "service": {
+        "id": "c8076b3a-d0ff-4cfc-aba1-20b7a4990b50",
+        "state": "live"
+      },
+      "environment": {
+        "id": "e37d6eca-117c-4468-abd3-a43a1c78324a",
+        "name": "qa-stop-2585f7b4"
+      },
+      "staged": null,
+      "domains": {
+        "customDomains": [],
+        "serviceDomains": []
+      }
+    }
+  ],
+  "deployments": [
+    {
+      "id": "69fc8e8f-3507-4ff7-a28e-93fa59dcc60f",
+      "status": "REMOVED",
+      "serviceId": "c8076b3a-d0ff-4cfc-aba1-20b7a4990b50",
+      "environmentId": "e37d6eca-117c-4468-abd3-a43a1c78324a"
+    }
+  ]
+}

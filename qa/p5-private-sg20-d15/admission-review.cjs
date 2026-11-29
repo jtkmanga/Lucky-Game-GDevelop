@@ -38,7 +38,10 @@ function review(p,observed,now=Date.now()){
  const start=pp.armedAt,end=pp.expiresAt,intake=pp.intakeStop,tx=o.transactionTimeoutMs;
  need([start,end,intake,now,tx].every(Number.isSafeInteger)&&start<=now&&now<intake&&
    start<intake&&end-start<=900000&&tx>0&&end-intake>=tx+800,'bounded-window');
- need(o.externalRemovalByDeployment===true&&o.independentWriterRetire===true,'retirement-readback');
+ // A scoped dashboard stop is useful operational evidence, not proof
+ // that a headless, environment-token controller can retire three services.
+ need(o.externalRemovalByDeployment===true&&o.externalRemovalMethod==='environment-scoped-api'&&
+   o.externalRemovalCredentialScoped===true&&o.independentWriterRetire===true,'retirement-readback');
  need(typeof pp.maxUsd==='number'&&pp.maxUsd>0&&pp.maxUsd<=.25&&
    o.approvedMaxUsd===pp.maxUsd&&o.ownerApprovedRun===pp.run&&
    o.providerBudgetBoundVerified===true,'explicit-budget');

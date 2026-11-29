@@ -39,3 +39,12 @@ test('TCP proxies count as public routes and unknown proxy status fails closed',
  assert.equal(inventory(x).publicRoutes,2);
  x.serviceStatus[0].tcpProxies=null;assert.throws(()=>inventory(x));
 });
+test('real private smoke final state proves the exact deployment is removed',()=>{
+ const x=require('./SMOKE_REMOVED_READ_ONLY.json');
+ const v=inventory(x),d=x.deployments[0];
+ assert.equal(v.environmentName,'qa-stop-2585f7b4');
+ assert.deepEqual([v.publicRoutes,v.pendingWork,v.activeDeployments.length],[0,0,0]);
+ assert.deepEqual(deploymentObservation(x,d.serviceId,d.id,x.deployments),
+  {id:'69fc8e8f-3507-4ff7-a28e-93fa59dcc60f',project:v.project,environment:v.environment,
+   service:d.serviceId,status:'REMOVED',runningReplicas:0,activeExact:false});
+});
