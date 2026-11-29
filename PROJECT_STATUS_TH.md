@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [รุ่น `827681b9` ผ่าน 7 นาทีในเครื่อง](qa/p5-hosted-sustained-readiness/SOAK_CADENCE_7MIN_TH.md) ที่จังหวะจริง 100/25, 18/18 rematches, 1,999 receipts, เพิ่ม $0. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**; Railway 60 นาทีและ 10K ยังไม่ผ่านการตรวจรับ.
+**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [Railway Singapore Private 100/25 เริ่มแล้ว](qa/p5-hosted-sustained-readiness/soak-hosted-retry.json) exact `827681b9`, ยืนยัน 100 sockets / 25 ห้อง ยังไม่ใช่ PASS 60 นาที. งบรวมไม่เกิน $0.50; รวม 79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -2679,3 +2679,8 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 ## 29 พ.ย. 2026 ICT — 100/25 ผ่าน 7 นาทีในเครื่อง
 
 [หลักฐาน](qa/p5-hosted-sustained-readiness/SOAK_CADENCE_7MIN_TH.md): 1,998 rolls / 1 timeout / 18 rematches; ใช้ exact `827681b96fd1db66fcb7d3510c0b67dc8dd3f970`. ไม่เปลี่ยน P0–P6 และยังไม่เริ่ม Railway รอบใหม่.
+
+
+## 29 พ.ย. 2026 ICT — เริ่ม Railway exact `827681b9`
+
+ตรวจ readiness, แยก QA 3 บริการ, เห็น 100 sockets / 25 ห้อง, เปิด watchdog และ DB scope. [หลักฐานเริ่มงาน](qa/p5-hosted-sustained-readiness/soak-hosted-retry.json); ยังไม่สรุปผลหรือค่าใช้จ่าย.
