@@ -87,7 +87,7 @@
   "recovery": {
     "sha": "edeb2f3f57677b0c0f2a2e553ea72abbafde1dff",
     "branch": "qa/p5-private-sgsoak-abe94409-draft",
-    "tests": 14,
+    "tests": 16,
     "local": {
       "listeners": 2,
       "durationMs": 84000,
@@ -128,7 +128,9 @@
       }
     },
     "previousSha": "221266c138a025d6d8f74581d8c9bb07977967a3",
-    "scope": "hosted bundle identical to previous tested scratch; operator now validates chronological recovery, gaps, repeats"
+    "scope": "hosted bundle identical to previous tested scratch; operator now validates chronological recovery, gaps, repeats",
+    "operatorSha": "fdb8c1f7362b51b94471d320ca7e47c3f3b467cf",
+    "packageTreeVerifiedUnchanged": "b526f2c037136750abc35ef196cbea1c32a270c9"
   },
   "releaseReadinessPct": 55.37
 }

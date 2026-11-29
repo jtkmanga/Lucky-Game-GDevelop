@@ -2689,3 +2689,6 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 ## 30 พ.ย. 2026 ICT — Railway 55 นาทีและทดสอบรุ่นแก้
 
 [หลักฐาน](qa/p5-hosted-sustained-readiness/SOAK_RETRY_55MIN_TH.md). P0–P6 ไม่เปลี่ยน; ไม่เริ่ม Railway รอบใหม่.
+
+
+**ตรวจตัวเฝ้าระวังเพิ่ม:** `fdb8c1f7362b51b94471d320ca7e47c3f3b467cf` เปลี่ยน operator เท่านั้น, ยืนยัน tree ของ `private-sgsoak-dist` ไม่เปลี่ยน (`b526f2c037136750abc35ef196cbea1c32a270c9`). ตรวจสุขภาพ DB แต่ละตัวอย่างตามลำดับ จึงไม่กลบ revision/receipt ผิด, แตะเพดาน หรือห้อง overdue ต่อเนื่องด้วยแถวที่ดีถัดมา. ทำซ้ำได้ก่อนแก้ 2 กรณี; หลังแก้ผ่าน 16/16. รุ่น deploy ที่รออนุมัติยังเป็น `edeb2f3f`; operator ใช้ฉบับแก้. ไม่เปิด Railway, ไม่เปลี่ยนข้อมูล Staging, $0 เพิ่ม.
