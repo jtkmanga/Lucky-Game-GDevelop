@@ -1,0 +1,58 @@
+{
+  "deployment": [
+    {
+      "id": "635459ff-f97d-4eed-9167-8c5034aecc1e",
+      "status": "REMOVED",
+      "createdAt": "2026-11-29T04:31:41.718Z",
+      "updatedAt": "2026-11-29T04:32:36.230Z",
+      "regions": [
+        "asia-southeast1-eqsg3a"
+      ]
+    }
+  ],
+  "service": [
+    {
+      "id": "c8076b3a-d0ff-4cfc-aba1-20b7a4990b50",
+      "state": "offline",
+      "active": 0,
+      "running": null
+    }
+  ],
+  "pending": 0,
+  "private": {
+    "domains": 0,
+    "tcp": 0,
+    "volumes": 0,
+    "vars": 0
+  },
+  "baseline": [
+    {
+      "active": "acdfb803-64a3-42b9-8287-c52ebd640a55",
+      "running": 1,
+      "pending": 0
+    }
+  ],
+  "logs": [
+    {
+      "at": "2026-11-29T04:31:43.095677566Z",
+      "message": "Booting VM for replica 1"
+    },
+    {
+      "at": "2026-11-29T04:31:46.569696916Z",
+      "message": "QA_STOP_PROBE_READY"
+    }
+  ],
+  "buildLogCount": 0,
+  "networkFlowCount": 11,
+  "approvedUsd": 0.05,
+  "creditRoundedBeforeUsd": 4.95,
+  "creditRoundedAfterUsd": 4.95,
+  "projectUsageDisplayedAfterUsd": 0.0451,
+  "apiScopeHttp": 200,
+  "apiExactAck": true,
+  "apiBeforeMembershipAt": "2026-11-29T04:31:56.485Z",
+  "apiAckAt": "2026-11-29T04:31:57.962Z",
+  "tokenRevokedProviderDenial": true,
+  "tokenMaterialsDeleted": true,
+  "exactChargeUsd": null
+}

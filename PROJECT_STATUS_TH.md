@@ -2489,3 +2489,9 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 
 - [API transport](qa/p5-private-sg20-d15/API_RETIREMENT_TH.md) + regression **50/50** ในเครื่อง. ผูก scope/readback exact deployment, Project-Access-Token เท่านั้น, ยุติเมื่อ response ไม่ครบ/ผิดสถานะ/redirect; แยก ACK จาก REMOVED, ไม่ replay หลัง timeout. Cleanup window 75s แบบ monotonic อิง observed dashboard removal 34.288s (ไม่ใช่ SLA). Mode probe 1 instance ปฏิเสธ ID รอบเก่าและไม่รับ DB ref.
 - ไม่ยิง API จริง/ไม่สร้าง token หรือ instance; เพิ่ม $0 ไม่เปลี่ยน Staging/Production/UI/main/เงินจริง. P0–P6 และรวม **79.20/87.35/55.37** คงเดิม. NEXT: ขออนุมัติเฉพาะ API smoke Singapore 1 private instance, 10 นาที max, $0.05, ไม่มี DB/เกม; ไม่ใช้วงเงิน dashboard รอบเดิมซ้ำ. 20/5 ยัง HOLD.
+
+### D15 — Railway Singapore API removal จริง (29 พ.ย. 2026 เวลาไทย)
+
+- [ผลจริง](qa/p5-private-sg20-d15/API_LIVE_TH.md) **PASS** ตามอนุมัติ $0.05 / 1 private Singapore instance / 10 นาที / ไม่ต่อ DB. Exact deployment `635459ff` boot READY, projectToken ยืนยัน scope จาก API, exact remove ACK true **04:31:57.962 UTC**, `REMOVED` **04:32:36.230** (created→removed 54.512s / ACK→removed 38.268s). ไม่ใช้ dashboard fallback. Probe offline; ไม่มี active/pending/domain/TCP/volume/vars; Staging เดิม `acdfb803` 1/1 ไม่เปลี่ยน. Token ถูก revoke และ query เก่าถูกปฏิเสธ; ไม่เหลือวัสดุ secret ชั่วคราว.
+- เครดิตที่แสดง **$4.95** ก่อน/หลัง; project usage หลัง **$0.0451** รวมทั้ง project. ค่ารอบจริงแยกไม่ได้; compute model จาก cap และเวลา **~$0.0016**, ไม่ใช่บิล. ไม่แตะ Production/UI v12/main/เงินจริง.
+- เริ่มงานถัดไปแล้ว: Session Pooler preflight gate ในเครื่อง **15/15**, ยังไม่สร้าง writer/ทำ TLS session managed ของ scope 20/5 หรือ deploy. P0–P6 และรวม **79.20/87.35/55.37** คงเดิม. NEXT: ต่อ managed marker/role least-privilege และ cost/cleanup gate ก่อนขออนุมัติ hosted 20/5; ไม่ทดสอบ smoke ซ้ำ.

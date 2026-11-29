@@ -1,0 +1,9 @@
+# P5: หยุด Railway Singapore private ผ่าน API จริง
+
+**PASS** สำหรับการหยุดหนึ่ง deployment โดยใช้ Project-Access-Token เฉพาะ environment. ไม่ได้ทดสอบ load, Auth หรือ managed database ในรอบนี้.
+
+- วงเงิน **$0.05**, 1 private instance, สูงสุด 10 นาที. ใช้ QA service เดิมที่ offline, ตรึง BusyBox digest เดิม, Singapore 1 vCPU/0.5 GB, restart NEVER, process timeout 180s. เครดิตก่อนเปิด **$4.95**. No public HTTP/TCP, no volume/vars, no DB/เกม/เงินจริง.
+- Deployment ใหม่ **635459ff-f97d-4eed-9167-8c5034aecc1e** (ไม่ใช้ ID รอบก่อน); created **04:31:41.718 UTC**, READY **04:31:46.570**, SUCCESS **04:31:49.331**. Public API projectToken ยืนยัน project/environment ตรง (HTTP 200) ก่อนอนุญาตให้ adapter ทำ exact membership read และ deploymentRemove เพียงครั้งเดียว. ก่อนคำสั่ง **04:31:56.485**, ACK **04:31:57.962**, exact REMOVED **04:32:36.230 UTC**. Created→REMOVED **54.512s**, ACK→REMOVED **38.268s**. เป็นเวลาที่ provider อัปเดตสถานะ ไม่ใช่ SLA. ไม่ใช้ fallback dashboard เพื่อหยุด.
+- ยืนยัน offline, active/pending/HTTP/TCP/volumes/vars = 0 และ Staging เดิม acdfb803 ยัง Virginia 1/1, pending 0. Token ถูกเพิกถอนใน QA environment และลอง read-only ด้วย token เดิมแล้ว provider ปฏิเสธ (HTTP 200 + GraphQL auth error ไม่ใช่ HTTP success สำหรับคำสั่ง). ล้างวัสดุ secret ชั่วคราว ไม่มี token ในไฟล์หลักฐาน. [ผล readback](./API_LIVE_RESULTS.json)
+- เครดิตที่แสดงก่อน/หลัง **$4.95**. Usage project หลัง **$0.0451** (รวมทั้ง project และอาจล่าช้า), ไม่ทราบค่าใช้จ่ายเฉพาะ deployment. คำนวณ compute ที่ cap ตลอด 54.512s ด้วย VM rate $0.001157 ต่อ vCPU-min/GB-min ประมาณ **$0.0016** ไม่ใช่ใบแจ้งหนี้.
+- เริ่มงานถัดไป: ตรวจ Session Pooler ใน fixture แบบปฏิเสธผิด host/port/role, TLS ที่ไม่ยืนยัน, timer override, legacy privileges และ drain margin. **15/15** ในเครื่อง; ยังไม่สร้าง managed writer หรือพิสูจน์ fresh managed session/marker จริง. ชุดนี้ไม่ใช่คำอนุมัติรอบ private 20/5. ไม่เปลี่ยน Staging เดิม/Production/UI v12/main. P0–P6 และรวม **79.20/87.35/55.37** คงเดิม.
