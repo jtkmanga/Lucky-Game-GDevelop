@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `acdfb803-64a3-42b9-8287-c52ebd640a55` exact `56e41aa8`, online Virginia 1/1; Singapore candidate `d8532028-dbbc-4897-a4d0-647ead17788b` REMOVED. Desired metadata ยัง QA/Singapore 2 replicas; flags off, scoped vars blank, skipDeploys, no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** ทดสอบ watchdog แยกเมื่อ worker ไม่ตอบ และเตรียม private Singapore 20/5 ที่วัดต้นทุนได้; local runtime 20/5 + socket/DB cutoff ผ่าน 3/3 แล้ว; ยังห้ามใช้ hosted หรือขยาย writer ห้องเดียวเดิม. งบ Singapore $0.05 รอบก่อนใช้จบแล้ว.
+- **งานถัดไป:** เตรียม private Singapore 20/5 ที่มี deployment ID และตัวหยุดภายนอกพร้อมต้นทุนที่ตรวจได้; local runtime 20/5 + socket/DB cutoff และ watchdog ตอน worker ค้างผ่านอย่างละ 3/3; ยังห้ามใช้ hosted หรือขยาย writer ห้องเดียวเดิม. งบ Singapore $0.05 รอบก่อนใช้จบแล้ว.
 
 ---
 
@@ -2459,3 +2459,9 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - [ผลและวิธีทำซ้ำ](qa/P5_MULTI_CUTOFF_TH.md) **3/3**: app `ac871876` / 2 listeners / 20 UID จำลอง / PostgreSQL 17.12 disposable / +3ms SQL. ทุกครั้ง 5 ห้อง/20 receipts/80 WS states, ไม่มีคะแนน, UID ที่นั่งตรงฐาน. ส่ง join→ครบทุกที่นั่ง **525–652ms**; roll→ทุกจอ p95 **253–255ms** (n=20 room-turns/รอบ). runner-loss regression 1/1, sync เดิม 4/4.
 - DB marker ให้ intake→expiry **2s**; หลังจุดหยุดรับทั้ง 20 WS ปิดใน **7–32ms**, ทั้งสอง workers หยุดและปฏิเสธ handshake ใหม่. Probe connection ซึ่งไม่หยุดพร้อม worker ยืนยัน INSERT ถูกปฏิเสธทั้งระหว่าง drain และหลัง expiry; scope cleanup เหลือ **0** writer sessions / scoped room/receipt/seat/queue/relay, sentinel ไม่เปลี่ยน. ทดสอบ loopback ไม่ใช่ watchdog เมื่อ OS process ค้างหรือ managed pooler.
 - เพิ่ม **$0**; ไม่ Deploy ไม่เปลี่ยน Railway/Supabase/UI v12/main/Production/เงินจริง. P0–P6 คงเดิม; รวม **79.20/87.35/55.37**. NEXT: watchdog นอก worker และข้อกำหนด deploy แบบ private สำหรับ Singapore 20/5 ก่อนขออนุมัติ scope/งบใหม่; ไม่ขยาย writer ห้องเดียวเดิม.
+
+### D15 — Watchdog ภายนอกเมื่อ worker เกมค้าง (29 พ.ย. 2026 เวลาไทย)
+
+- [หลักฐานและ patch](qa/P5_MULTI_WATCHDOG_TH.md) **3/3**: 2 native listeners / 20 UID จำลอง / 5 ห้อง / 20 receipts / 80 state frames. หน่วง worker หนึ่งด้วย SIGSTOP หลังจบรอบทอย; ตัวคุม process แยกตัด **5 PostgreSQL sessions ต่อรอบ** ของ worker ตามฐาน/role/app tag ก่อนตัด PID ที่ยืนยันแล้ว. สายสุดท้ายฝั่งค้างหลุด **519–538ms หลัง expiry**; ฝั่งปกติปิดเรียบร้อยที่ intake. Join **501–635ms**, roll p95 **253–254ms** (n=20/รอบ) ไม่ใช่ hosted. Regression ปกติผ่าน 1/1.
+- ทั้งสอง listener ไม่รับสายใหม่, ไม่มี receipt เพิ่มหลัง cutoff; 0 writer sessions / 0 scoped rows ค้างและ sentinel เดิม, cluster/scratch ถูกถอด. ยังไม่ใช่หลักฐานไปถึง Railway API removal เมื่อ partition หรือ DB ล่ม; ไม่เอา PID watchdog ไปใช้จริง. 
+- เพิ่ม **$0**; ไม่ Deploy ไม่แตะ Railway/Supabase/UI v12/main/Production/เงินจริง; รวม **79.20/87.35/55.37** คงเดิม. NEXT: ทำ hosted package แยก scope และยืนยันเส้นทาง owner cutoff, managed Session Pooler, cost cap, rollback ก่อนขออนุมัติ 20/5 ใหม่.

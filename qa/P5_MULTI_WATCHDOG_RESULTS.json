@@ -1,0 +1,100 @@
+{
+  "runtime": "ac871876e45b3885de3ee8f6719e414c5073c5b8",
+  "scope": "loopback / Linux process pause / synthetic Auth / disposable PostgreSQL 17.12",
+  "cloudIncrementUSD": 0,
+  "runs": [
+    {
+      "clients": 20,
+      "rooms": 5,
+      "receipts": 20,
+      "frames": 80,
+      "readyMs": 635,
+      "rollDeliveryMs": {
+        "n": 20,
+        "p50": 249,
+        "p95": 254,
+        "max": 254
+      },
+      "closeCodes": [
+        1001,
+        1006
+      ],
+      "lastCloseAfterIntakeMs": 2519,
+      "watchdogIndependentKill": true,
+      "retiredSessions": 5,
+      "lateHandshakesDenied": 2,
+      "drainNewWriteDenied": true,
+      "lateDbWriteDenied": true,
+      "writerSessionsAfter": 0,
+      "scopedArtifactsAfter": 0,
+      "sentinelIntact": true,
+      "lastCloseAfterExpiryMs": 519,
+      "teardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    },
+    {
+      "clients": 20,
+      "rooms": 5,
+      "receipts": 20,
+      "frames": 80,
+      "readyMs": 517,
+      "rollDeliveryMs": {
+        "n": 20,
+        "p50": 235,
+        "p95": 253,
+        "max": 253
+      },
+      "closeCodes": [
+        1001,
+        1006
+      ],
+      "lastCloseAfterIntakeMs": 2538,
+      "watchdogIndependentKill": true,
+      "retiredSessions": 5,
+      "lateHandshakesDenied": 2,
+      "drainNewWriteDenied": true,
+      "lateDbWriteDenied": true,
+      "writerSessionsAfter": 0,
+      "scopedArtifactsAfter": 0,
+      "sentinelIntact": true,
+      "lastCloseAfterExpiryMs": 538,
+      "teardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    },
+    {
+      "clients": 20,
+      "rooms": 5,
+      "receipts": 20,
+      "frames": 80,
+      "readyMs": 501,
+      "rollDeliveryMs": {
+        "n": 20,
+        "p50": 247,
+        "p95": 253,
+        "max": 253
+      },
+      "closeCodes": [
+        1001,
+        1006
+      ],
+      "lastCloseAfterIntakeMs": 2531,
+      "watchdogIndependentKill": true,
+      "retiredSessions": 5,
+      "lateHandshakesDenied": 2,
+      "drainNewWriteDenied": true,
+      "lateDbWriteDenied": true,
+      "writerSessionsAfter": 0,
+      "scopedArtifactsAfter": 0,
+      "sentinelIntact": true,
+      "lastCloseAfterExpiryMs": 531,
+      "teardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    }
+  ]
+}

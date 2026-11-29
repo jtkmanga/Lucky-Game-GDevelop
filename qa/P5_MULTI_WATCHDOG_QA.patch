@@ -1,0 +1,183 @@
+diff --git a/qa/p5-queue-int-d15/multi-watchdog.cjs b/qa/p5-queue-int-d15/multi-watchdog.cjs
+new file mode 100644
+index 0000000..e92669a
+--- /dev/null
++++ b/qa/p5-queue-int-d15/multi-watchdog.cjs
+@@ -0,0 +1,61 @@
++'use strict';
++// Test-only external process, started by the disposable harness. No service
++// credentials, arbitrary PID selection or deployment hooks.
++const assert=require('node:assert/strict');
++const fs=require('node:fs');
++const {Client}=require('pg');
++const {setTimeout:delay}=require('node:timers/promises');
++const url=new URL(process.env.LUCKY_QA_DATABASE_URL);
++assert.equal(url.protocol,'postgresql:');assert.equal(url.hostname,'127.0.0.1');
++assert.equal(url.pathname,'/lucky_queue_qa');assert.equal(url.username,'lucky_queue_lab');
++assert.equal(url.search,'');assert.ok(process.send);
++
++function proc(pid){
++ if(!Number.isInteger(pid)||pid<=1||pid===process.pid)throw Error('Invalid fixture PID');
++ try{
++  const data=fs.readFileSync('/proc/'+pid+'/stat','utf8');
++  const fields=data.slice(data.lastIndexOf(')')+2).split(' ');
++  const args=fs.readFileSync('/proc/'+pid+'/cmdline','utf8').split('\0');
++  if(Number(fields[1])!==process.ppid||!args.some(x=>x.endsWith('/railway-runtime/backend/railway/secure-server.cjs')))
++   throw Error('Not a sibling fixture worker');
++  return {state:fields[0],stamp:fields[19]};
++ }catch(e){if(e.code==='ENOENT')return null;throw e;}
++}
++process.once('message',async ({pid})=>{
++ const db=new Client({connectionString:url.toString(),connectionTimeoutMillis:1200,statement_timeout:3000});
++ try{
++  const original=proc(pid);
++  assert.ok(original);
++  await db.connect();
++  const cfg=(await db.query(`SELECT
++    expiry-clock_timestamp() BETWEEN interval '300ms' AND interval '12 seconds' AS armed
++    FROM qa_cutoff_lab.marker`)).rows;
++  assert.deepEqual(cfg,[{armed:true}]);
++  process.send({op:'watchdog-armed'});
++  let expired=false;
++  for(let i=0;i<500;i++){
++   expired=(await db.query('SELECT NOT EXISTS(SELECT 1 FROM qa_cutoff_lab.marker WHERE expiry>clock_timestamp()) AS expired')).rows[0].expired;
++   if(expired)break;
++   await delay(25);
++  }
++  assert.equal(expired,true);
++  const atCutoff=proc(pid);
++  // Test deliberately pauses one worker. Confirm the original identity and
++  // stopped state immediately before a targeted termination.
++  assert.deepEqual(atCutoff,{state:'T',stamp:original.stamp});
++  const id='lucky-cutoff-worker-'+pid;
++  const retired=await db.query(`SELECT pg_terminate_backend(pid,1500) AS gone FROM pg_stat_activity
++     WHERE datname=current_database() AND usename='lucky_game_server_login'
++       AND application_name=$1`,[id]);
++  assert.ok(retired.rowCount>0&&retired.rows.every(row=>row.gone));
++  const idle=(await db.query(`SELECT count(*)::int n FROM pg_stat_activity
++    WHERE datname=current_database() AND usename='lucky_game_server_login' AND application_name=$1`,[id])).rows[0].n;
++  assert.equal(idle,0);
++  assert.deepEqual(proc(pid),atCutoff);
++  process.kill(pid,'SIGKILL');
++  process.send({op:'watchdog-done',killed:true,retiredSessions:retired.rowCount,scopedSessionsLeft:idle},()=>process.disconnect());
++ }catch(e){
++  console.error(e.message);process.exitCode=1;
++  if(process.connected)process.disconnect();
++ }finally{await db.end().catch(()=>{});}
++});
+diff --git a/qa/p5-queue-int-d15/preload.cjs b/qa/p5-queue-int-d15/preload.cjs
+index c57b893..63284c3 100644
+--- a/qa/p5-queue-int-d15/preload.cjs
++++ b/qa/p5-queue-int-d15/preload.cjs
+@@ -16,7 +16,7 @@ auth.requirePlayerIdentity=async msg=>{
+  return {uid:identities[msg.accessToken]};
+ };
+ const config=require(path.join(base,'../supabase/pg-tls-config.cjs'));
+-config.poolConnectionOptions=()=>({connectionString:db.toString(),max:5,connectionTimeoutMillis:1000,statement_timeout:1500});
++config.poolConnectionOptions=()=>({connectionString:db.toString(),max:5,connectionTimeoutMillis:1000,statement_timeout:1500,application_name:"lucky-cutoff-worker-"+process.pid});
+ const feed=require(path.join(base,'remote-room-feed.cjs'));
+ feed.enableRoomFeed=()=>true;
+ require(path.join(base,'roll-mailbox.cjs')).enableRollMailbox=()=>true;
+diff --git a/qa/p5-queue-int-d15/run-local.sh b/qa/p5-queue-int-d15/run-local.sh
+index 87b1733..087e25b 100644
+--- a/qa/p5-queue-int-d15/run-local.sh
++++ b/qa/p5-queue-int-d15/run-local.sh
+@@ -30,11 +30,12 @@ printf "ALTER ROLE lucky_game_server_login PASSWORD '%s';\n" "$password" |
+  "$PGBIN/psql" -Xq -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U lucky_queue_lab -d lucky_queue_qa
+ export LUCKY_QA_WORKER_URL="postgresql://lucky_game_server_login:$password@127.0.0.1:$port/lucky_queue_qa"
+ case "${LUCKY_QA_QUEUE_CASE:-sync}" in
+- multi-cutoff)
++ multi-cutoff|multi-watchdog)
+   "$PGBIN/psql" -Xq -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U lucky_queue_lab -d lucky_queue_qa -f "$here/multi-cutoff.sql"
+   printf "ALTER ROLE lucky_game_server_login IN DATABASE lucky_queue_qa SET transaction_timeout='1200ms';\n" |
+     "$PGBIN/psql" -Xq -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U lucky_queue_lab -d lucky_queue_qa
+   export LUCKY_QA_MULTI_CUTOFF=1
++  if [[ ${LUCKY_QA_QUEUE_CASE} == multi-watchdog ]]; then export LUCKY_QA_WATCHDOG=1; fi
+   test_args=(--test-name-pattern="shared cutoff across five native rooms" "$here/sync.test.cjs");;
+  runner-loss)
+   printf "ALTER ROLE lucky_game_server_login IN DATABASE lucky_queue_qa SET transaction_timeout='1200ms';\n" |
+diff --git a/qa/p5-queue-int-d15/sync.test.cjs b/qa/p5-queue-int-d15/sync.test.cjs
+index f42418f..3aaac2b 100644
+--- a/qa/p5-queue-int-d15/sync.test.cjs
++++ b/qa/p5-queue-int-d15/sync.test.cjs
+@@ -43,7 +43,7 @@ async function fixture(t,{size=5,offset=0,loseAck=false,cutoff=null}={}){
+    const got=once(child,'message');child.send({op:'rtt-metrics'});
+    const [res]=await within(got,2500,'metrics missing');assert.equal(res.op,'rtt-metrics');return res.metrics;
+   };
+-  return {port,pid:child.pid,messages,finished:end,log:()=>log,stats,stop:async()=>{child.kill('SIGTERM');await within(end,4000,'worker did not stop');}};
++  return {port,pid:child.pid,messages,finished:end,freeze:()=>child.kill('SIGSTOP'),log:()=>log,stats,stop:async()=>{child.kill('SIGTERM');await within(end,4000,'worker did not stop');}};
+  }
+  async function connect(w,i,reservation){
+   const ws=reservation?.ws??new WebSocket('ws://127.0.0.1:'+w.port+'/ws');
+@@ -472,19 +472,25 @@ test('shared cutoff across five native rooms at 20 connections',{
+  assert.equal((await owner.query('SELECT count(*)::int n FROM game.score_events')).rows[0].n,0);
+  await assert.rejects(probe.query(`INSERT INTO game.rooms(room_id,mode,seats,game_state,status)
+   VALUES(gen_random_uuid(),'free',(SELECT jsonb_agg(jsonb_build_object('uid',u)) FROM unnest($1::uuid[]) x(u)),'{}','playing')`,[ids.slice(0,4)]),{code:'P5113'});
+- const ended=await within(Promise.all(closed),8200,'not all sockets cut');
+- assert.ok(ended.every(([c])=>c===1001||c===1012),JSON.stringify(ended.map(([c])=>c)));
+- assert.equal(ramp.snapshot().reserved,0);
+- assert.deepEqual(await Promise.all([a.finished,b.finished]),[[0,null],[0,null]]);
+- for(const w of [a,b]){
+-  await assert.rejects(fetch('http://127.0.0.1:'+w.port+'/health',{signal:AbortSignal.timeout(1000)}));
+-  const late=new WebSocket('ws://127.0.0.1:'+w.port+'/ws',{handshakeTimeout:1000});
+-  const outcome=await within(new Promise(resolve=>{
+-   late.once('error',()=>resolve('denied'));late.once('open',()=>{late.terminate();resolve('open');});
+-  }),1500,'late handshake did not settle');
+-  assert.equal(outcome,'denied');
++ const watched=process.env.LUCKY_QA_WATCHDOG==='1';
++ let watchdogDone,retiredSessions=0;
++ if(watched){
++  const child=fork(path.join(__dirname,'multi-watchdog.cjs'),[],{
++   env:{PATH:process.env.PATH,NODE_PATH:process.env.NODE_PATH,LUCKY_QA_DATABASE_URL:db.toString()},
++   stdio:['ignore','ignore','inherit','ipc']
++  });
++  const exit=once(child,'exit');
++  t.after(async()=>{if(child.exitCode===null&&child.signalCode===null)child.kill('SIGTERM');await exit;});
++  const armed=once(child,'message');
++  child.send({pid:b.pid});
++  assert.deepEqual((await within(armed,1800,'watchdog did not arm'))[0],{op:'watchdog-armed'});
++  watchdogDone=once(child,'message');
++  assert.equal(b.freeze(),true);
+  }
+- assert.ok(Math.max(...ended.map(([,at])=>at))<marker.expiry.getTime());
++ // The healthy listener must finish before the database-wide expiry, even
++ // when the other listener cannot run its in-process callback.
++ assert.deepEqual(await within(a.finished,8200,'healthy worker did not exit'),[0,null]);
++ assert.ok(Date.now()<marker.expiry.getTime());
+  // Separate already-open DB session survives app workers, then exercises the
+  // DB clock gate. Nothing is revoked or signaled ahead of this check.
+  const newWait=()=>probe.query("INSERT INTO qa_durable_match.waiting(uid,mode,generation,expires_at) VALUES($1,'free',gen_random_uuid(),clock_timestamp()+interval '1 second')",[ids[0]]);
+@@ -497,6 +503,26 @@ test('shared cutoff across five native rooms at 20 connections',{
+   }
+   throw Error('expected scope expiry');
+  })(),2800,'scope did not expire');
++ const ended=await within(Promise.all(closed),3000,'not all sockets cut');
++ assert.equal(ramp.snapshot().reserved,0);
++ if(watched){
++  assert.deepEqual(await b.finished,[null,'SIGKILL']);
++  const {retiredSessions:n,...summary}=(await within(watchdogDone,3500,'missing watchdog confirmation'))[0];
++  assert.deepEqual(summary,{op:'watchdog-done',killed:true,scopedSessionsLeft:0});
++  assert.ok(n>=1);retiredSessions=n;
++  assert.deepEqual(ended.map(([code])=>code),clients.map((_,i)=>i%2?1006:1001));
++ }else{
++  assert.deepEqual(await b.finished,[0,null]);
++  assert.ok(ended.every(([c,at])=>c===1001&&at<marker.expiry.getTime()));
++ }
++ for(const w of [a,b]){
++  await assert.rejects(fetch('http://127.0.0.1:'+w.port+'/health',{signal:AbortSignal.timeout(1000)}));
++  const late=new WebSocket('ws://127.0.0.1:'+w.port+'/ws',{handshakeTimeout:1000});
++  const outcome=await within(new Promise(resolve=>{
++   late.once('error',()=>resolve('denied'));late.once('open',()=>{late.terminate();resolve('open');});
++  }),1500,'late handshake did not settle');
++  assert.equal(outcome,'denied');
++ }
+  assert.equal((await probe.query('SELECT * FROM game.rooms')).rowCount,0);
+  await assert.rejects(newWait(),{code:'42501'});
+  assert.equal((await owner.query('SELECT count(*)::int n FROM game.turn_receipts')).rows[0].n,20);
+@@ -521,5 +547,5 @@ test('shared cutoff across five native rooms at 20 connections',{
+  t.diagnostic('MULTI_CUTOFF '+JSON.stringify({clients:20,rooms:5,receipts:20,frames:80,readyMs,
+   rollDeliveryMs:roomTiming(rollTimes),closeCodes:[...new Set(ended.map(([c])=>c))],
+   lastCloseAfterIntakeMs:Math.max(...ended.map(([,at])=>at))-marker.intake_stop.getTime(),
+-  lateHandshakesDenied:2,drainNewWriteDenied:true,lateDbWriteDenied:true,writerSessionsAfter:0,scopedArtifactsAfter:0,sentinelIntact:true}));
++  watchdogIndependentKill:watched,retiredSessions,lateHandshakesDenied:2,drainNewWriteDenied:true,lateDbWriteDenied:true,writerSessionsAfter:0,scopedArtifactsAfter:0,sentinelIntact:true}));
+ });
