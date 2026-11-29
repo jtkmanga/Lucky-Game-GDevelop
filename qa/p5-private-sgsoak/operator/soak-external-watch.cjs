@@ -31,7 +31,12 @@ function watcher({run,armedAt,deadline}){
    finished=newest(runnerLogs,'SGSOAK_RUNNER_RESULT ',run,now);
    dberror=newest(dbLogs,'SGSOAK_DB_HEALTH_ERROR ',run,now);
   }catch{return reason='STOP_INVALID_LOGS';}
-  if(dberror&&(!db||dberror.at>=db.at))return reason='STOP_DB_READBACK_ERROR';
+  // Permit a single isolated diagnostic read to recover, not two errors,
+  // a stale prior sample, or any failed durable-state/scope check.
+  if(dberror&&(!db||dberror.at>=db.at)){
+   if(!db||!nat(dberror.value.seq)||!nat(db.value.seq)||dberror.value.seq!==db.value.seq+1||
+      dberror.at-db.at>12000||now-dberror.at>=12000)return reason='STOP_DB_READBACK_ERROR';
+  }
   if(db){
    const x=db.value;
    if(![x.seq,x.rooms,x.roomsCreated,x.revisionSum,x.receipts,x.playableRooms,x.formingRooms,x.overdueRooms,x.maxOverdueMs].every(nat)||
@@ -80,6 +85,6 @@ async function watchAndRemove({journal,run,armedAt,deadline,now=Date.now,io,poll
   }
   await sleep(pollMs);
  }
- return {decision,cleanup:await reconcile({journal:snapshot,io,...cleanupOptions})};
+ return {decision,decisionAt:new Date(now()).toISOString(),cleanup:await reconcile({journal:snapshot,io,...cleanupOptions})};
 }
 module.exports={watcher,watchAndRemove};

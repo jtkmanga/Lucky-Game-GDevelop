@@ -1,4 +1,5 @@
 'use strict';
+const leaseBarrier=require('./lease-renewal-barrier.cjs');
 const qa=require('../../private-runtime-context.cjs').get();
 // The operator-only P5 probe must never fall through to the gameplay entry.
 if(process.env.LUCKY_P5_PREFLIGHT!==undefined&&process.env.LUCKY_P5_PREFLIGHT!=='false')
@@ -789,15 +790,16 @@ async function inspectAmbiguousCommit(room,expectedRevision,expectedGame,awards)
   console.error('AMBIGUOUS_COMMIT_UNRESOLVED',room.id,error.code||'READ_FAILED');
  }
 }
-function renewRoomLease(room){
+function renewRoomLease(room,delayMs=RENEW_MS){
  if(room.halted||room.game.over)return;
  if(room.leaseTimer)clearTimeout(room.leaseTimer);
  room.leaseTimer=setTimeout(async()=>{
   if(room.halted||room.game.over)return;
   try{
    const renewed=await store.renewRoomLease(room.id,OWNER_ID,room.leaseEpoch,LEASE_MS/1000);
-   if(room.halted)return;
+   if(room.halted||room.game.over||rooms.get(room.id)!==room)return;
    if(!renewed){
+    if(leaseBarrier.onFalseRenewal(room,()=>rooms.get(room.id)===room)!=='inspect')return;
     if(sharedQueue&&room.revision===0&&room.deadline===null){
      const current=await store.loadRoom(room.id);
      if(current?.status==='closed')return retireFormingRoom(room);
@@ -805,8 +807,8 @@ function renewRoomLease(room){
     return haltRoom(room,'LEASE_EXPIRED_OR_STOLEN');
    }
    renewRoomLease(room);
-  }catch(e){haltRoom(room,'LEASE_RENEW_FAILED: '+(e.code||e.message));}
- },RENEW_MS);
+  }catch(e){if(!room.game.over&&rooms.get(room.id)===room)haltRoom(room,'LEASE_RENEW_FAILED: '+(e.code||e.message));}
+ },delayMs);
  room.leaseTimer.unref?.();
 }
 function schedule(room){
@@ -905,7 +907,7 @@ async function advance(room,roll,relay=null){
      expectedRevision!==null && expectedGame!==null)
    await inspectAmbiguousCommit(room,expectedRevision,expectedGame,expectedAwards);
   // Do not replay dice, write scores, renew a halted room or broadcast state.
- }finally{room.busy=false;}
+ }finally{leaseBarrier.endTurn(room,()=>rooms.get(room.id)===room,()=>renewRoomLease(room,0));}
 }
 async function handle(ws,msg){
  if(scopeExpired())return ws.close(4001,'QA window closed');
