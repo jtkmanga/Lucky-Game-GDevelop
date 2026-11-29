@@ -1,0 +1,47 @@
+[
+  {
+    "minutes": 60,
+    "clients": 100,
+    "rooms": 25,
+    "listenerSockets": 50,
+    "cadenceSec": 5,
+    "activeTurns": 18000,
+    "postTurnFrames": 72000,
+    "maxMissedTurnWavesAt20s": 180,
+    "maxOneListenerReconnectsPerMinute": 5,
+    "modeledEgressGB": 1,
+    "containerFullUtilizationUsd": 0.17149,
+    "fallbackVmFullUtilizationUsd": 0.41446,
+    "note": "Sizing model only, not invoices or approval. Validate egress bounds and resource caps before provisioning."
+  },
+  {
+    "minutes": 360,
+    "clients": 100,
+    "rooms": 25,
+    "listenerSockets": 50,
+    "cadenceSec": 5,
+    "activeTurns": 108000,
+    "postTurnFrames": 432000,
+    "maxMissedTurnWavesAt20s": 1080,
+    "maxOneListenerReconnectsPerMinute": 5,
+    "modeledEgressGB": 6,
+    "containerFullUtilizationUsd": 0.94214,
+    "fallbackVmFullUtilizationUsd": 2.22641,
+    "note": "Sizing model only, not invoices or approval. Validate egress bounds and resource caps before provisioning."
+  },
+  {
+    "minutes": 1440,
+    "clients": 100,
+    "rooms": 25,
+    "listenerSockets": 50,
+    "cadenceSec": 5,
+    "activeTurns": 432000,
+    "postTurnFrames": 1728000,
+    "maxMissedTurnWavesAt20s": 4320,
+    "maxOneListenerReconnectsPerMinute": 5,
+    "modeledEgressGB": 24,
+    "containerFullUtilizationUsd": 3.71648,
+    "fallbackVmFullUtilizationUsd": 8.74943,
+    "note": "Sizing model only, not invoices or approval. Validate egress bounds and resource caps before provisioning."
+  }
+]

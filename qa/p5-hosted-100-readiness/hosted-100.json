@@ -1,0 +1,299 @@
+{
+  "status": "PASS",
+  "candidate": {
+    "sha": "c9362944f6836e523a3a141b0e731ced5ca07e50",
+    "branch": "qa/p5-private-sg100-a533b560-build",
+    "packageTree": "2960c73d14096061cb4ba44b4808f29acecc72f6"
+  },
+  "scope": {
+    "approvedUsd": 0.1,
+    "rounds": 1,
+    "region": "asia-southeast1-eqsg3a",
+    "maxSockets": 100,
+    "rooms": 25,
+    "rollsPerRoom": 4,
+    "private": true,
+    "services": 3,
+    "replicasEach": 1,
+    "vCPUsEach": 1,
+    "memoryBytesEach": 500000000,
+    "watchCutoff": "2026-11-29T13:20:40.587Z"
+  },
+  "result": {
+    "attempts": 100,
+    "opened": 100,
+    "rooms": 25,
+    "initialFrames": 100,
+    "rollFrames": 400,
+    "readyMs": 3195,
+    "firstRoomReadyMs": 1031,
+    "roomReadySpreadMs": 2164,
+    "firstTurnSlackMs": 17682,
+    "maxWaveDispatchSkewMs": 4,
+    "openedBySide": {
+      "a": 50,
+      "b": 50
+    },
+    "roomTopology": {
+      "4+0": 4,
+      "3+1": 14,
+      "2+2": 7
+    },
+    "rollRoomLatency": {
+      "n": 100,
+      "p95Ms": 475,
+      "p99Ms": 590,
+      "maxMs": 590
+    }
+  },
+  "resultTime": "2026-11-29T13:13:49.230559647Z",
+  "database": {
+    "roster": 100,
+    "players": 100,
+    "rooms": 25,
+    "at4": 25,
+    "rolls": 100,
+    "receipts": 100,
+    "scores": 0,
+    "waiting": 0,
+    "pending": 0
+  },
+  "provider": {
+    "bothListenersHealthyBeforeRunner": true,
+    "removed": [
+      {
+        "id": "62749d56-2c2d-4280-825c-8bea0270122c",
+        "serviceId": "cfad1553-306a-427f-8144-edd031ad464c",
+        "status": "REMOVED",
+        "createdAt": "2026-11-29T13:13:10.739Z",
+        "updatedAt": "2026-11-29T13:14:34.534Z",
+        "regions": [
+          "asia-southeast1-eqsg3a"
+        ],
+        "url": null,
+        "sha": "c9362944f6836e523a3a141b0e731ced5ca07e50"
+      },
+      {
+        "id": "9668267e-e7f7-4593-b6c2-c601ab012b89",
+        "serviceId": "b7cb0ba5-7695-477c-b84f-045444195d9c",
+        "status": "REMOVED",
+        "createdAt": "2026-11-29T13:12:12.775Z",
+        "updatedAt": "2026-11-29T13:15:00.190Z",
+        "regions": [
+          "asia-southeast1-eqsg3a"
+        ],
+        "url": null,
+        "sha": "c9362944f6836e523a3a141b0e731ced5ca07e50"
+      },
+      {
+        "id": "de15274a-9291-4a58-b04c-56d3ec639f78",
+        "serviceId": "3ab3449b-62c7-45e6-b51a-86d0d6716178",
+        "status": "REMOVED",
+        "createdAt": "2026-11-29T13:12:12.747Z",
+        "updatedAt": "2026-11-29T13:14:51.660Z",
+        "regions": [
+          "asia-southeast1-eqsg3a"
+        ],
+        "url": null,
+        "sha": "c9362944f6836e523a3a141b0e731ced5ca07e50"
+      }
+    ],
+    "measurements": {
+      "granularitySeconds": 60,
+      "metrics": [
+        [
+          "a",
+          [
+            {
+              "measurement": "CPU_USAGE",
+              "current": 0.006297866666666666,
+              "average": 0.00021434972677595627,
+              "min": 0,
+              "max": 0.0067774666666666665,
+              "sampleCount": 61
+            },
+            {
+              "measurement": "MEMORY_USAGE_GB",
+              "current": 0.107821055,
+              "average": 0.003941728508196721,
+              "min": 0,
+              "max": 0.132624384,
+              "sampleCount": 61
+            },
+            {
+              "measurement": "NETWORK_RX_GB",
+              "current": 0.000001296,
+              "average": 2.4585245901639344e-7,
+              "min": 0,
+              "max": 0.000013701,
+              "sampleCount": 61
+            },
+            {
+              "measurement": "NETWORK_TX_GB",
+              "current": 0.000004164,
+              "average": 1.991967213114754e-7,
+              "min": 0,
+              "max": 0.000007987,
+              "sampleCount": 61
+            }
+          ]
+        ],
+        [
+          "b",
+          [
+            {
+              "measurement": "CPU_USAGE",
+              "current": 0.011381116666666666,
+              "average": 0.00018657568306010928,
+              "min": 0,
+              "max": 0.011381116666666666,
+              "sampleCount": 61
+            },
+            {
+              "measurement": "MEMORY_USAGE_GB",
+              "current": 0.1063210665,
+              "average": 0.0017429683032786885,
+              "min": 0,
+              "max": 0.1063210665,
+              "sampleCount": 61
+            },
+            {
+              "measurement": "NETWORK_RX_GB",
+              "current": 0.000015729,
+              "average": 2.5785245901639344e-7,
+              "min": 0,
+              "max": 0.000015729,
+              "sampleCount": 61
+            },
+            {
+              "measurement": "NETWORK_TX_GB",
+              "current": 0.00001458,
+              "average": 2.390163934426229e-7,
+              "min": 0,
+              "max": 0.00001458,
+              "sampleCount": 61
+            }
+          ]
+        ],
+        [
+          "runner",
+          [
+            {
+              "measurement": "CPU_USAGE",
+              "current": 0.006708983333333334,
+              "average": 0.00010998333333333334,
+              "min": 0,
+              "max": 0.006708983333333334,
+              "sampleCount": 61
+            },
+            {
+              "measurement": "MEMORY_USAGE_GB",
+              "current": 0.143618045,
+              "average": 0.002354394180327869,
+              "min": 0,
+              "max": 0.143618045,
+              "sampleCount": 61
+            },
+            {
+              "measurement": "NETWORK_RX_GB",
+              "current": 9.9e-7,
+              "average": 1.6229508196721313e-8,
+              "min": 0,
+              "max": 9.9e-7,
+              "sampleCount": 61
+            },
+            {
+              "measurement": "NETWORK_TX_GB",
+              "current": 9.9e-7,
+              "average": 1.6229508196721313e-8,
+              "min": 0,
+              "max": 9.9e-7,
+              "sampleCount": 61
+            }
+          ]
+        ]
+      ]
+    },
+    "teardown": {
+      "e": 2,
+      "s": 2,
+      "qaGone": true,
+      "base": {
+        "id": "acdfb803-64a3-42b9-8287-c52ebd640a55",
+        "status": "SUCCESS",
+        "sha": "56e41aa8b6d70fc024e59d97bcad47de6a558f88",
+        "regions": [
+          "iad"
+        ]
+      },
+      "tokenRevoked": true
+    }
+  },
+  "databaseTeardown": {
+    "schemas": 0,
+    "roles": 0,
+    "sessions": 0
+  },
+  "cost": {
+    "dashboardServiceUsd": {
+      "a": 0.0001,
+      "b": 0.0001,
+      "runner": 0
+    },
+    "dashboardSumUsd": 0.0002,
+    "trialBeforeUsd": 4.95,
+    "trialAfterUsd": 4.95,
+    "creationToRemovalSummedSeconds": 410.123,
+    "conservativeModelUsd": 0.016862807775000002,
+    "confirmedInvoice": false
+  },
+  "scores": {
+    "metrics": [
+      "code",
+      "test",
+      "launch"
+    ],
+    "P0_P6": [
+      [
+        100,
+        100,
+        null
+      ],
+      [
+        90,
+        95,
+        80
+      ],
+      [
+        90,
+        98,
+        65
+      ],
+      [
+        88,
+        98,
+        46
+      ],
+      [
+        76,
+        95,
+        77
+      ],
+      [
+        99,
+        99,
+        30
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "aggregate": [
+      79.2,
+      87.35,
+      55.37
+    ]
+  }
+}
