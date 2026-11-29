@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [ตรวจจับห้องค้างและ coverage ของ soak ผ่านในเครื่อง](qa/p5-hosted-sustained-readiness/ROOM_HEALTH_TH.md) เพิ่ม $0; [Railway เล่นจบ/จับคู่ใหม่](qa/p5-hosted-sustained-readiness/NATURAL_HOSTED_PASS_TH.md) ยังคงผ่าน. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**; 1h/10K ยังไม่รัน.
+**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [ประกอบ scheduler 100/25 แบบต่อเนื่องและผ่าน native draft](qa/p5-hosted-sustained-readiness/SOAK_SCHEDULER_TH.md) `90b820e6`: 75/75 ตา, 0 ค้าง, เพิ่ม $0. Railway ล่าสุดยังเป็น [จบเกมและ rematch ผ่าน](qa/p5-hosted-sustained-readiness/NATURAL_HOSTED_PASS_TH.md). รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**; 1h/10K ยังไม่รัน.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `acdfb803-64a3-42b9-8287-c52ebd640a55` exact `56e41aa8`, online Virginia 1/1; Singapore candidate `d8532028-dbbc-4897-a4d0-647ead17788b` REMOVED. Desired metadata ยัง QA/Singapore 2 replicas; flags off, scoped vars blank, skipDeploys, no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** รวม hosted 100/25 และ [hosted natural-game](qa/p5-hosted-sustained-readiness/NATURAL_HOSTED_PASS_TH.md) เป็นรุ่น sustained 1h แยกพร้อม windows/reconnect/cleanup; ยังไม่ deploy ใหม่.
+- **งานถัดไป:** ผูก watchdog/PG readback และ planned reconnect/skip กับ [scheduler draft](qa/p5-hosted-sustained-readiness/SOAK_SCHEDULER_TH.md) ก่อน pin รุ่นที่ขออนุมัติ hosted 1h.
 
 ---
 
@@ -2638,3 +2638,8 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 ### D15 — ตรวจจับห้องค้างแยกจาก receipts รวม
 
 - [ผล](qa/p5-hosted-sustained-readiness/ROOM_HEALTH_TH.md): supervisor 7/7, PG17 1/1, coverage 2/2; $0 เพิ่ม. P0–P6 รวม 79.20/87.35/55.37 คงเดิม. ยังไม่เปิด Railway ใหม่.
+
+
+### D15 — Native soak scheduler draft 100/25
+
+- [ผล](qa/p5-hosted-sustained-readiness/SOAK_SCHEDULER_TH.md): 100 sockets/25 rooms, 75 receipts, 0 failures/in-flight, $0. ไม่รัน Railway ซ้ำ; P0–P6 รวม 79.20/87.35/55.37 คงเดิม.

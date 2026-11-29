@@ -1,0 +1,45 @@
+{
+  "pkg": {
+    "sha": "90b820e65a557596097e67b3969e6659d3f50c0f",
+    "branch": "qa/p5-private-sgsoak-7a84cef9-draft",
+    "packageTree": "3718cb8475ec186bdb90ac723c0871f969384c75"
+  },
+  "native": {
+    "listeners": 2,
+    "durationMs": 7600,
+    "allReadyMs": 2050,
+    "attempts": 100,
+    "firstWindow": {
+      "index": 0,
+      "scheduled": 75,
+      "completed": 75,
+      "failed": 0,
+      "samples": 4,
+      "plannedReconnectSamples": 0,
+      "minOpenSockets": 100,
+      "minActiveRooms": 25,
+      "minUnplannedOpenSockets": 100,
+      "inFlight": 0
+    },
+    "roll": {
+      "n": 75,
+      "p95UpperMs": 400,
+      "p99UpperMs": 400,
+      "maxMs": 335
+    },
+    "durable": {
+      "rooms_at_3": 25,
+      "rolls": 75,
+      "budget_used": 75,
+      "waiting": 0,
+      "pending": 0
+    },
+    "zero": {
+      "schemas": 0,
+      "roles": 0,
+      "sessions": 0
+    }
+  },
+  "addedUsd": 0,
+  "hosted": false
+}
