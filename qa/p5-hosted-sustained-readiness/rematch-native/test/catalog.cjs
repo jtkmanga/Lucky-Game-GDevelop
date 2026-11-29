@@ -25,6 +25,10 @@ function render(input,action){
   "\n-- Score rows are temporary simulated ledger only; use the original scoped drop even on failure.");
  replace(" AND event_type='roll' AND award_events='[]'::jsonb);",
   " AND event_type IN ('roll','timeout') AND jsonb_typeof(award_events)='array' AND jsonb_array_length(award_events)<=2);");
+ if(process.env.LUCKY_REHEARSAL_MODE==='natural'){
+  replace('NEW.revision NOT BETWEEN 0 AND 4','NEW.revision NOT BETWEEN 0 AND 160');
+  replace('AND revision BETWEEN 1 AND 4','AND revision BETWEEN 1 AND 160');
+ }
  if(process.env.LUCKY_REHEARSAL_MODE==='staggered'){
   // The marker remains a 25-CONCURRENT-room contract. The original slot
   // fence now counts at most 50 total room IDs for this single local run.

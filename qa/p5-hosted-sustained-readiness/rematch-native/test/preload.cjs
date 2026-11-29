@@ -22,6 +22,7 @@ require(path.join(rail,'remote-room-feed.cjs')).enableRoomFeed=()=>true;
 require(path.join(rail,'roll-mailbox.cjs')).enableRollMailbox=()=>true;
 // Deterministic terminal-boundary seed and dice for test only, never the
 // packaged entrypoint. All actual turn validation and PG commits are original.
+if(process.env.LUCKY_REHEARSAL_NATURAL!=='1'){
 const rules=require(path.join(rail,'multi-board-rules.cjs')), create=rules.create;
 rules.create=(names,mode,rng,board)=>{
  const game=create(names,mode,rng,board);
@@ -32,6 +33,7 @@ const crypto=require('node:crypto'), originalRandomInt=crypto.randomInt;
 crypto.randomInt=function(...args){
  return args.length===2&&args[0]===1&&args[1]===7?5:originalRandomInt(...args);
 };
+}
 const listen=http.Server.prototype.listen;
 http.Server.prototype.listen=function(port,host){
  if(port!==0||host!=='::')throw Error('loopback fixture only');

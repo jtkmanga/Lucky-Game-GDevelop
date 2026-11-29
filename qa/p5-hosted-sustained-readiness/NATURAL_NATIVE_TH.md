@@ -1,0 +1,9 @@
+# P5: เล่น Free4 จบจริงและหมุนห้องด้วยลูกเต๋าสุ่ม
+
+- Native PG17 ผ่าน 1/1 ด้วย 8 ผู้เล่นจำลองบน 2 WebSocket listeners. เล่นจากช่อง 0 จบตามกติกา 2 แมตช์ (83 / 60 ตาทอย), เริ่มแมตช์ใหม่ได้ทั้งสองกลุ่ม และเล่นต่ออีกห้องละ 1 ตา. ไม่ seed ตำแหน่ง ไม่แทน crypto RNG ของ server. ตรวจผู้ชนะถึงช่อง 100, board/deadline/state ตรงทุก seat, 580 post-roll states. แยกจังหวะ rejoin เพื่อวัดเวลาของกลุ่มเดิม; ตัวจับคู่ยังเป็น FIFO ปกติ.
+- PostgreSQL มี 145 receipts ตรงกับ histogram ลูกเต๋า 1–6 จาก client (22/28/19/20/25/31), +10 ผู้ชนะ 2 แถว, Lucky Box 1 แถว, scope cap counter ตรง, ไม่มี relay ของห้องเก่าหรือคำสั่งค้าง. Supervisor แยกหยุด traffic child หลังจบ fixture, และล้าง schemas/roles/sessions 0/0/0.
+- เวลาที่วัดในเครื่อง: 22.237 s จากเริ่ม join ถึงจบ fixture; roll p95 **134 ms**, p99 **193 ms** (145 room-turns), rematch 253 / 315 ms (สองตัวอย่าง). เป็นค่าของ local Fast QA cadence ไม่เทียบกับ Railway หรือสรุปว่ารองรับ 10K. [ผล JSON](natural-result.json).
+- เริ่มเตรียม [provider stop policy](soak-provider-plan.cjs) เพิ่ม ผ่าน 3/3 แบบจำลอง: เมื่อ runner หยุด/ไม่ส่ง heartbeat/ถึงเวลา ให้คืนคำสั่งเฉพาะ project/environment/deployment IDs และ SHA ที่ตรึงไว้ รอ readback REMOVED; ถ้า scope ไม่ตรงไม่สั่งใด ๆ. แบบจำลองนี้ทำงานหลังจับคู่ครบ 3 deployment IDs; live adapter ยังต้องจัดการช่วงทยอยเปิดเครื่องหรือ readback ขัดข้องแยกต่างหาก. ไม่ได้สั่ง Railway จริง.
+- ค่าใช้จ่ายเพิ่ม **$0**; ไม่ Deploy, ไม่แตะ Production, UI v12 หรือเงินจริง. P0–P6 โค้ด/ทดสอบ/พร้อมเปิดจริง **100/100/n/a, 90/95/80, 90/98/65, 88/98/46, 76/95/77, 99/99/30, 0/0/0** รวม **79.20/87.35/55.37**. 1h/6h/24h และ 10K ยังไม่ทดสอบ.
+
+ทำซ้ำด้วย env จาก [native rematch](REMATCH_NATIVE_TH.md) และ `LUCKY_REHEARSAL_MODE=natural bash qa/p5-hosted-sustained-readiness/rematch-native/verify-local.sh`. ขั้นถัดไปประกอบ runner 1h ที่วัดหลายช่วงเวลาและ provider watchdog ที่ปิดจริง (รวม restart=NEVER และเส้นทาง cleanup ตอน deploy ไม่ครบ) ก่อนขอ scope/งบรอบใหม่.

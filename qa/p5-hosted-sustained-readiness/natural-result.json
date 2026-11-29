@@ -1,0 +1,58 @@
+{
+  "additionalUsd": 0,
+  "nativeTests": 1,
+  "providerModelTests": 3,
+  "players": 8,
+  "listeners": 2,
+  "finishedMatches": 2,
+  "rematches": 2,
+  "rollsByMatch": [
+    83,
+    60
+  ],
+  "rematchMs": [
+    253,
+    315
+  ],
+  "durationMs": 22237,
+  "stateFrames": 580,
+  "rollRoomMs": {
+    "n": 145,
+    "p95": 134,
+    "p99": 193,
+    "max": 222
+  },
+  "diceHistogram": [
+    22,
+    28,
+    19,
+    20,
+    25,
+    31
+  ],
+  "durable": {
+    "finished": 2,
+    "wins": 2,
+    "boxes": 1,
+    "rolls": 145,
+    "old_bindings": 0,
+    "pending": 0
+  },
+  "supervisor": {
+    "reason": "STOP_NO_DURABLE_PROGRESS",
+    "checks": 130,
+    "ticks": 129,
+    "lastReceipts": 145,
+    "escalated": false,
+    "exit": {
+      "code": 0,
+      "signal": null
+    },
+    "childStopped": true
+  },
+  "zero": {
+    "schemas": 0,
+    "roles": 0,
+    "sessions": 0
+  }
+}
