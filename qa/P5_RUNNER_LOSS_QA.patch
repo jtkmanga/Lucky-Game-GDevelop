@@ -1,0 +1,161 @@
+diff --git a/qa/p5-queue-int-d15/preload.cjs b/qa/p5-queue-int-d15/preload.cjs
+index a63f37a..4d02d81 100644
+--- a/qa/p5-queue-int-d15/preload.cjs
++++ b/qa/p5-queue-int-d15/preload.cjs
+@@ -89,3 +89,35 @@ if(process.env.LUCKY_QA_MEASURE_RTT==='1'){
+    cpuMs:Math.ceil((cpu.user+cpu.system)/1000),peakRssKiB:rss,loopP95Ms:Math.ceil(loop.percentile(95)/1e6)}}});
+  }});
+ }
++
++// Runner-loss fault, exactly once on the revision-three receipt in the
++// disposable runtime. The actual INSERT succeeds, within the actual native
++// transaction. This hook withholds its return; no COMMIT or operator kill
++// is sent. The server's own PostgreSQL transaction timer must fire.
++if(process.env.LUCKY_QA_TX_FAILURE==='1'){
++ const pg=require(require.resolve('pg',{paths:[base]}));
++ const query=pg.Client.prototype.query;
++ let fired=false;
++ pg.Client.prototype.query=async function(sql,...args){
++  const result=await query.call(this,sql,...args);
++  if(!fired&&typeof sql==='string'&&sql.includes('INSERT INTO game.turn_receipts')&&args[0]?.[1]===3){
++   if(result.rowCount!==1||this.getTransactionStatus()!=='T')throw Error('QA expected real uncommitted receipt');
++   fired=true;
++   const pid=this.processID;
++   return await new Promise((_,reject)=>{
++    const timer=setTimeout(()=>{
++     this.removeListener('error',onError);
++     reject(Error('QA expected PostgreSQL transaction timeout'));
++    },3500);
++    function onError(error){
++     clearTimeout(timer);
++     process.send({op:'tx-timer-ended',pid,code:error.code});
++     reject(error);
++    }
++    this.once('error',onError);
++    process.send({op:'tx-receipt-held',pid});
++   });
++  }
++  return result;
++ };
++}
+diff --git a/qa/p5-queue-int-d15/run-local.sh b/qa/p5-queue-int-d15/run-local.sh
+index 3582881..9d4660a 100644
+--- a/qa/p5-queue-int-d15/run-local.sh
++++ b/qa/p5-queue-int-d15/run-local.sh
+@@ -30,6 +30,11 @@ printf "ALTER ROLE lucky_game_server_login PASSWORD '%s';\n" "$password" |
+  "$PGBIN/psql" -Xq -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U lucky_queue_lab -d lucky_queue_qa
+ export LUCKY_QA_WORKER_URL="postgresql://lucky_game_server_login:$password@127.0.0.1:$port/lucky_queue_qa"
+ case "${LUCKY_QA_QUEUE_CASE:-sync}" in
++ runner-loss)
++  printf "ALTER ROLE lucky_game_server_login IN DATABASE lucky_queue_qa SET transaction_timeout='1200ms';\n" |
++    "$PGBIN/psql" -Xq -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U lucky_queue_lab -d lucky_queue_qa
++  export LUCKY_QA_TX_FAILURE=1
++  test_args=(--test-name-pattern="PostgreSQL transaction timer" "$here/sync.test.cjs");;
+  paced) export LUCKY_QA_MEASURE_RTT=1; test_args=(--test-name-pattern="paced Free4 capacity" "$here/sync.test.cjs");;
+  sync|contention) test_args=("$here/${LUCKY_QA_QUEUE_CASE:-sync}.test.cjs");;
+  *) exit 2;;
+diff --git a/qa/p5-queue-int-d15/sync.test.cjs b/qa/p5-queue-int-d15/sync.test.cjs
+index 6256f3d..cc39ebe 100644
+--- a/qa/p5-queue-int-d15/sync.test.cjs
++++ b/qa/p5-queue-int-d15/sync.test.cjs
+@@ -29,10 +29,12 @@ async function fixture(t,{size=5,offset=0,loseAck=false}={}){
+   const child=fork(path.join(root,'railway-runtime/backend/railway/secure-server.cjs'),[],{
+    execArgv:['--require',path.join(__dirname,'preload.cjs')],
+    env:{PATH:process.env.PATH,NODE_PATH:process.env.NODE_PATH,PORT:'0',DATABASE_URL:process.env.LUCKY_QA_WORKER_URL,LUCKY_QA_WORKER_URL:process.env.LUCKY_QA_WORKER_URL,
+-    LUCKY_QA_RX_MS:process.env.LUCKY_QA_RX_MS,LUCKY_QA_MEASURE_RTT:process.env.LUCKY_QA_MEASURE_RTT,LUCKY_QA_LOSE_ALLOC_ACK:loseAck?'1':'0',LUCKY_QA_TICKETS:JSON.stringify(Object.fromEntries(tickets.map((ticket,i)=>[ticket,uid(offset+i)])))},
++    LUCKY_QA_TX_FAILURE:process.env.LUCKY_QA_TX_FAILURE,LUCKY_QA_RX_MS:process.env.LUCKY_QA_RX_MS,LUCKY_QA_MEASURE_RTT:process.env.LUCKY_QA_MEASURE_RTT,LUCKY_QA_LOSE_ALLOC_ACK:loseAck?'1':'0',LUCKY_QA_TICKETS:JSON.stringify(Object.fromEntries(tickets.map((ticket,i)=>[ticket,uid(offset+i)])))},
+    stdio:['ignore','pipe','pipe','ipc']
+   });
+   const end=once(child,'exit');let log='';
++  const messages=[];
++  child.on('message',m=>messages.push(m));
+   for(const stream of [child.stderr,child.stdout])stream.on('data',x=>{log=(log+x).slice(-3000);});
+   t.after(async()=>{if(child.exitCode===null&&child.signalCode===null){child.kill('SIGTERM');await within(end,3500,'shutdown timeout').catch(()=>child.kill('SIGKILL'));}await end;});
+   const [{port}]=await within(Promise.race([once(child,'message'),end.then(()=>{throw Error(log);})]),5000,'listener missing');
+@@ -41,7 +43,7 @@ async function fixture(t,{size=5,offset=0,loseAck=false}={}){
+    const got=once(child,'message');child.send({op:'rtt-metrics'});
+    const [res]=await within(got,2500,'metrics missing');assert.equal(res.op,'rtt-metrics');return res.metrics;
+   };
+-  return {port,pid:child.pid,log:()=>log,stats,stop:async()=>{child.kill('SIGTERM');await within(end,4000,'worker did not stop');}};
++  return {port,pid:child.pid,messages,log:()=>log,stats,stop:async()=>{child.kill('SIGTERM');await within(end,4000,'worker did not stop');}};
+  }
+  async function connect(w,i,reservation){
+   const ws=reservation?.ws??new WebSocket('ws://127.0.0.1:'+w.port+'/ws');
+@@ -342,3 +344,77 @@ test('paced Free4 capacity: hard 20→100 reservation and natural finish sample'
+   await within(Promise.all(closes),3500,'socket drain incomplete');
+  }
+ });
++
++test('PostgreSQL transaction timer rolls back a native uncommitted turn without a signal',{
++ timeout:12000,skip:process.env.LUCKY_QA_TX_FAILURE!=='1'
++},async t=>{
++ const {Client}=require('pg');
++ const {a,b,pool,connect}=await fixture(t,{size:4,offset:7200});
++ const probe=new Client({connectionString:process.env.LUCKY_QA_WORKER_URL,connectionTimeoutMillis:1200});
++ await probe.connect();
++ try{
++  const q=await probe.query("SELECT setting,unit,source FROM pg_settings WHERE name='transaction_timeout'");
++  assert.deepEqual(q.rows,[{setting:'1200',unit:'ms',source:'database user'}]);
++  assert.equal((await probe.query('SHOW max_prepared_transactions')).rows[0].max_prepared_transactions,'0');
++ }finally{await probe.end();}
++ const clients=[];
++ for(let i=0;i<4;i++){
++  const c=await connect(i<2?a:b,i);clients.push(c);c.join();
++  if(i<3)await c.wait(m=>m.type==='waiting');
++ }
++ const starts=await Promise.all(clients.map(c=>c.wait(m=>m.type==='state'&&m.event?.type==='start')));
++ const room=starts[0].roomId;
++ assert.deepEqual(starts.map(m=>[m.roomId,m.seat,m.revision]),clients.map((_,i)=>[room,i,0]));
++ async function state(){
++  return (await pool.query(`SELECT revision::int,game_state,
++   (SELECT count(*)::int FROM game.turn_receipts WHERE room_id=$1) receipts,
++   (SELECT count(*)::int FROM game.score_events WHERE game_id=$1) awards
++   FROM game.rooms WHERE room_id=$1`,[room])).rows[0];
++ }
++ for(let i=0;i<2;i++){
++  clients[i].send({type:'roll'});
++  const packets=await Promise.all(clients.map(c=>c.wait(m=>m.type==='state'&&m.event?.type==='roll'&&m.revision===i+1)));
++  packets.forEach(m=>{assert.equal(m.event.actor,i);assert.deepEqual(m.game,packets[0].game);});
++ }
++ const before=await state();
++ assert.deepEqual([before.revision,before.receipts,before.awards],[2,2,0]);
++ const sentinel=(await pool.query("INSERT INTO game.rooms(room_id,mode,seats,game_state,status) VALUES(gen_random_uuid(),'free','[]','{}','closed') RETURNING room_id")).rows[0].room_id;
++ const find=async(op)=>{
++  const end=performance.now()+4000;
++  do{
++   const hit=[...a.messages,...b.messages].find(m=>m.op===op);
++   if(hit)return hit;
++   await delay(15);
++  }while(performance.now()<end);
++  throw Error('Missing '+op+' / '+a.log()+' / '+b.log());
++ };
++ // The third client is on listener B; the native runtime chooses the owner.
++ clients[2].send({type:'roll'});
++ const held=await find('tx-receipt-held'),heldAt=performance.now();
++ assert.deepEqual(await state(),before); // MVCC observer sees last committed turn
++ const view=await pool.query("SELECT state,backend_xid IS NOT NULL AS xid FROM pg_stat_activity WHERE pid=$1 AND usename='lucky_game_server_login'",[held.pid]);
++ assert.deepEqual(view.rows,[{state:'idle in transaction',xid:true}]);
++ const exited=await find('tx-timer-ended');
++ const elapsed=Math.round(performance.now()-heldAt);
++ assert.equal(exited.pid,held.pid);
++ assert.equal(exited.code,'25P04'); // PostgreSQL FATAL: transaction timeout
++ await Promise.all(clients.slice(0,2).map(c=>c.wait(m=>m.type==='error',1500)));
++ // Wait two polling intervals so remote observers have a chance to report.
++ await delay(650);
++ assert.deepEqual(await state(),before);
++ assert.ok(clients.every(c=>!c.msgs.some(m=>m.type==='state'&&m.revision>=3)));
++ assert.equal((await pool.query('SELECT count(*)::int n FROM pg_stat_activity WHERE pid=$1',[held.pid])).rows[0].n,0);
++ assert.equal((await pool.query('SELECT status FROM game.rooms WHERE room_id=$1',[sentinel])).rows[0].status,'closed');
++ // Other sessions and the two workers are not promised to exit on that
++ // relative DB timer. Stop them only AFTER observing the autonomous rollback.
++ const closing=clients.map(c=>once(c.ws,'close'));
++ clients.forEach(c=>c.ws.close());
++ await within(Promise.all(closing),2500,'socket cleanup incomplete');
++ await Promise.all([a.stop(),b.stop()]);
++ const live=(await pool.query("SELECT count(*)::int n FROM pg_stat_activity WHERE datname=current_database() AND usename='lucky_game_server_login'")).rows[0].n;
++ assert.equal(live,0);
++ t.diagnostic('RUNNER_LOSS_RESULT '+JSON.stringify({listeners:2,clients:4,healthyRolls:2,healthyRollSnapshots:8,
++  timeoutMs:1200,heldToDetectedMs:elapsed,failedBackendGone:true,operatorSignalsBeforeObservation:0,
++  receiptsBefore:2,receiptsAfter:2,revisionBefore:2,revisionAfter:2,phantomFrames:0,awardsAfter:0,sentinelIntact:true,
++  sessionsAfterFixtureTeardown:live}));
++});

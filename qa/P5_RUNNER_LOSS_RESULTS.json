@@ -1,0 +1,72 @@
+{
+  "scope": "local pinned runtime / synthetic Auth",
+  "cloudIncrementUSD": 0,
+  "runs": [
+    {
+      "listeners": 2,
+      "clients": 4,
+      "healthyRolls": 2,
+      "healthyRollSnapshots": 8,
+      "timeoutMs": 1200,
+      "heldToDetectedMs": 1201,
+      "failedBackendGone": true,
+      "operatorSignalsBeforeObservation": 0,
+      "receiptsBefore": 2,
+      "receiptsAfter": 2,
+      "revisionBefore": 2,
+      "revisionAfter": 2,
+      "phantomFrames": 0,
+      "awardsAfter": 0,
+      "sentinelIntact": true,
+      "sessionsAfterFixtureTeardown": 0,
+      "clusterTeardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    },
+    {
+      "listeners": 2,
+      "clients": 4,
+      "healthyRolls": 2,
+      "healthyRollSnapshots": 8,
+      "timeoutMs": 1200,
+      "heldToDetectedMs": 1200,
+      "failedBackendGone": true,
+      "operatorSignalsBeforeObservation": 0,
+      "receiptsBefore": 2,
+      "receiptsAfter": 2,
+      "revisionBefore": 2,
+      "revisionAfter": 2,
+      "phantomFrames": 0,
+      "awardsAfter": 0,
+      "sentinelIntact": true,
+      "sessionsAfterFixtureTeardown": 0,
+      "clusterTeardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    },
+    {
+      "listeners": 2,
+      "clients": 4,
+      "healthyRolls": 2,
+      "healthyRollSnapshots": 8,
+      "timeoutMs": 1200,
+      "heldToDetectedMs": 1201,
+      "failedBackendGone": true,
+      "operatorSignalsBeforeObservation": 0,
+      "receiptsBefore": 2,
+      "receiptsAfter": 2,
+      "revisionBefore": 2,
+      "revisionAfter": 2,
+      "phantomFrames": 0,
+      "awardsAfter": 0,
+      "sentinelIntact": true,
+      "sessionsAfterFixtureTeardown": 0,
+      "clusterTeardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    }
+  ]
+}
