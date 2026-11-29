@@ -23,3 +23,13 @@ test('no prior success, bad durable state, or hard cutoff are not relaxed',()=>{
  a.equal(build()(sample(10200,health(4100,681,18000),e(9128,682))),'STOP_RECEIPT_CAP');
  a.equal(build()(sample(30000,health(27000,689,16000))),'STOP_HARD_CUTOFF');
 });
+test('a later healthy row cannot hide a late recovery',()=>{
+ const w=build(),good=health(4100,681,15860),error=e(9128,682);
+ a.equal(w(sample(10200,good,error)),'MONITOR');
+ a.equal(w(sample(23500,error,health(23128,683,15873))),'STOP_DB_READBACK_ERROR');
+});
+test('coalesced batches cannot hide two consecutive failures',()=>{
+ const w=build(),good=health(4100,681,15860);
+ a.equal(w(sample(5200,good)),'MONITOR');
+ a.equal(w(sample(16000,health(15400,684,15873),e(14128,683),good,e(9128,682))),'STOP_DB_READBACK_ERROR');
+});

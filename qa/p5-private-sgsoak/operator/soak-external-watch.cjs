@@ -18,25 +18,43 @@ function newest(rows,prefix,run,now){
 }
 function watcher({run,armedAt,deadline}){
  if(!UUID.test(run??'')||!nat(armedAt)||!nat(deadline)||deadline<=armedAt||deadline-armedAt>4200000)throw Error('invalid soak timer');
+ let seenDbSeq=0,lastDbAt=0,lastDbHealthyAt=null,pendingDbError=null;
  let seq=0,progressAt=armedAt,lastReceipts=-1,lastBeat=-1,lastBeatAt=armedAt,overdueStreak=0,reason;
  return input=>{
   if(reason)return reason;
   const {now,runnerLogs,dbLogs}=input;
   if(!nat(now)||now<armedAt)return reason='STOP_BAD_TIME';
   if(now>=deadline)return reason='STOP_HARD_CUTOFF';
-  let db,beat,finished,dberror;
+  let db,beat,finished,events;
   try{
    db=newest(dbLogs,'SGSOAK_DB_HEALTH ',run,now);
    beat=newest(runnerLogs,'SGSOAK_HEARTBEAT ',run,now);
    finished=newest(runnerLogs,'SGSOAK_RUNNER_RESULT ',run,now);
-   dberror=newest(dbLogs,'SGSOAK_DB_HEALTH_ERROR ',run,now);
+   events=[];
+   for(const item of dbLogs){
+    if(typeof item?.message!=='string')continue;
+    const prefix=['SGSOAK_DB_HEALTH ','SGSOAK_DB_HEALTH_ERROR '].find(k=>item.message.startsWith(k));
+    if(!prefix)continue;
+    const one=newest([item],prefix,run,now);
+    if(!one||!nat(one.value.seq)||one.value.seq===0)throw Error('invalid database sequence');
+    events.push({seq:one.value.seq,at:one.at,error:prefix==='SGSOAK_DB_HEALTH_ERROR '});
+   }
+   events.sort((a,b)=>a.seq-b.seq||a.at-b.at);
   }catch{return reason='STOP_INVALID_LOGS';}
-  // Permit a single isolated diagnostic read to recover, not two errors,
-  // a stale prior sample, or any failed durable-state/scope check.
-  if(dberror&&(!db||dberror.at>=db.at)){
-   if(!db||!nat(dberror.value.seq)||!nat(db.value.seq)||dberror.value.seq!==db.value.seq+1||
-      dberror.at-db.at>12000||now-dberror.at>=12000)return reason='STOP_DB_READBACK_ERROR';
+  // Review each new health event, even a miss superseded by a healthy line.
+  for(const ev of events){
+   if(ev.seq<=seenDbSeq)continue;
+   if(seenDbSeq&&(ev.at<lastDbAt||ev.seq!==seenDbSeq+1))return reason='STOP_DB_READBACK_ERROR';
+   seenDbSeq=ev.seq;lastDbAt=ev.at;
+   if(ev.error){
+    if(pendingDbError!==null||lastDbHealthyAt===null||ev.at-lastDbHealthyAt>12000)return reason='STOP_DB_READBACK_ERROR';
+    pendingDbError=ev.at;
+   }else{
+    if(pendingDbError!==null&&ev.at-pendingDbError>=12000)return reason='STOP_DB_READBACK_ERROR';
+    pendingDbError=null;lastDbHealthyAt=ev.at;
+   }
   }
+  if(pendingDbError!==null&&now-pendingDbError>=12000)return reason='STOP_DB_READBACK_ERROR';
   if(db){
    const x=db.value;
    if(![x.seq,x.rooms,x.roomsCreated,x.revisionSum,x.receipts,x.playableRooms,x.formingRooms,x.overdueRooms,x.maxOverdueMs].every(nat)||
