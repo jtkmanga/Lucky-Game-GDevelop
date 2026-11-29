@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [100/25 soak draft ต่อ resume และข้าม 20s จริงผ่าน native](qa/p5-hosted-sustained-readiness/SOAK_FAULT_TH.md) `feb4c891`: 146 rolls + 1 timeout, 147 receipts, เพิ่ม $0. ผล Railway เดิมคงเดิม. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**; 1h/10K ยังไม่รัน.
+**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [รุ่น Railway 1h 100/25 พร้อมขออนุมัติ](qa/p5-hosted-sustained-readiness/SOAK_HOSTED_APPROVAL_TH.md) `61a8c1aa`, external watchdog/DB heartbeat 5/5 local, เพิ่ม $0; ขอวงเงิน $0.50 แยก. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**; 1h/10K ยังไม่รัน.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `acdfb803-64a3-42b9-8287-c52ebd640a55` exact `56e41aa8`, online Virginia 1/1; Singapore candidate `d8532028-dbbc-4897-a4d0-647ead17788b` REMOVED. Desired metadata ยัง QA/Singapore 2 replicas; flags off, scoped vars blank, skipDeploys, no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** ผูก watchdog นอก runner กับ PG readback ของ [soak draft](qa/p5-hosted-sustained-readiness/SOAK_FAULT_TH.md) และตรึงรุ่นก่อนขออนุมัติ hosted 1h.
+- **งานถัดไป:** [Railway Private Singapore 100/25 1h](qa/p5-hosted-sustained-readiness/SOAK_HOSTED_APPROVAL_TH.md) exact candidate หลังอนุมัติ $0.50 และผ่าน live preflight; ห้ามแตะ Production.
 
 ---
 
@@ -2648,3 +2648,8 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 ### D15 — Native 100/25 planned resume/skip
 
 - [ผล](qa/p5-hosted-sustained-readiness/SOAK_FAULT_TH.md): 146 roll + 1 skip, 147 receipts, 0 failed/in-flight, $0. ไม่เปิด Railway ใหม่; P0–P6 คง 79.20/87.35/55.37.
+
+
+### D15 — รุ่น hosted soak 1h พร้อมขออนุมัติ
+
+- [ขอบเขต](qa/p5-hosted-sustained-readiness/SOAK_HOSTED_APPROVAL_TH.md): 5/5 local external-watch/heartbeat, exact source 61a8c1aa5c4583f338101ab11bd7a6a8b3e92078, $0 เพิ่ม. รอวงเงิน $0.50 ใหม่สำหรับ 1h Private และตรวจ live preflight. P0–P6 รวม 79.20/87.35/55.37 คงเดิม.

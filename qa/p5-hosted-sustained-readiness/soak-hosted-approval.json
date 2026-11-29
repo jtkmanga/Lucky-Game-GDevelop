@@ -1,0 +1,20 @@
+{
+  "pkg": {
+    "sha": "61a8c1aa5c4583f338101ab11bd7a6a8b3e92078",
+    "branch": "qa/p5-private-sgsoak-7a84cef9-draft",
+    "packageTree": "5e21a58c3e88cd7a27079465ab4ef9b3604c96a0"
+  },
+  "localTests": 5,
+  "additionalUsd": 0,
+  "hosted": false,
+  "approval": {
+    "players": 100,
+    "rooms": 25,
+    "services": 3,
+    "activeMinutes": 60,
+    "maxElapsedMinutes": 70,
+    "capUsd": 0.5,
+    "privateSingapore": true
+  },
+  "output": "✔ late room stops despite durable progress; repeated logs cannot inflate the streak (2.103183ms)\n✔ stop on quiet runner and missing DB; final marker is not automatically a pass (0.345342ms)\n✔ actual adapter path reads scoped logs then confirms all removals twice (14.704633ms)\n✔ incomplete list or different project token never writes (94.055232ms)\n✔ logs only scoped counters and a safe probe error, then stops emitting (2.76209ms)\nℹ tests 5\nℹ suites 0\nℹ pass 5\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 232.053045"
+}
