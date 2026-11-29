@@ -1,0 +1,32 @@
+-- The operator must first revoke login and drain this exact role.
+-- Aborts transaction if an unexpected dependency exists; no CASCADE.
+BEGIN;
+SET LOCAL statement_timeout='10s';
+SET LOCAL lock_timeout='2s';
+SELECT pg_advisory_xact_lock(451750,5202);
+DO $guard$
+BEGIN
+ IF current_database() <> '@DB@' OR NOT EXISTS (
+  SELECT FROM lg_p5p_scope.marker WHERE run_id='@RUN@'::uuid
+  AND project_ref='tpwmcozkzlvolehozzri' AND writer='@WRITER@'
+ ) OR NOT EXISTS (SELECT FROM pg_roles WHERE rolname='@WRITER@' AND NOT rolcanlogin)
+ OR EXISTS (SELECT FROM pg_stat_activity WHERE usename='@WRITER@')
+ THEN RAISE EXCEPTION 'P5_DROP_SCOPE_OR_SESSIONS'; END IF;
+END
+$guard$;
+DROP TRIGGER qa_receipt_cap ON lg_p5p_game.turn_receipts;
+DROP FUNCTION lg_p5p_scope.count_committed_receipt() RESTRICT;
+DROP TABLE lg_p5p_scope.receipt_budget RESTRICT;
+DROP TABLE lg_p5p_relay.commands,lg_p5p_relay.connections RESTRICT;
+DROP TABLE lg_p5p_queue.seats,lg_p5p_queue.waiting RESTRICT;
+DROP TABLE lg_p5p_game.admin_audit,lg_p5p_game.orders,lg_p5p_game.leaderboard_archives,
+ lg_p5p_game.score_events,lg_p5p_game.turn_receipts,lg_p5p_game.vip_entitlements RESTRICT;
+DROP TABLE lg_p5p_game.rooms,lg_p5p_game.players RESTRICT;
+DROP FUNCTION lg_p5p_scope.room_fence(),lg_p5p_scope.is_member(uuid,uuid,int),
+ lg_p5p_scope.contains_room(uuid),lg_p5p_scope.admitted(uuid),lg_p5p_scope.write_window(),lg_p5p_scope.live() RESTRICT;
+DROP TABLE lg_p5p_scope.rooms,lg_p5p_scope.roster,lg_p5p_scope.marker RESTRICT;
+DROP TABLE lg_p5p_fixture_auth.users RESTRICT;
+DROP SCHEMA lg_p5p_relay,lg_p5p_queue,lg_p5p_game,lg_p5p_scope,lg_p5p_fixture_auth RESTRICT;
+ALTER ROLE @WRITER@ IN DATABASE @DB@ RESET transaction_timeout;
+DROP ROLE @WRITER@,lg_p5p_scope_owner;
+COMMIT;
