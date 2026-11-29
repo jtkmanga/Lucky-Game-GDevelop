@@ -85,9 +85,9 @@
     "dbDrop": "requires confirmation"
   },
   "recovery": {
-    "sha": "221266c138a025d6d8f74581d8c9bb07977967a3",
+    "sha": "edeb2f3f57677b0c0f2a2e553ea72abbafde1dff",
     "branch": "qa/p5-private-sgsoak-abe94409-draft",
-    "tests": 12,
+    "tests": 14,
     "local": {
       "listeners": 2,
       "durationMs": 84000,
@@ -126,7 +126,9 @@
         "roles": 0,
         "sessions": 0
       }
-    }
+    },
+    "previousSha": "221266c138a025d6d8f74581d8c9bb07977967a3",
+    "scope": "hosted bundle identical to previous tested scratch; operator now validates chronological recovery, gaps, repeats"
   },
   "releaseReadinessPct": 55.37
 }
