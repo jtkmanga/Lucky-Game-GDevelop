@@ -1,0 +1,61 @@
+{
+  "candidate": {
+    "branch": "qa/p5-private-sgsoak-7b7a8576-draft",
+    "sha": "827681b96fd1db66fcb7d3510c0b67dc8dd3f970",
+    "rootTree": "60a63bb94e6413e3c98d27880d5b438786aecbaf"
+  },
+  "offlineCostUsd": 0,
+  "proof": {
+    "listeners": 2,
+    "durationMs": 84000,
+    "finishes": 24,
+    "rematches": 24,
+    "allReadyMs": 1769,
+    "attempts": 100,
+    "firstWindow": {
+      "index": 0,
+      "scheduled": 2386,
+      "completed": 2386,
+      "failed": 0,
+      "samples": 42,
+      "plannedReconnectSamples": 0,
+      "minOpenSockets": 100,
+      "minActiveRooms": 24,
+      "minUnplannedOpenSockets": 100,
+      "inFlight": 0
+    },
+    "roll": {
+      "n": 2379,
+      "p95UpperMs": 400,
+      "p99UpperMs": 400,
+      "maxMs": 372
+    },
+    "durable": {
+      "finished": 24,
+      "rolls": 2386,
+      "receipts": 2386,
+      "revisions": 2386,
+      "wins": 24,
+      "budget_used": 2386
+    },
+    "zero": {
+      "schemas": 0,
+      "roles": 0,
+      "sessions": 0
+    }
+  },
+  "units": {
+    "passed": 6,
+    "total": 6
+  },
+  "hosted": {
+    "tested": false,
+    "requiresNewApproval": true,
+    "usdCap": 0.5
+  },
+  "currentStatus": {
+    "code": 79.2,
+    "test": 87.35,
+    "launch": 55.37
+  }
+}
