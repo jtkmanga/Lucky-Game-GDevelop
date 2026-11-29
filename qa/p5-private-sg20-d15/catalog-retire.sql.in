@@ -1,0 +1,15 @@
+-- Revoke new login first; this commits independently of drop.
+BEGIN;
+SET LOCAL lock_timeout='2s';
+SELECT pg_advisory_xact_lock(451750,5202);
+DO $guard$
+BEGIN
+ IF current_database() <> '@DB@' OR NOT EXISTS (
+  SELECT FROM lg_p5p_scope.marker WHERE run_id='@RUN@'::uuid
+  AND project_ref='tpwmcozkzlvolehozzri' AND writer='@WRITER@'
+ ) OR NOT EXISTS(SELECT FROM pg_roles WHERE rolname='@WRITER@')
+ THEN RAISE EXCEPTION 'P5_RETIRE_SCOPE_MISMATCH'; END IF;
+END
+$guard$;
+ALTER ROLE @WRITER@ NOLOGIN;
+COMMIT;

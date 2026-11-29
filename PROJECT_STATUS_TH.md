@@ -2506,3 +2506,8 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 
 - [การผูก startup และหลักฐาน](qa/p5-private-sg20-d15/STARTUP_WIRING_TH.md): **3/3 real local runtime** และ **23/23 unit/fixture**. Wrong run/roster exit 1 ก่อนฟัง port **6/6**, worker ที่ถูกต้อง proof **12–24ms** ต่อเครื่อง. ทุกครั้ง 20 สาย / 5 ห้อง / 20 receipts / 80 states. Join **501–611ms**; roll p95 **253–271ms** (n=20 room-turns/รอบ), cleanup 0 scoped writer/artifacts, sentinel เดิมอยู่ครบ. ตัวอ่าน TLS/Session Pooler พร้อมสำหรับทดสอบ แต่ยังไม่ได้ต่อ managed จริง.
 - เพิ่ม **$0**, ไม่รัน Railway exact-stop ซ้ำ ไม่ deploy/แตะ Supabase/main/Production/UI/เงินจริง. รวม **79.20/87.35/55.37** คงเดิม. NEXT: audited managed DDL/rollback + private runner/service manifest ก่อนอนุมัติ hosted 20/5; ยังไม่ถือว่า managed scope ผ่าน.
+
+### D15 — DDL/rollback แยก catalog 20/5 (29 พ.ย. 2026 เวลาไทย)
+
+- [ร่างและผลซ้อม](qa/p5-private-sg20-d15/CATALOG_TH.md) **2/2 × 3 cluster** PostgreSQL 17.12; operator CREATEROLE ไม่ใช่ superuser. เตรียม catalog/role NOLOGIN, marker ผูก run/ref/20/5, prepare **17–20ms**, cleanup **7–11ms**. ปฏิเสธ duplicate/ผิด run/active sessions; dependency นอกขอบเขต rollback ทั้งหมดจริง. Cleanup exact RESTRICT ไม่ใช้ CASCADE; candidate namespaces/roles 0 และ game/Auth sentinel เดิมคงอยู่. ไม่เทสต์เกมหรือ Railway ซ้ำ.
+- Supabase Staging read-only: create schema/role ได้, client roles 2, candidate namespace/role 0, triggers 6 รวม PostgREST watchers. ยังไม่ apply DDL/เปิด managed login; ต้องยืนยัน API exposure/ACL/RLS หลังอนุมัติ. เพิ่ม **$0** ไม่แตะ Production/UI/main/เงินจริง, รวม **79.20/87.35/55.37** คงเดิม. NEXT: private runtime/runner manifest + hosted entrypoint ก่อนอนุมัติ 20/5.

@@ -1,0 +1,58 @@
+{
+  "runs": [
+    {
+      "setupMs": 17,
+      "dropMs": 7,
+      "standaloneRole": true,
+      "wrongRunDenied": true,
+      "activeSessionDenied": true,
+      "externalDependencyAborted": true,
+      "legacyIntact": true,
+      "scopedNamespacesAfter": 0,
+      "scopedRolesAfter": 0,
+      "teardown": {
+        "scratchRemoved": true
+      }
+    },
+    {
+      "setupMs": 19,
+      "dropMs": 11,
+      "standaloneRole": true,
+      "wrongRunDenied": true,
+      "activeSessionDenied": true,
+      "externalDependencyAborted": true,
+      "legacyIntact": true,
+      "scopedNamespacesAfter": 0,
+      "scopedRolesAfter": 0,
+      "teardown": {
+        "scratchRemoved": true
+      }
+    },
+    {
+      "setupMs": 20,
+      "dropMs": 9,
+      "standaloneRole": true,
+      "wrongRunDenied": true,
+      "activeSessionDenied": true,
+      "externalDependencyAborted": true,
+      "legacyIntact": true,
+      "scopedNamespacesAfter": 0,
+      "scopedRolesAfter": 0,
+      "teardown": {
+        "scratchRemoved": true
+      }
+    }
+  ],
+  "testsPerRun": 2,
+  "performedOnManagedDatabase": false,
+  "cloudIncrementUsd": 0,
+  "stagingReadOnly": {
+    "canCreateSchema": true,
+    "canCreateRole": true,
+    "expectedClientRoles": 2,
+    "candidateNamespaces": 0,
+    "candidateRoles": 0,
+    "enabledEventTriggers": 6,
+    "postgrestCreateAndDropWatchers": true
+  }
+}

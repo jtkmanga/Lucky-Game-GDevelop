@@ -1,0 +1,363 @@
+-- Template only. Renders to a disposable QA catalog after explicit target review.
+BEGIN;
+SET LOCAL statement_timeout='10s';
+SET LOCAL lock_timeout='2s';
+SELECT pg_advisory_xact_lock(451750,5202);
+DO $guard$
+BEGIN
+ IF current_database() <> '@DB@' OR NOT EXISTS (
+   SELECT FROM pg_roles WHERE rolname=current_user AND rolcreaterole
+ ) OR EXISTS (SELECT FROM pg_namespace WHERE nspname IN (
+   'lg_p5p_fixture_auth','lg_p5p_game','lg_p5p_queue','lg_p5p_relay','lg_p5p_scope'
+ )) OR EXISTS (SELECT FROM pg_roles WHERE rolname IN ('@WRITER@','lg_p5p_scope_owner'))
+ THEN RAISE EXCEPTION 'P5_CATALOG_GUARD'; END IF;
+END
+$guard$;
+CREATE SCHEMA lg_p5p_fixture_auth;
+REVOKE ALL ON SCHEMA lg_p5p_fixture_auth FROM PUBLIC, anon, authenticated;
+CREATE TABLE lg_p5p_fixture_auth.users(id uuid PRIMARY KEY);
+ALTER TABLE lg_p5p_fixture_auth.users ENABLE ROW LEVEL SECURITY;
+
+
+CREATE SCHEMA lg_p5p_game;
+REVOKE ALL ON SCHEMA lg_p5p_game FROM PUBLIC, anon, authenticated;
+
+CREATE TABLE lg_p5p_game.players (
+ uid UUID PRIMARY KEY REFERENCES lg_p5p_fixture_auth.users(id) ON DELETE RESTRICT,
+ display_name VARCHAR(50) NOT NULL CHECK (char_length(trim(display_name)) BETWEEN 2 AND 50),
+ name_key TEXT NOT NULL UNIQUE,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE lg_p5p_game.vip_entitlements (
+ uid UUID PRIMARY KEY REFERENCES lg_p5p_game.players(uid) ON DELETE CASCADE,
+ status TEXT NOT NULL CHECK(status IN ('active','revoked')),
+ expires_at TIMESTAMPTZ NOT NULL,
+ grant_ref TEXT NOT NULL UNIQUE,
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE lg_p5p_game.rooms (
+ room_id UUID PRIMARY KEY,
+ mode TEXT NOT NULL CHECK(mode IN ('free','vip')),
+ seats JSONB NOT NULL CHECK (jsonb_typeof(seats)='array'),
+ game_state JSONB NOT NULL CHECK(jsonb_typeof(game_state)='object'),
+ deadline_ms BIGINT,
+ revision BIGINT NOT NULL DEFAULT 0 CHECK(revision>=0),
+ status TEXT NOT NULL CHECK(status IN ('playing','finished','closed')),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE lg_p5p_game.score_events (
+ event_id TEXT PRIMARY KEY,
+ uid UUID NOT NULL REFERENCES lg_p5p_game.players(uid),
+ mode TEXT NOT NULL CHECK(mode IN ('free','vip')),
+ game_id UUID NOT NULL REFERENCES lg_p5p_game.rooms(room_id),
+ kind TEXT NOT NULL CHECK(kind IN ('win','lucky_box','admin')),
+ points INTEGER NOT NULL CHECK (points BETWEEN -1000000 AND 1000000),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS score_events_one_award_per_game
+ ON lg_p5p_game.score_events(game_id,kind) WHERE kind IN ('win','lucky_box');
+CREATE INDEX IF NOT EXISTS score_events_time_idx ON lg_p5p_game.score_events (mode,created_at,uid);
+CREATE TABLE lg_p5p_game.leaderboard_archives (
+ mode TEXT NOT NULL CHECK(mode IN ('free','vip')),
+ period_start_ms BIGINT NOT NULL,
+ period_end_ms BIGINT NOT NULL,
+ snapshot JSONB NOT NULL CHECK(jsonb_typeof(snapshot)='array'),
+ archived_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ PRIMARY KEY (mode,period_start_ms),
+ CHECK(period_end_ms > period_start_ms)
+);
+CREATE TABLE lg_p5p_game.orders (
+ order_id UUID PRIMARY KEY,
+ uid UUID NOT NULL REFERENCES lg_p5p_game.players(uid),
+ product_code TEXT NOT NULL,
+ status TEXT NOT NULL CHECK(status IN ('pending','paid','cancelled','refunded')),
+ provider_reference TEXT UNIQUE,
+ amount_minor BIGINT NOT NULL CHECK(amount_minor>=0),
+ currency VARCHAR(3) NOT NULL DEFAULT 'THB',
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ paid_at TIMESTAMPTZ
+);
+CREATE TABLE lg_p5p_game.admin_audit (
+ audit_id UUID PRIMARY KEY,
+ actor_uid UUID REFERENCES lg_p5p_game.players(uid),
+ action TEXT NOT NULL,
+ subject_uid UUID REFERENCES lg_p5p_game.players(uid),
+ details JSONB NOT NULL DEFAULT '{}'::jsonb,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE lg_p5p_game.players ENABLE ROW LEVEL SECURITY;
+ALTER TABLE lg_p5p_game.vip_entitlements ENABLE ROW LEVEL SECURITY;
+ALTER TABLE lg_p5p_game.rooms ENABLE ROW LEVEL SECURITY;
+ALTER TABLE lg_p5p_game.score_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE lg_p5p_game.leaderboard_archives ENABLE ROW LEVEL SECURITY;
+ALTER TABLE lg_p5p_game.orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE lg_p5p_game.admin_audit ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE lg_p5p_game.players, lg_p5p_game.vip_entitlements, lg_p5p_game.rooms,
+ lg_p5p_game.score_events, lg_p5p_game.leaderboard_archives, lg_p5p_game.orders, lg_p5p_game.admin_audit
+ FROM PUBLIC, anon, authenticated;
+
+ALTER TABLE lg_p5p_game.rooms
+ ADD COLUMN IF NOT EXISTS lease_owner UUID,
+ ADD COLUMN IF NOT EXISTS lease_epoch BIGINT NOT NULL DEFAULT 0,
+ ADD COLUMN IF NOT EXISTS lease_until TIMESTAMPTZ;
+DO $migration$
+DECLARE existing_definition text;
+BEGIN
+ SELECT pg_get_constraintdef(c.oid) INTO existing_definition
+ FROM pg_constraint c
+ WHERE c.conrelid='lg_p5p_game.rooms'::regclass
+   AND c.conname='game_rooms_lease_consistency';
+ IF existing_definition IS NULL THEN
+  ALTER TABLE lg_p5p_game.rooms ADD CONSTRAINT game_rooms_lease_consistency CHECK (
+   (lease_owner IS NULL AND lease_until IS NULL)
+   OR (lease_owner IS NOT NULL AND lease_until IS NOT NULL)
+  );
+ ELSIF regexp_replace(lower(existing_definition), '[[:space:]()]', '', 'g')
+   <> 'checklease_ownerisnullandlease_untilisnullorlease_ownerisnotnullandlease_untilisnotnull' THEN
+  RAISE EXCEPTION 'Conflicting game_rooms_lease_consistency definition: %', existing_definition;
+ END IF;
+END
+$migration$;
+CREATE INDEX IF NOT EXISTS game_rooms_recovery_index
+ ON lg_p5p_game.rooms(status,lease_until,updated_at)
+ WHERE status='playing';
+
+CREATE TABLE lg_p5p_game.turn_receipts (
+ room_id UUID NOT NULL REFERENCES lg_p5p_game.rooms(room_id) ON DELETE RESTRICT,
+ revision BIGINT NOT NULL CHECK (revision>0),
+ previous_revision BIGINT NOT NULL CHECK (previous_revision>=0 AND previous_revision+1=revision),
+ lease_epoch BIGINT NOT NULL CHECK (lease_epoch>=1),
+ event_type TEXT NOT NULL CHECK(event_type IN ('roll','timeout')),
+ actor_index INTEGER NOT NULL CHECK(actor_index>=0),
+ roll INTEGER CHECK(roll BETWEEN 1 AND 6),
+ outcome JSONB NOT NULL CHECK(jsonb_typeof(outcome)='object'),
+ game_state JSONB NOT NULL CHECK(jsonb_typeof(game_state)='object'),
+ award_events JSONB NOT NULL CHECK(jsonb_typeof(award_events)='array'),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+ PRIMARY KEY(room_id,revision),
+ CHECK ((event_type='timeout' AND roll IS NULL) OR
+        (event_type='roll' AND roll IS NOT NULL AND roll BETWEEN 1 AND 6))
+);
+CREATE INDEX IF NOT EXISTS turn_receipts_created_idx
+ ON lg_p5p_game.turn_receipts(created_at,room_id);
+ALTER TABLE lg_p5p_game.turn_receipts ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE lg_p5p_game.turn_receipts FROM PUBLIC,anon,authenticated;
+
+DO $check$
+BEGIN
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='@WRITER@') THEN
+  RAISE EXCEPTION 'Role @WRITER@ already exists; review before continuing';
+ END IF;
+END
+$check$;
+
+CREATE ROLE @WRITER@
+ NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION
+ NOBYPASSRLS NOINHERIT;
+
+GRANT USAGE ON SCHEMA lg_p5p_game TO @WRITER@;
+GRANT SELECT, INSERT, UPDATE ON lg_p5p_game.players TO @WRITER@;
+GRANT SELECT ON lg_p5p_game.vip_entitlements TO @WRITER@;
+GRANT SELECT, INSERT, UPDATE ON lg_p5p_game.rooms TO @WRITER@;
+GRANT SELECT, INSERT ON lg_p5p_game.score_events TO @WRITER@;
+GRANT SELECT, INSERT ON lg_p5p_game.turn_receipts TO @WRITER@;
+
+CREATE POLICY lucky_runtime_players_read ON lg_p5p_game.players
+ FOR SELECT TO @WRITER@ USING (true);
+CREATE POLICY lucky_runtime_players_create ON lg_p5p_game.players
+ FOR INSERT TO @WRITER@ WITH CHECK (true);
+CREATE POLICY lucky_runtime_players_update ON lg_p5p_game.players
+ FOR UPDATE TO @WRITER@ USING (true) WITH CHECK (true);
+
+CREATE POLICY lucky_runtime_vip_read ON lg_p5p_game.vip_entitlements
+ FOR SELECT TO @WRITER@ USING (true);
+
+CREATE POLICY lucky_runtime_rooms_read ON lg_p5p_game.rooms
+ FOR SELECT TO @WRITER@ USING (true);
+CREATE POLICY lucky_runtime_rooms_create ON lg_p5p_game.rooms
+ FOR INSERT TO @WRITER@ WITH CHECK (true);
+CREATE POLICY lucky_runtime_rooms_update ON lg_p5p_game.rooms
+ FOR UPDATE TO @WRITER@ USING (true) WITH CHECK (true);
+
+CREATE POLICY lucky_runtime_score_read ON lg_p5p_game.score_events
+ FOR SELECT TO @WRITER@ USING (true);
+CREATE POLICY lucky_runtime_score_create ON lg_p5p_game.score_events
+ FOR INSERT TO @WRITER@ WITH CHECK (true);
+
+CREATE POLICY lucky_runtime_receipts_read ON lg_p5p_game.turn_receipts
+ FOR SELECT TO @WRITER@ USING (true);
+CREATE POLICY lucky_runtime_receipts_create ON lg_p5p_game.turn_receipts
+ FOR INSERT TO @WRITER@ WITH CHECK (true);
+
+CREATE SCHEMA lg_p5p_queue;
+REVOKE ALL ON SCHEMA lg_p5p_queue FROM PUBLIC, anon, authenticated;
+CREATE TABLE lg_p5p_queue.waiting (
+ uid uuid PRIMARY KEY REFERENCES lg_p5p_game.players(uid),
+ mode text NOT NULL CHECK (mode IN ('free','vip')),
+ generation uuid NOT NULL,
+ position bigint GENERATED ALWAYS AS IDENTITY,
+ expires_at timestamptz NOT NULL
+);
+CREATE INDEX waiting_fifo ON lg_p5p_queue.waiting(mode,position);
+CREATE TABLE lg_p5p_queue.seats (
+ uid uuid PRIMARY KEY REFERENCES lg_p5p_game.players(uid),
+ room_id uuid NOT NULL REFERENCES lg_p5p_game.rooms(room_id),
+ seat smallint NOT NULL CHECK(seat BETWEEN 0 AND 3),
+ UNIQUE(room_id,seat)
+);
+CREATE INDEX qa_durable_active_roster ON lg_p5p_game.rooms USING gin(seats jsonb_path_ops) WHERE status='playing';
+
+ALTER TABLE lg_p5p_queue.waiting ENABLE ROW LEVEL SECURITY;
+ALTER TABLE lg_p5p_queue.seats ENABLE ROW LEVEL SECURITY;
+GRANT USAGE ON SCHEMA lg_p5p_queue TO @WRITER@;
+GRANT USAGE ON SEQUENCE lg_p5p_queue.waiting_position_seq TO @WRITER@;
+GRANT SELECT,INSERT,UPDATE,DELETE ON lg_p5p_queue.waiting TO @WRITER@;
+GRANT SELECT,INSERT,DELETE ON lg_p5p_queue.seats TO @WRITER@;
+CREATE POLICY queue_runtime ON lg_p5p_queue.waiting TO @WRITER@ USING (true) WITH CHECK (true);
+CREATE POLICY seat_runtime ON lg_p5p_queue.seats TO @WRITER@ USING (true) WITH CHECK (true);
+
+CREATE SCHEMA lg_p5p_relay;
+REVOKE ALL ON SCHEMA lg_p5p_relay FROM PUBLIC, anon, authenticated;
+CREATE TABLE lg_p5p_relay.connections(
+ room_id uuid NOT NULL REFERENCES lg_p5p_game.rooms(room_id),
+ uid uuid NOT NULL REFERENCES lg_p5p_game.players(uid),
+ generation uuid NOT NULL,
+ PRIMARY KEY(room_id,uid)
+);
+CREATE TABLE lg_p5p_relay.commands(
+ room_id uuid NOT NULL REFERENCES lg_p5p_game.rooms(room_id),
+ uid uuid NOT NULL REFERENCES lg_p5p_game.players(uid),
+ generation uuid NOT NULL,
+ owner_id uuid NOT NULL,
+ lease_epoch bigint NOT NULL CHECK(lease_epoch>0),
+ revision bigint NOT NULL CHECK(revision>=0),
+ queued_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ PRIMARY KEY(room_id,lease_epoch,revision,generation)
+);
+CREATE INDEX qa_roll_expiry ON lg_p5p_relay.commands(queued_at);
+CREATE INDEX qa_roll_owner ON lg_p5p_relay.commands(owner_id,room_id);
+ALTER TABLE lg_p5p_relay.connections ENABLE ROW LEVEL SECURITY;
+ALTER TABLE lg_p5p_relay.commands ENABLE ROW LEVEL SECURITY;
+GRANT USAGE ON SCHEMA lg_p5p_relay TO @WRITER@;
+GRANT SELECT,INSERT,UPDATE,DELETE ON lg_p5p_relay.connections TO @WRITER@;
+GRANT SELECT,INSERT,DELETE ON lg_p5p_relay.commands TO @WRITER@;
+CREATE POLICY relay_connections ON lg_p5p_relay.connections TO @WRITER@ USING(true) WITH CHECK(true);
+CREATE POLICY relay_commands ON lg_p5p_relay.commands TO @WRITER@ USING(true) WITH CHECK(true);
+
+ALTER TABLE lg_p5p_queue.seats ADD COLUMN generation uuid;
+CREATE INDEX qa_durable_waiting_expiry ON lg_p5p_queue.waiting(expires_at);
+ALTER TABLE lg_p5p_relay.connections ADD COLUMN ready_generation uuid, ADD COLUMN ready_until timestamptz;
+
+CREATE ROLE lg_p5p_scope_owner NOLOGIN NOINHERIT NOBYPASSRLS;
+GRANT lg_p5p_scope_owner TO CURRENT_USER WITH SET TRUE, INHERIT TRUE;
+CREATE SCHEMA lg_p5p_scope AUTHORIZATION lg_p5p_scope_owner;
+REVOKE ALL ON SCHEMA lg_p5p_scope FROM PUBLIC,anon,authenticated;
+SET LOCAL ROLE lg_p5p_scope_owner;
+CREATE TABLE lg_p5p_scope.marker(
+ singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
+ run_id uuid NOT NULL,
+ project_ref text NOT NULL CHECK(project_ref='tpwmcozkzlvolehozzri'),
+ writer name NOT NULL,
+ roster_hash text NOT NULL CHECK(roster_hash ~ '^[a-f0-9]{64}$'),
+ player_limit smallint NOT NULL CHECK(player_limit=20),
+ room_limit smallint NOT NULL CHECK(room_limit=5),
+ intake_stop timestamptz NOT NULL,
+ expiry timestamptz NOT NULL,
+ CHECK(expiry>intake_stop+interval '1200ms')
+);
+CREATE TABLE lg_p5p_scope.roster(uid uuid PRIMARY KEY, ordinal int UNIQUE CHECK(ordinal BETWEEN 1 AND 20));
+CREATE TABLE lg_p5p_scope.rooms(room uuid PRIMARY KEY, slot int UNIQUE NOT NULL CHECK(slot BETWEEN 1 AND 5), members text[] NOT NULL);
+CREATE FUNCTION lg_p5p_scope.live()
+RETURNS boolean LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp
+AS 'SELECT EXISTS(SELECT 1 FROM lg_p5p_scope.marker WHERE expiry>clock_timestamp())';
+CREATE FUNCTION lg_p5p_scope.write_window()
+RETURNS boolean LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp
+AS 'SELECT EXISTS(SELECT 1 FROM lg_p5p_scope.marker
+ WHERE intake_stop>transaction_timestamp() AND expiry>clock_timestamp())';
+CREATE FUNCTION lg_p5p_scope.admitted(uid uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp
+AS 'SELECT EXISTS(SELECT 1 FROM lg_p5p_scope.roster r WHERE r.uid=$1)';
+CREATE FUNCTION lg_p5p_scope.contains_room(room uuid)
+RETURNS boolean LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp
+AS 'SELECT EXISTS(SELECT 1 FROM lg_p5p_scope.rooms r WHERE r.room=$1)';
+CREATE FUNCTION lg_p5p_scope.is_member(room uuid,uid uuid,seat int DEFAULT NULL)
+RETURNS boolean LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp
+AS 'SELECT EXISTS(SELECT 1 FROM lg_p5p_scope.rooms r WHERE r.room=$1 AND
+ CASE WHEN $3 IS NULL THEN $2::text=ANY(r.members) ELSE r.members[$3+1]=$2::text END)';
+CREATE FUNCTION lg_p5p_scope.room_fence()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE v_members text[]; idx int;
+BEGIN
+ IF session_user<>'@WRITER@' THEN RETURN NEW; END IF;
+ IF NOT lg_p5p_scope.write_window() THEN RAISE EXCEPTION 'P5_DB_EXPIRED' USING ERRCODE='P5111'; END IF;
+ SELECT array_agg(x->>'uid' ORDER BY n) INTO v_members
+ FROM jsonb_array_elements(NEW.seats) WITH ORDINALITY AS s(x,n);
+ IF NEW.mode<>'free' OR cardinality(v_members) IS DISTINCT FROM 4
+ OR (SELECT count(*) FROM lg_p5p_scope.roster WHERE uid::text=ANY(v_members))<>4 THEN
+  RAISE EXCEPTION 'P5_DB_ROSTER' USING ERRCODE='P5112';
+ END IF;
+ IF TG_OP='UPDATE' THEN
+  IF NEW.room_id IS DISTINCT FROM OLD.room_id OR NEW.seats IS DISTINCT FROM OLD.seats THEN
+   RAISE EXCEPTION 'P5_DB_ROOM_IMMUTABLE' USING ERRCODE='P5112';
+  END IF;
+  RETURN NEW;
+ END IF;
+ PERFORM 1 FROM lg_p5p_scope.marker WHERE singleton FOR UPDATE;
+ IF NOT lg_p5p_scope.write_window() THEN RAISE EXCEPTION 'P5_DB_EXPIRED' USING ERRCODE='P5111'; END IF;
+ IF EXISTS(SELECT 1 FROM lg_p5p_scope.rooms r WHERE r.members&&v_members) THEN
+  RAISE EXCEPTION 'P5_DB_DUPLICATE' USING ERRCODE='P5113';
+ END IF;
+ SELECT n INTO idx FROM generate_series(1,5) g(n)
+ WHERE NOT EXISTS(SELECT 1 FROM lg_p5p_scope.rooms r WHERE r.slot=g.n) ORDER BY n LIMIT 1;
+ IF idx IS NULL THEN RAISE EXCEPTION 'P5_DB_ROOM_LIMIT' USING ERRCODE='P5114'; END IF;
+ INSERT INTO lg_p5p_scope.rooms VALUES(NEW.room_id,idx,v_members);
+ RETURN NEW;
+END $fn$;
+REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA lg_p5p_scope FROM PUBLIC,anon,authenticated;
+RESET ROLE;
+GRANT USAGE ON SCHEMA lg_p5p_scope TO @WRITER@;
+GRANT SELECT ON lg_p5p_scope.marker TO @WRITER@;
+GRANT EXECUTE ON FUNCTION lg_p5p_scope.live(),lg_p5p_scope.write_window(),lg_p5p_scope.admitted(uuid),
+ lg_p5p_scope.contains_room(uuid),lg_p5p_scope.is_member(uuid,uuid,int) TO @WRITER@;
+CREATE TRIGGER qa_multi_room_fence BEFORE INSERT OR UPDATE ON lg_p5p_game.rooms
+ FOR EACH ROW EXECUTE FUNCTION lg_p5p_scope.room_fence();
+REVOKE SELECT,INSERT ON lg_p5p_game.score_events FROM @WRITER@;
+REVOKE SELECT ON lg_p5p_game.vip_entitlements FROM @WRITER@;
+CREATE POLICY qa_cutoff_players ON lg_p5p_game.players AS RESTRICTIVE TO @WRITER@
+ USING(lg_p5p_scope.live() AND lg_p5p_scope.admitted(uid))
+ WITH CHECK(lg_p5p_scope.write_window() AND lg_p5p_scope.admitted(uid));
+CREATE POLICY qa_cutoff_game_room ON lg_p5p_game.rooms AS RESTRICTIVE TO @WRITER@
+ USING(lg_p5p_scope.live() AND lg_p5p_scope.contains_room(room_id))
+ WITH CHECK(lg_p5p_scope.write_window() AND lg_p5p_scope.contains_room(room_id));
+CREATE POLICY qa_cutoff_receipt ON lg_p5p_game.turn_receipts AS RESTRICTIVE TO @WRITER@
+ USING(lg_p5p_scope.live() AND lg_p5p_scope.contains_room(room_id))
+ WITH CHECK(lg_p5p_scope.write_window() AND lg_p5p_scope.contains_room(room_id)
+  AND revision<=4 AND actor_index BETWEEN 0 AND 3 AND event_type='roll' AND award_events='[]'::jsonb);
+CREATE POLICY qa_cutoff_queue ON lg_p5p_queue.waiting AS RESTRICTIVE TO @WRITER@
+ USING(lg_p5p_scope.live() AND mode='free' AND lg_p5p_scope.admitted(uid))
+ WITH CHECK(lg_p5p_scope.write_window() AND mode='free' AND lg_p5p_scope.admitted(uid));
+CREATE POLICY qa_cutoff_seat ON lg_p5p_queue.seats AS RESTRICTIVE TO @WRITER@
+ USING(lg_p5p_scope.live() AND lg_p5p_scope.is_member(room_id,uid,seat))
+ WITH CHECK(lg_p5p_scope.write_window() AND lg_p5p_scope.is_member(room_id,uid,seat));
+CREATE POLICY qa_cutoff_connection ON lg_p5p_relay.connections AS RESTRICTIVE TO @WRITER@
+ USING(lg_p5p_scope.live() AND lg_p5p_scope.is_member(room_id,uid))
+ WITH CHECK(lg_p5p_scope.write_window() AND lg_p5p_scope.is_member(room_id,uid));
+CREATE POLICY qa_cutoff_command ON lg_p5p_relay.commands AS RESTRICTIVE TO @WRITER@
+ USING(lg_p5p_scope.live() AND lg_p5p_scope.is_member(room_id,uid))
+ WITH CHECK(lg_p5p_scope.write_window() AND lg_p5p_scope.is_member(room_id,uid));
+
+-- Arm only the catalog; the provider-specific operator must separately
+-- attest the target, provision the secret and activate LOGIN. No passwords here.
+INSERT INTO lg_p5p_fixture_auth.users SELECT u FROM unnest(@UIDS@::uuid[]) a(u);
+INSERT INTO lg_p5p_scope.roster
+ SELECT u,n FROM unnest(@UIDS@::uuid[]) WITH ORDINALITY AS a(u,n);
+INSERT INTO lg_p5p_scope.marker(run_id,project_ref,writer,roster_hash,player_limit,room_limit,intake_stop,expiry)
+ SELECT '@RUN@'::uuid,'tpwmcozkzlvolehozzri','@WRITER@',
+ encode(sha256(convert_to(array_to_string(@UIDS@::uuid[],','),'UTF8')),'hex'),
+ 20,5,clock+interval '12 minutes',clock+interval '12 minutes 5 seconds'
+ FROM (SELECT date_trunc('milliseconds',clock_timestamp()) AS clock) AS a;
+ALTER ROLE @WRITER@ IN DATABASE @DB@ SET transaction_timeout='1200ms';
+COMMIT;
