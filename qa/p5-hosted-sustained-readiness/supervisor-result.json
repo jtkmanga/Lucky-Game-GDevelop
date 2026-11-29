@@ -1,0 +1,38 @@
+{
+  "additionalUsd": 0,
+  "processTests": 5,
+  "nativeTests": 1,
+  "quiet": {
+    "reason": "STOP_NO_DURABLE_PROGRESS",
+    "checks": 9,
+    "ticks": 8,
+    "lastReceipts": 1,
+    "escalated": false,
+    "exit": {
+      "code": 0,
+      "signal": null
+    },
+    "childStopped": true
+  },
+  "wrong": {
+    "reason": "STOP_DIVERGENCE",
+    "checks": 0,
+    "ticks": 0,
+    "lastReceipts": null,
+    "escalated": false,
+    "exit": {
+      "code": 0,
+      "signal": null
+    },
+    "childStopped": true
+  },
+  "committed": 1,
+  "readerCannotWrite": true,
+  "wrongRunRefused": true,
+  "rollbackUnchanged": true,
+  "zero": {
+    "schemas": 0,
+    "roles": 0,
+    "sessions": 0
+  }
+}
