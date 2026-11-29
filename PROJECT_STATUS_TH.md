@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [Railway Singapore Private 100/25 ผ่าน](qa/p5-hosted-100-readiness/HOSTED_PASS_TH.md) `c9362944`: 100/100 sockets, 25 ห้อง, 100 receipts, p95/p99 475/590ms; Dashboard $0.0002, 3/3 removed, Supabase QA 0/0/0. [เริ่มเตรียม 1h แบบ offline](qa/p5-hosted-sustained-readiness/README_TH.md). รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**; ยังไม่ใช่ผล sustained/10K.
+**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [แก้จับคู่แมตช์ถัดไปและผ่าน native](qa/p5-hosted-sustained-readiness/REMATCH_NATIVE_TH.md): 2 แมตช์, resume ข้าม listener, 3 receipts, win +10 ครั้งเดียว, เพิ่ม $0. ผลล่าสุดบน Railway ยังเป็น [Private Singapore 100/25 ผ่านรอบสั้น](qa/p5-hosted-100-readiness/HOSTED_PASS_TH.md), p95/p99 475/590 ms. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**; sustained/10K ยังไม่ผ่าน.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `acdfb803-64a3-42b9-8287-c52ebd640a55` exact `56e41aa8`, online Virginia 1/1; Singapore candidate `d8532028-dbbc-4897-a4d0-647ead17788b` REMOVED. Desired metadata ยัง QA/Singapore 2 replicas; flags off, scoped vars blank, skipDeploys, no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** ทำ [100 ผู้เล่นต่อเนื่อง 1h](qa/p5-hosted-sustained-readiness/README_TH.md) แบบแยก scope โดยเริ่ม native fixture สำหรับ rematch/resume; ไม่ deploy รอบใหม่จนพร้อมและได้งบเฉพาะ.
+- **งานถัดไป:** ขยาย [native rematch/resume](qa/p5-hosted-sustained-readiness/REMATCH_NATIVE_TH.md) เป็นหลายห้องแบบเหลื่อมเวลา ก่อนตรึง candidate 1h; ไม่ deploy ไม่ใช้งบเพิ่ม.
 
 ---
 
@@ -2581,3 +2581,8 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 
 - [ผล](qa/p5-hosted-100-readiness/HOSTED_PASS_TH.md): 100/100, 25 ห้อง, 100 durable receipts, 400 roll states, p95/p99 475/590ms; Dashboard $0.0002, ไม่ใช่ invoice; ลบ Railway 3/3 และล้าง Supabase QA 0/0/0. ไม่แตะ Production/UI v12/เงินจริง. รวม **79.20/87.35/55.37** คงเดิมจนได้ sustained evidence.
 - งานถัดไป: [เริ่ม sizing และเตรียม fixture rematch/resume สำหรับ 1h](qa/p5-hosted-sustained-readiness/README_TH.md) offline; ตัวคำนวณ 2/2, เพิ่ม $0.
+
+
+### D15 — แก้ Free4 rematch ในแพ็กเกจ QA, ยังไม่ Hosted
+
+- [Native PG17 proof](qa/p5-hosted-sustained-readiness/REMATCH_NATIVE_TH.md): control ติดห้องเดิมหลังจบ; patch ปล่อยเฉพาะการผูกห้องเก่าหลัง commit/ส่งผล. 2 แมตช์, resume ข้ามเครื่อง 1, 3 receipts, win +10 ครั้งเดียว, relay เก่า 0. ไม่เปลี่ยน UI v12/Production/เงินจริง; เพิ่ม $0. P0–P6 รวม **79.20/87.35/55.37** คงเดิม. ขั้นถัดไป multi-room staggered rematch เพื่อเปิดทางไป 1h.

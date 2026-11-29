@@ -1,0 +1,36 @@
+{
+  "base": "c9362944f6836e523a3a141b0e731ced5ca07e50",
+  "control": {
+    "expectedFailure": "อยู่ในคิวหรือห้องแล้ว",
+    "phase": "join-next-match-after-win",
+    "observed": true
+  },
+  "patched": {
+    "passed": 1,
+    "failed": 0,
+    "matches": 2,
+    "sameSockets": 4,
+    "crossListenerResume": 1,
+    "initialJoinMs": 319,
+    "resumeMs": 3,
+    "rematchMs": 349,
+    "rollSamplesMs": [
+      275,
+      103,
+      226
+    ],
+    "durableReceipts": 3,
+    "winAwards": 1,
+    "winPoints": 10,
+    "oldRoomRejected": true,
+    "oldRelayBindings": 0,
+    "zero": {
+      "schemas": 0,
+      "roles": 0,
+      "sessions": 0
+    }
+  },
+  "environment": "disposable loopback PG17 and two WS listeners",
+  "scope": "terminal transition fixture only; not hosted or sustained",
+  "actualAdditionalUsd": 0
+}

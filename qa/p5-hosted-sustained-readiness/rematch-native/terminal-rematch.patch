@@ -1,0 +1,33 @@
+--- a/backend/railway/secure-server.cjs
++++ b/backend/railway/secure-server.cjs
+@@ -275,6 +275,22 @@
+   send(ws,{type:'cancelled'});
+  }
+ }
++// The terminal packet stays on the same socket; the room and the old relay
++// generation must not block the next Free4 join or retain completed games.
++function retireFinishedSharedFreeRoom(room){
++ if(!sharedQueue||room.mode!=='free'||!room.game.over||rooms.get(room.id)!==room)return;
++ rooms.delete(room.id);
++ clearTimeout(room.timer);clearTimeout(room.leaseTimer);clearTimeout(room.cutoffTimer);
++ for(const seat of room.seats){
++  if(sessions.get(seat.uid)===seat)sessions.delete(seat.uid);
++  const ws=seat.ws;seat.ws=null;
++  if(ws?.session!==seat)continue;
++  ws.session=null;
++  const pending=startSeats.get(ws);
++  if(pending?.roomId===room.id)startSeats.delete(ws);
++  if(ws.rollBinding?.roomId===room.id){ws.rollBinding.dispose();ws.rollBinding=null;}
++ }
++}
+ async function refreshRoomStarts(){
+  if(!sharedQueue)return;
+  const active=[...startSeats].filter(([ws,e])=>ws.readyState===WebSocket.OPEN&&ws.rollBinding?.generation===e.generation);
+@@ -874,6 +890,7 @@
+   if(next.over)clearTimeout(room.cutoffTimer);
+   if(next.over&&room.leaseTimer)clearTimeout(room.leaseTimer);
+   schedule(room);transmit(room,event);
++  if(next.over)retireFinishedSharedFreeRoom(room);
+  }catch(e){
+   if(relay!==null&&e.code==='RELAY_STALE'&&!e.rollbackErrorCode)return;
+   console.error('Turn commit failed',e.code||e.message);
