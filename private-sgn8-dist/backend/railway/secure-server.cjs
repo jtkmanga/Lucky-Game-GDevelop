@@ -45,7 +45,7 @@ const store=createRailwayStore(qa.dsn,
  pilot ? {roomId:pilot.roomId,cutoffMs:pilot.cutoffMs} : null,{hosted,joinPhase});
 const PORT=Number(process.env.PORT||8080);
 const WEB=path.resolve(__dirname,'public');
-const MAX_CONNECTIONS=50; // isolated SG100 candidate only
+const MAX_CONNECTIONS=4; // isolated natural QA candidate only
 const TURN_MS=20000;
 const OWNER_ID=crypto.randomUUID(); // unique per Node process; never supplied by a player
 const sharedQueue=store.sharedQueue?.(OWNER_ID);
@@ -273,6 +273,22 @@ function retireFormingRoom(room){
   startSeats.delete(ws);
   if(ws.rollBinding?.roomId===room.id){ws.rollBinding.dispose();ws.rollBinding=null;}
   send(ws,{type:'cancelled'});
+ }
+}
+// The terminal packet stays on the same socket; the room and the old relay
+// generation must not block the next Free4 join or retain completed games.
+function retireFinishedSharedFreeRoom(room){
+ if(!sharedQueue||room.mode!=='free'||!room.game.over||rooms.get(room.id)!==room)return;
+ rooms.delete(room.id);
+ clearTimeout(room.timer);clearTimeout(room.leaseTimer);clearTimeout(room.cutoffTimer);
+ for(const seat of room.seats){
+  if(sessions.get(seat.uid)===seat)sessions.delete(seat.uid);
+  const ws=seat.ws;seat.ws=null;
+  if(ws?.session!==seat)continue;
+  ws.session=null;
+  const pending=startSeats.get(ws);
+  if(pending?.roomId===room.id)startSeats.delete(ws);
+  if(ws.rollBinding?.roomId===room.id){ws.rollBinding.dispose();ws.rollBinding=null;}
  }
 }
 async function refreshRoomStarts(){
@@ -874,6 +890,7 @@ async function advance(room,roll,relay=null){
   if(next.over)clearTimeout(room.cutoffTimer);
   if(next.over&&room.leaseTimer)clearTimeout(room.leaseTimer);
   schedule(room);transmit(room,event);
+  if(next.over)retireFinishedSharedFreeRoom(room);
  }catch(e){
   if(relay!==null&&e.code==='RELAY_STALE'&&!e.rollbackErrorCode)return;
   console.error('Turn commit failed',e.code||e.message);
