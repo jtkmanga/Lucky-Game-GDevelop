@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [แก้และทดสอบ rematch ในเครื่องแล้ว](qa/p5-hosted-sustained-readiness/SOAK_REMATCH_FIX_TH.md) รุ่น `827681b9`, 100/25, 24/24 rematch; Railway `61a8c1aa` ไม่ผ่าน 1h, cleanup 3/3 + DB 0/0/0, $0.0022. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**; 1h และ 10K ยังไม่ผ่าน/ยังไม่รันตามลำดับ.
+**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [รุ่น `827681b9` ผ่าน 7 นาทีในเครื่อง](qa/p5-hosted-sustained-readiness/SOAK_CADENCE_7MIN_TH.md) ที่จังหวะจริง 100/25, 18/18 rematches, 1,999 receipts, เพิ่ม $0. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**; Railway 60 นาทีและ 10K ยังไม่ผ่านการตรวจรับ.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -2674,3 +2674,8 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 ## 29 พ.ย. 2026 ICT — ทดสอบรุ่นแก้ rematch
 
 [`827681b9`](https://github.com/jtkmanga/Lucky-Game-GDevelop/commit/827681b96fd1db66fcb7d3510c0b67dc8dd3f970) ผ่านในเครื่องตาม [ผล exact candidate](qa/p5-hosted-sustained-readiness/SOAK_REMATCH_FIX_TH.md); ไม่ได้ deploy หรือเพิ่มค่าใช้จ่าย. ยังไม่เปลี่ยน P0–P6.
+
+
+## 29 พ.ย. 2026 ICT — 100/25 ผ่าน 7 นาทีในเครื่อง
+
+[หลักฐาน](qa/p5-hosted-sustained-readiness/SOAK_CADENCE_7MIN_TH.md): 1,998 rolls / 1 timeout / 18 rematches; ใช้ exact `827681b96fd1db66fcb7d3510c0b67dc8dd3f970`. ไม่เปลี่ยน P0–P6 และยังไม่เริ่ม Railway รอบใหม่.

@@ -1,0 +1,113 @@
+{
+  "mode": "loopback-host-cadence",
+  "releaseSha": "827681b96fd1db66fcb7d3510c0b67dc8dd3f970",
+  "additionalUsd": 0,
+  "newHostedRun": false,
+  "proof": {
+    "listeners": 2,
+    "durationMs": 420000,
+    "finishes": 18,
+    "rematches": 18,
+    "allReadyMs": 1669,
+    "attempts": 100,
+    "windows": [
+      {
+        "index": 0,
+        "scheduled": 1423,
+        "completed": 1423,
+        "failed": 0,
+        "samples": 151,
+        "plannedReconnectSamples": 1,
+        "minOpenSockets": 99,
+        "minActiveRooms": 23,
+        "minUnplannedOpenSockets": 100,
+        "inFlight": 0
+      },
+      {
+        "index": 1,
+        "scheduled": 575,
+        "completed": 575,
+        "failed": 0,
+        "samples": 60,
+        "plannedReconnectSamples": 0,
+        "minOpenSockets": 100,
+        "minActiveRooms": 24,
+        "minUnplannedOpenSockets": 100,
+        "inFlight": 0
+      }
+    ],
+    "latency": [
+      {
+        "index": 0,
+        "roll": {
+          "n": 1423,
+          "p95UpperMs": 400,
+          "p99UpperMs": 400,
+          "maxMs": 347
+        },
+        "rematch": {
+          "n": 9,
+          "p95UpperMs": 750,
+          "p99UpperMs": 750,
+          "maxMs": 517
+        },
+        "resume": {
+          "n": 1,
+          "p95UpperMs": 25,
+          "p99UpperMs": 25,
+          "maxMs": 14
+        },
+        "skip": {
+          "n": 1,
+          "p95UpperMs": 25,
+          "p99UpperMs": 25,
+          "maxMs": 14
+        }
+      },
+      {
+        "index": 1,
+        "roll": {
+          "n": 575,
+          "p95UpperMs": 400,
+          "p99UpperMs": 400,
+          "maxMs": 353
+        },
+        "rematch": {
+          "n": 9,
+          "p95UpperMs": 500,
+          "p99UpperMs": 500,
+          "maxMs": 428
+        },
+        "resume": {
+          "n": 0,
+          "p95UpperMs": null,
+          "p99UpperMs": null,
+          "maxMs": null
+        },
+        "skip": {
+          "n": 0,
+          "p95UpperMs": null,
+          "p99UpperMs": null,
+          "maxMs": null
+        }
+      }
+    ],
+    "durable": {
+      "finished": 18,
+      "rolls": 1998,
+      "receipts": 1999,
+      "revisions": 1999,
+      "wins": 18,
+      "budget_used": 1999
+    },
+    "zero": {
+      "schemas": 0,
+      "roles": 0,
+      "sessions": 0
+    }
+  },
+  "acceptanceToolTests": {
+    "pass": 3,
+    "total": 3
+  }
+}
