@@ -68,3 +68,14 @@ Railway CPU/RAM/egress, เวลาจริง/เครดิต. เริ�
 0 fatal DB/auth/ledger drift; หยุดถ้าผิด scope, เกิด DB timeout หรือทรัพยากรเกิน 80% สองตัวอย่าง
 ติดต่อกัน. ต้องกำหนดราคา/เพดานและระยะที่วัด percentile ได้ก่อนเสนอ hosted; แยก gate 1K/5K/10K
 และแผน soak คนละรอบ. ใช้ผล 100 loopback เดิมเป็น baseline ไม่ปัดเป็นผล hosted.
+
+## โปรไฟล์ Singapore Free4 (แยกจาก Virginia เดิม)
+
+ใช้ `node evaluate.cjs singapore-free4 < sanitized-one-room.json` สำหรับรอบ Singapore exact
+`ac871876e45b3885de3ee8f6719e414c5073c5b8` เท่านั้น; คำสั่งเดิมไม่เปลี่ยน.
+รูปแบบ JSON เดิม: ไม่ส่ง 4/4 proxy เป็น preparing, ไม่ใส่ UID หรือ listener จริง.
+อ่าน `timingVerdict` และ `topology` แยก: สอง replica ที่เห็น rev0 ของ 4 seat จริงรับทั้ง 1+3 และ 2+2
+แต่ 4+0 หรือหลักฐานไม่ครบไม่ใช่การยืนยัน cross-replica. `PASS_ONE_ROOM` ยังต้องผ่านเวลา,
+state, receipts, การตรวจ log และการคืนระบบ ตาม schema เดิม. ก่อนใช้ output ต้องยืนยันภูมิภาค
+และจำนวน replica ที่รันจริงแยกจาก JSON; evaluator ไม่ได้อ่าน Railway/Supabase เอง.
+ถ้าควบคุมสี่แท็บและเส้นทาง rollback ไม่ได้ให้หยุดก่อนสร้าง writer / Deploy.

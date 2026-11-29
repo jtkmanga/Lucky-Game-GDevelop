@@ -1,6 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const SHA = 'ea3522f1e927805ebed75f8120817dbcd64b402f';
+const SINGAPORE_SHA = 'ac871876e45b3885de3ee8f6719e414c5073c5b8';
 const STATE_LIMIT_MS = 10000;
 const MAX_OBSERVATION_GAP_MS = 1000;
 const valid = n => Number.isSafeInteger(n) && n >= 0;
@@ -9,10 +10,12 @@ const keys = (obj, expected) => obj && typeof obj === 'object' && !Array.isArray
 
 // One room, one monotonic driver clock. Report ranges, not network latency.
 // Only sanitized booleans, timing bounds, counts and aliases may enter evidence.
-function evaluate(input) {
+function evaluate(input, profile = 'virginia-balanced') {
+  const singapore = profile === 'singapore-free4';
+  if (!singapore && profile !== 'virginia-balanced') return {verdict:'INVALID_EVIDENCE'};
   const invalid = () => ({verdict: 'INVALID_EVIDENCE'});
   if (!keys(input, ['sha','clients','deliveries','logWindowComplete','lockTimeouts','authFailures',
-    'roomStateAgrees','receiptCheck','cleanupVerified','withinApprovedWindow']) || input.sha !== SHA ||
+    'roomStateAgrees','receiptCheck','cleanupVerified','withinApprovedWindow']) || input.sha !== (singapore ? SINGAPORE_SHA : SHA) ||
     !Array.isArray(input.clients) || input.clients.length !== 4 || !Array.isArray(input.deliveries) ||
     input.deliveries.length > 8 || !valid(input.lockTimeouts) || !valid(input.authFailures) ||
     ['logWindowComplete','roomStateAgrees','receiptCheck','cleanupVerified','withinApprovedWindow']
@@ -59,17 +62,22 @@ function evaluate(input) {
   if (lower > STATE_LIMIT_MS) flags.push('MATCH_TOO_SLOW');
   if (!input.roomStateAgrees) flags.push('STATE_NOT_VERIFIED');
   if (!input.receiptCheck) flags.push('RECEIPTS_NOT_VERIFIED');
-  const incomplete = !input.logWindowComplete || !allObserved || weakTiming ||
-    upper === null || upper > STATE_LIMIT_MS || seats.size !== 4 || count !== 2;
+  const spread = seats.size !== 4 ? 'unknown' : count === 2 ? '2+2'
+    : count === 1 || count === 3 ? '1+3' : '4+0';
+  const timingVerdict = lower > STATE_LIMIT_MS ? 'NO_GO'
+    : !allObserved || weakTiming || upper === null || upper > STATE_LIMIT_MS ? 'INCONCLUSIVE' : 'PASS';
+  const crossReplicaProof = spread === '2+2' || (singapore && spread === '1+3');
+  const incomplete = !input.logWindowComplete || timingVerdict !== 'PASS' || !crossReplicaProof;
   return {verdict:flags.length ? 'NO_GO' : incomplete ? 'INCONCLUSIVE' : 'PASS_ONE_ROOM',
     flags, timing, distribution:[count,seats.size-count], observedClients:input.clients.filter(c => c.state[1]!==null).length,
-    matchmakingBudgetMs:STATE_LIMIT_MS};
+    matchmakingBudgetMs:STATE_LIMIT_MS,
+    ...(singapore ? {profile, topology:spread, timingVerdict} : {})};
 }
-module.exports = {evaluate, SHA};
+module.exports = {evaluate, SHA, SINGAPORE_SHA};
 if (require.main === module) {
   try {
     const raw = fs.readFileSync(0,'utf8');
-    const v = raw.length <= 16_384 ? evaluate(JSON.parse(raw)) : {verdict:'INVALID_EVIDENCE'};
+    const v = raw.length <= 16_384 ? evaluate(JSON.parse(raw),process.argv[2]) : {verdict:'INVALID_EVIDENCE'};
     console.log(JSON.stringify(v));
     process.exitCode = v.verdict === 'PASS_ONE_ROOM' ? 0 : 1;
   } catch { console.log('{"verdict":"INVALID_EVIDENCE"}'); process.exitCode = 1; }

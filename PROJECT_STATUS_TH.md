@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** Hosted `ac871876` Free4 เล่นผ่านแบบ 1+3; จับคู่ถึงกระดานครบ 10.172–11.327s ยังไม่ผ่านเกณฑ์ 10s. คืน baseline แล้ว; probe จริง SQL warm median Virginia 238.42ms เทียบ Singapore 2.84ms. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**.
+**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** Free4 Singapore $0.05 อนุมัติแล้ว แต่ยังไม่ Deploy เพราะเครื่องมือควบคุมสี่แท็บใช้ไม่ได้. Virginia ยังเป็นผลเกมล่าสุด (10.172–11.327s); Singapore มีเฉพาะผล SQL. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `7e1a671b-246d-4a47-a21a-e5dd73dda0f1` exact `56e41aa8`, online 1/1; candidate `ac871876` REMOVED. Desired metadata ยัง QA/2 replicas; flags off, scoped vars blank, skipDeploys, no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** ตรวจ Free4 บน Railway Staging Singapore ด้วย exact `ac871876` และกติกาเดิม หลังอนุมัติขอบเขต/งบแยก. Probe สองภูมิภาคจบและคืนระบบแล้ว; ห้ามใช้อนุมัติรอบเดิมซ้ำ.
+- **งานถัดไป:** กู้การควบคุมสี่แท็บ Google QA เดิมและยืนยันเส้นทาง rollback ก่อนเปิด writer หรือใช้เวลา compute. Free4 Singapore exact `ac871876` มีอนุมัติ $0.05 แยกแล้วและยังไม่ใช้; ไม่ขอซ้ำสำหรับขอบเขตเดิม.
 
 ---
 
@@ -2404,3 +2404,11 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - **คืนระบบ PASS:** สอง Sandbox ถูก destroy และ SDK/UI อ่านกลับไม่เหลือ; temporary staging token ถูก revoke และไฟล์ลับถูกล้าง. DB role read-only ถูก retire, drain 1 idle session ของ role เท่านั้น, drop สำเร็จ. Migrations prepare `20261129004823`, retire `20261129004912`, cleanup `20261129004940`; readback role/session/playing=0, marker=1, ledger 3 แถว/70 คงเดิม. Railway baseline exact `56e41aa8` / `7e1a671b` ยัง online 1/1, no patch/pending.
 - **ต้นทุน:** runner create/วัด/destroy+อ่านกลับ **26s**, prepare–cleanup ประมาณ **77s**. Trial UI ก่อน/หลัง **$4.96** (ปัดเศษ/อาจล่าช้า; ไม่อ้างยอดจริง $0), ไม่เปิด Codespaces/ซื้อเครดิต/เพิ่มแพ็กเกจ. ใช้ scope RTT รอบนี้จบแล้ว. คง **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**; P0–P6 คงเดิมเพราะ Free4 hosted latency ยังไม่มีผลผ่านที่ Singapore.
 - **NEXT เสนอแบบเปลี่ยนตัวแปรเดียว:** pin exact `ac871876e45b3885de3ee8f6719e414c5073c5b8`, Railway Staging เดิมย้ายเฉพาะ pilot ไป Singapore `asia-southeast1-eqsg3a` สอง replicas ชั่วคราว (1 vCPU/500MB), Free4 ห้องเดียวสี่บัญชีเดิม, เปิด telemetry เช่นเดิม, เกณฑ์ fourth click→all boards ≤10s และ 4 rolls/receipts ตรงกัน. คง UI v12, ไม่แตะ Production/เงินจริง. Fresh isolated writer + TLS preflight ก่อน, verify exact deployment region, คืน baseline Virginia 1/1 และถอน writer/scoped vars, ≤15 นาทีรวมคืนระบบ. ขอ Trial **≤$0.05** แยก (ไม่รวมกำลังประมวลผลของ Codespaces เดิมที่อนุมัติไว้; ใช้เมื่อจำเป็นและยืนยันก่อน). ตัวแปร register batching/parallel attach ยังไม่รวม ห้ามใช้ตัวเลข RTT แทนการเทสต์เกม.
+
+### D15 — Free4 Singapore: อนุมัติแล้ว; หยุดก่อนเปิด writer/Deploy (29 พ.ย. 2026 เวลาไทย)
+
+- อนุมัติ Free4 Singapore $0.05 ต่อ exact `ac871876e45b3885de3ee8f6719e414c5073c5b8`, สอง replica Singapore ชั่วคราว 1 vCPU/500 MB, ห้องเดียว สี่ Google QA เดิม, ≤15 นาทีรวมคืนระบบ. ไม่ใช้วงเงิน RTT ที่จบไปแล้ว.
+- **Preflight แบบ read-only ผ่าน:** Railway baseline `7e1a671b-246d-4a47-a21a-e5dd73dda0f1` exact `56e41aa8b6d70fc024e59d97bcad47de6a558f88`, Virginia 1/1 SUCCESS, can rollback, ไม่มี patch/pending; หน้าบัญชีแสดง Trial $4.96 และไม่มี Sandbox ทำงาน. ฐาน Staging แยก marker ปิด 1 / Google QA roster จากห้องเดิม 1 ชุด 4 คนแบบไม่ส่งออก UID / playing, archives, scratch schemas, temporary roles และ sessions = 0 / ledger 3 แถว 70 คะแนน.
+- **บล็อกจริง:** ตัวควบคุมเบราว์เซอร์คืน `Browser turn ended or cleanup is in progress` ทั้งตอนอ่านรายการแท็บและเปิดแท็บใหม่; reset แล้วไม่หาย. เดสก์ท็อปสำรองยังเห็นหน้าเกมเดิม แต่ไม่ยืนยันการควบคุมสี่ session / การเก็บ bounds ตามเกณฑ์ในรอบนี้. ไม่ใช่หลักฐานว่า Google ปฏิเสธการเข้าระบบ. ยังไม่เปิด Codespaces/สร้าง writer/รัน TLS writer probe/แก้ Railway/Deploy/เปิดห้อง; ค่าใช้จ่ายทรัพยากรเพิ่ม $0 จากงานรอบนี้. ไม่แตะ Production/main/เงินจริง/UI v12.
+- **งานที่เดินต่อ:** เพิ่มโปรไฟล์ประเมิน Singapore ใน `qa/p5-hosted-latency-d15/evaluate.cjs`, pin exact SHA แยกจากโปรไฟล์ Virginia เดิม; แยก timing ≤10s กับหลักฐานการเล่นข้าม replica (รับ 1+3 หรือ 2+2 ตามที่เกิดจริง; 4+0 หรือขาด delivery ไม่ผ่านหลักฐานข้าม replica). ใช้ observation bounds เดิมและไม่เปลี่ยนผลโปรไฟล์เดิม. Node 24.22.3: **12/12** (เดิม 8 + เพิ่ม 4). ไม่ใช่ผล hosted acceptance.
+- **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง) คงเดิม:** P0 100/100/ไม่เกี่ยว, P1 90/95/80, P2 90/98/65, P3 88/98/46, P4 76/95/77, P5 99/99/30, P6 0/0/0; รวม **79% / 87% / 55%**. NEXT: เมื่อเบราว์เซอร์ควบคุมแท็บเดิมและเส้นทาง rollback ได้ ให้ทำ exact writer TLS preflight ก่อน แล้วรัน pilot เดิมด้วยวงเงิน $0.05 ที่ยังไม่ใช้. ไม่ไล่ topology ด้วยการเปิดห้องซ้ำ และไม่อ้าง capacity.

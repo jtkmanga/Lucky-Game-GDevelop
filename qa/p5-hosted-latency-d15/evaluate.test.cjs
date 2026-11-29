@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {evaluate,SHA}=require('./evaluate.cjs');
+const {evaluate,SHA,SINGAPORE_SHA}=require('./evaluate.cjs');
 const good=()=>({
  sha:SHA, clients:[0,1,2,3].map(seat=>({seat,join:[seat*100,seat*100+40],
    preparing:[900,1000],state:[2200+seat*100,2400+seat*100]})),
@@ -46,4 +46,36 @@ test('rejects reused seats, wrong candidate, extra fields and rejoin records',()
 test('does not invent latency for a preparing state that was not observed',()=>{
  const f=good(); f.clients[0].preparing=null; const v=evaluate(f);
  assert.equal(v.verdict,'PASS_ONE_ROOM'); assert.equal(v.timing.bySeat[0].preparingToStateMs,null);
+});
+
+const sg = () => ({...good(),sha:SINGAPORE_SHA});
+const runSG = f => evaluate(f,'singapore-free4');
+test('Singapore profile accepts balanced and skewed starts, including listener alias swap',()=>{
+ const f=sg(); assert.equal(runSG(f).topology,'2+2');
+ f.deliveries[0].listener='B';
+ for (let i=0;i<2;i++){
+  const v=runSG(f); assert.equal(v.topology,'1+3');
+  assert.equal(v.timingVerdict,'PASS'); assert.equal(v.verdict,'PASS_ONE_ROOM');
+  f.deliveries.forEach(d=>d.listener=d.listener==='A'?'B':'A');
+ }
+});
+test('timing can pass without evidence for a second replica or complete logs',()=>{
+ const f=sg(); f.deliveries.forEach(d=>d.listener='A');
+ let v=runSG(f); assert.equal(v.topology,'4+0'); assert.equal(v.timingVerdict,'PASS');
+ assert.equal(v.verdict,'INCONCLUSIVE');
+ f.deliveries.pop(); assert.equal(runSG(f).topology,'unknown');
+ f.deliveries=sg().deliveries; f.logWindowComplete=false;
+ assert.equal(runSG(f).verdict,'INCONCLUSIVE');
+});
+test('timing violation stays a no-go independently of topology',()=>{
+ const f=sg(); f.clients[3].state=[10800,10900];
+ let v=runSG(f); assert.equal(v.timingVerdict,'NO_GO'); assert.equal(v.verdict,'NO_GO');
+ f.clients[3].state=[10100,10600]; assert.equal(runSG(f).timingVerdict,'INCONCLUSIVE');
+ f.clients[3].state=[2500,2900]; f.cleanupVerified=false;
+ assert.equal(runSG(f).verdict,'NO_GO');
+});
+test('profiles require exact distinct candidates and reject unknown modes',()=>{
+ assert.equal(runSG(good()).verdict,'INVALID_EVIDENCE');
+ assert.equal(evaluate(sg()).verdict,'INVALID_EVIDENCE');
+ assert.equal(evaluate(sg(),'custom').verdict,'INVALID_EVIDENCE');
 });
