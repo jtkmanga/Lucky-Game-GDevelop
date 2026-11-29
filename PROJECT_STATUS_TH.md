@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `acdfb803-64a3-42b9-8287-c52ebd640a55` exact `56e41aa8`, online Virginia 1/1; Singapore candidate `d8532028-dbbc-4897-a4d0-647ead17788b` REMOVED. Desired metadata ยัง QA/Singapore 2 replicas; flags off, scoped vars blank, skipDeploys, no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** เตรียม runner หลายห้องแบบแยกสิทธิ์และจำกัด 20→100 ก่อนเสนอทดสอบ hosted Singapore; ใช้ baseline เดิมและไม่เพิ่ม concurrency ของ writer ห้องเดียว. งบ Singapore $0.05 รอบก่อนใช้จบแล้ว.
+- **งานถัดไป:** ประกอบตัวจำกัด WebSocket 20→100 ที่ผ่าน loopback เข้ากับ runner เกมและแยก writer หลายห้อง; ยังห้ามใช้ hosted หรือขยาย writer ห้องเดียวเดิม. งบ Singapore $0.05 รอบก่อนใช้จบแล้ว.
 
 ---
 
@@ -2429,3 +2429,8 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - **Singapore เป็นตัวเลือกแรกสำหรับตรวจรับถัดไป**, ไม่ย้ายถาวร. คง shared PostgreSQL queue และสิทธิ์เดิม. A/B loopback 3ms SQL + 550ms Auth แบบจำลอง 2+2 **15/15**: baseline 957.4ms, register batching 956.4ms, bounded attach 953.4ms (median, 5 ตัวอย่าง/รุ่น). ยังไม่รวมสองการแก้และไม่อ้างว่า latency gate บน hosted ผ่าน.
 - **local 100 paced 3/3**: 5 ระลอก 20 joins, 100 sockets พร้อมกัน, ทุกครั้ง 25 ห้อง/100 receipts/400 state deliveries, 0 SQL errors. p95 ห้องพร้อม **824–904ms**, ทอยตรงกันครบ **510–513ms** ต่อรอบ, ไม่ใช่ hosted/Google/soak. [หลักฐานและวิธีรัน](qa/P5_SINGAPORE_CAPACITY_DIRECTION_TH.md).
 - **งบเพิ่ม $0** จากงานทดสอบในเครื่อง, ไม่ Deploy/เปิด Codespaces/เปลี่ยน UI/main/Production. P0–P6 คงเดิม: 100/100/n/a, 90/95/80, 90/98/65, 88/98/46, 76/95/77, 99/99/30, 0/0/0 (โค้ด/ทดสอบ/พร้อมจริง). รวม **79% / 87% / 55%**. NEXT: เตรียม runner ระดับ 20→100 ที่แยก writer หลายห้องและมีตัวหยุดก่อนเปิด hosted load; ยังไม่ใช้วงเงินเพิ่มหรืออนุมาน 10K.
+
+### D15 — ตัวจำกัดการเชื่อมต่อ 20→100 เฉพาะ loopback (29 พ.ย. 2026 เวลาไทย)
+
+- แก้ช่องว่างของแบบทดสอบ paced: จองก่อน upgrade นับทั้ง connecting/open/closing คืนช่องเมื่อ close แล้ว และรายงาน attempts/opens/authenticated/ready rooms แยก. ผ่านจริงกับ WebSocket loopback **5/5 × 3 รอบ**; ไม่เกิด upgrade ครั้งที่ 21 ก่อนปล่อยช่อง, peak ยัง 20 หลัง reconnect; ไม่เห็น 101 หลังยกเพดาน. [หลักฐานและข้อจำกัด](qa/p5-capacity-ramp-d15/README_TH.md).
+- n=5/25 ของ room ready ใช้ max และ n ไม่อ้าง production p99. ตัวควบคุมยังใช้ได้เฉพาะ 127.0.0.1, ยังไม่ได้ต่อ Auth/เกม/สิทธิ์ hosted. ค่าใช้จ่ายคลาวด์เพิ่ม $0, ไม่ Deploy, ไม่แตะ UI/main/Production, P0–P6 รวม **79% / 87% / 55%** คงเดิม. NEXT: ต่อกับ fixture เกมหลายห้องแบบแยกสิทธิ์และตรวจว่าการหยุดปล่อยทรัพยากรได้ครบก่อนออกแบบ hosted gate.
