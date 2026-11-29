@@ -1,0 +1,237 @@
+diff --git a/qa/p5-queue-int-d15/run-local.sh b/qa/p5-queue-int-d15/run-local.sh
+index 5d574f2..3582881 100644
+--- a/qa/p5-queue-int-d15/run-local.sh
++++ b/qa/p5-queue-int-d15/run-local.sh
+@@ -3,8 +3,17 @@ set -euo pipefail
+ : "${PGBIN:?set PGBIN to PostgreSQL 17 bin directory}"
+ port="${LUCKY_QA_PORT:-55487}"
+ scratch="$(mktemp -d)"
+-stop() { "$PGBIN/pg_ctl" -D "$scratch/db" -m fast -w stop >/dev/null 2>&1 || true; rm -rf "$scratch"; }
+-trap stop EXIT
++stop() {
++  if [[ -e "$scratch/db/postmaster.pid" ]] &&
++     ! "$PGBIN/pg_ctl" -D "$scratch/db" -m fast -w stop >/dev/null 2>&1; then
++    echo 'Local QA PostgreSQL did not stop; isolated test directory preserved' >&2
++    return 1
++  fi
++  rm -rf -- "$scratch" || return 1
++  [[ ! -e "$scratch" ]] || return 1
++  printf 'QA_CLUSTER_TEARDOWN {"stopped":true,"scratchRemoved":true}\n'
++}
++trap 'rc=$?; trap - EXIT; if ! stop; then exit 1; fi; exit "$rc"' EXIT
+ password="$(node -p "require('node:crypto').randomBytes(20).toString('hex')")"
+ printf '%s\n' "$password" >"$scratch/password"
+ "$PGBIN/initdb" -D "$scratch/db" --no-locale --encoding=UTF8 --auth=scram-sha-256 --pwfile="$scratch/password" -U lucky_queue_lab >/dev/null
+diff --git a/qa/p5-queue-int-d15/sync.test.cjs b/qa/p5-queue-int-d15/sync.test.cjs
+index 1e678bf..6256f3d 100644
+--- a/qa/p5-queue-int-d15/sync.test.cjs
++++ b/qa/p5-queue-int-d15/sync.test.cjs
+@@ -9,6 +9,7 @@ const {once,EventEmitter}=require('node:events');
+ const {WebSocket}=require('ws');
+ const {setTimeout:delay}=require('node:timers/promises');
+ const {performance}=require('node:perf_hooks');
++const {makeRamp,roomTiming}=require('../p5-capacity-ramp-d15/capacity-ramp.cjs');
+ const db=new URL(process.env.LUCKY_QA_DATABASE_URL);
+ assert.equal(db.hostname,'127.0.0.1');assert.equal(db.pathname,'/lucky_queue_qa');
+ const uid=n=>'00000000-0000-4000-8000-'+String(n+1).padStart(12,'0');
+@@ -42,13 +43,13 @@ async function fixture(t,{size=5,offset=0,loseAck=false}={}){
+   };
+   return {port,pid:child.pid,log:()=>log,stats,stop:async()=>{child.kill('SIGTERM');await within(end,4000,'worker did not stop');}};
+  }
+- async function connect(w,i){
+-  const ws=new WebSocket('ws://127.0.0.1:'+w.port+'/ws');
++ async function connect(w,i,reservation){
++  const ws=reservation?.ws??new WebSocket('ws://127.0.0.1:'+w.port+'/ws');
+   t.after(()=>ws.terminate());ws.on('error',()=>{});
+   const msgs=[],arrival=new WeakMap(),e=new EventEmitter();
+   ws.on('message',x=>{const m=JSON.parse(x);arrival.set(m,performance.now());msgs.push(m);e.emit('changed');});
+   await within(once(ws,'open'),3000,'could not open /ws');
+-  return {ws,msgs,arrival,send:msg=>ws.send(JSON.stringify(msg)),join:room=>ws.send(JSON.stringify({
++  return {ws,msgs,arrival,reservation,send:msg=>ws.send(JSON.stringify(msg)),join:room=>ws.send(JSON.stringify({
+    type:'join',mode:'free',name:'QA '+offset+' '+i,accessToken:tickets[i],...(room?{resumeRoomId:room}:{})
+   })),wait:async(predicate,ms=4000)=>{
+    if(msgs.some(predicate))return msgs.find(predicate);
+@@ -198,51 +199,146 @@ test('waiting sockets survive a contended allocator and recover one full room',
+ });
+ 
+ 
+-test('paced Free4 capacity: five waves with PostgreSQL backpressure observed', {timeout:32000,skip:process.env.LUCKY_QA_MEASURE_RTT!=='1'},async t=>{
+- const {a,b,pool,connect}=await fixture(t,{size:100,offset:9000});
+- const clients=await Promise.all(Array.from({length:100},(_,i)=>connect(i%2?a:b,i)));
+- const groups=new Map(), formed=[], join=[], rolls=[];
+- const summary=v=>{const o=[...v].sort((a,b)=>a-b);const q=p=>Math.ceil(o[Math.ceil(p*o.length)-1]);return {n:o.length,p50:q(.5),p95:q(.95),max:q(1)};};
+- const started=performance.now();
++test('paced Free4 capacity: hard 20→100 reservation and natural finish sample',{
++ timeout:155000,skip:process.env.LUCKY_QA_MEASURE_RTT!=='1'
++},async t=>{
++ const offset=9000;
++ const {a,b,pool,connect}=await fixture(t,{size:100,offset});
++ const ramp=makeRamp([a,b].map(w=>'ws://127.0.0.1:'+w.port+'/ws'));
++ const clients=[],groups=new Map(),formed=[],joins=[],rolls=[];
++ const wall=performance.now();
++ t.after(()=>ramp.stop());
++ const summary=v=>Object.fromEntries(Object.entries(roomTiming(v)).map(([k,x])=>[k,Math.ceil(x)]));
++ let stage20,stage100;
+  for(let wave=0;wave<5;wave++){
+-  const batch=clients.slice(wave*20,wave*20+20),sent=performance.now();
++  const pending=Array.from({length:20},(_,j)=>{
++   const i=20*wave+j,side=i%2,reservation=ramp.connect(side);
++   assert.ok(reservation);
++   return connect(side?b:a,i,reservation).then(c=>Object.assign(c,{i,side}));
++  });
++  if(wave===0||wave===4){
++   const limit=wave===0?20:100;
++   assert.equal(ramp.connect(1),null);
++   assert.equal(ramp.snapshot().attempts,limit);
++   assert.equal(ramp.snapshot().reserved,limit);
++  }
++  const batch=await Promise.all(pending);clients.push(...batch);
++  const sent=performance.now();
+   batch.forEach(c=>c.join());
+-  const states=await Promise.all(batch.map(c=>c.wait(m=>m.event?.type==='start',6000)));
++  const states=await Promise.all(batch.map(c=>c.wait(m=>m.type==='state'&&m.event?.type==='start',6000)));
++  const ids=[...new Set(states.map(m=>m.roomId))];
++  assert.equal(ids.length,5);
++  const stored=await pool.query("SELECT room_id,mode,status,revision::int,deadline_ms,seats FROM game.rooms WHERE room_id=ANY($1::uuid[])",[ids]);
++  assert.equal(stored.rowCount,5);
++  const rooms=new Map(stored.rows.map(r=>[r.room_id,r]));
+   const latest=new Map();
+-  states.forEach((m,i)=>{
+-   assert.equal(m.revision,0);assert.ok(m.seat>=0&&m.seat<=3);
+-   const time=batch[i].arrival.get(m);join.push(time-sent);
+-   latest.set(m.roomId,Math.max(latest.get(m.roomId)||0,time));
+-   const g=groups.get(m.roomId)||[];assert.equal(g[m.seat],undefined);
+-   g[m.seat]={client:batch[i],side:i%2};groups.set(m.roomId,g);
++  states.forEach((m,j)=>{
++   const c=batch[j],r=rooms.get(m.roomId);
++   assert.equal(r.mode,'free');assert.equal(r.status,'playing');assert.equal(r.revision,0);
++   assert.equal(r.seats.length,4);assert.equal(r.seats[m.seat].uid,uid(offset+c.i));
++   assert.equal(m.revision,0);assert.equal(m.game.over,false);assert.equal(m.game.current,0);
++   assert.ok(Number.isFinite(m.deadline)&&m.deadline>Date.now());assert.equal(m.deadline,Number(r.deadline_ms));
++   const at=c.arrival.get(m);joins.push(at-sent);
++   latest.set(m.roomId,Math.max(latest.get(m.roomId)||0,at));
++   const slots=groups.get(m.roomId)||Array(4).fill(null);
++   assert.equal(slots[m.seat],null);slots[m.seat]=c;groups.set(m.roomId,slots);
++   c.reservation.confirmAuthenticated(uid(offset+c.i));c.reservation.confirmSeat(m.roomId,m.seat);
+   });
+-  assert.equal(latest.size,5);assert.equal(groups.size,(wave+1)*5);
++  const live=ramp.snapshot();
++  assert.deepEqual([live.open,live.authenticated,live.readyRooms,groups.size],[clients.length,clients.length,(wave+1)*5,(wave+1)*5]);
+   formed.push(...[...latest.values()].map(x=>x-sent));
++  if(wave===0){stage20=live;ramp.promote();}
++  if(wave===4)stage100=live;
+  }
+- for(const [id,g] of groups)assert.deepEqual(g.map((x,i)=>x?i:null),[0,1,2,3],id);
+- assert.equal(clients.filter(c=>c.ws.readyState===WebSocket.OPEN).length,100);
+- let snapshots=0;
+- for(let i=0;i<4;i++){
++ // Select before a single roll: choose the crossing room with the lowest
++ // fixture client ordinal. Never select based on observed dice or finish.
++ const sample=[...groups].filter(([,seats])=>new Set(seats.map(c=>c.side)).size===2)
++  .sort(([,x],[,y])=>Math.min(...x.map(c=>c.i))-Math.min(...y.map(c=>c.i)))[0];
++ assert.ok(sample,'the terminal sample must cross both listeners');
++ let sharedSnapshots=0;
++ async function turnPacket(id,g,actor,rev,sent){
++  const packets=await Promise.all(g.map(c=>c.wait(m=>m.type==='state'&&m.revision===rev,5200)));
++  packets.forEach((m,j)=>{
++   assert.deepEqual([m.roomId,m.seat,m.event.type,m.event.actor],[id,j,'roll',actor]);
++   assert.deepEqual(m.game,packets[0].game);
++  });
++  return {first:packets[0],allMs:Math.max(...packets.map((m,j)=>g[j].arrival.get(m)))-sent};
++ }
++ let lastSample;
++ for(let actor=0;actor<4;actor++){
+   const sent=performance.now();
+-  for(const [,g] of groups)g[i].client.send({type:'roll'});
+-  await Promise.all([...groups].map(async ([id,g])=>{
+-   const states=await Promise.all(g.map(({client})=>client.wait(m=>m.event?.type==='roll'&&m.revision===i+1,5500)));
+-   states.forEach((s,j)=>{assert.deepEqual([s.roomId,s.seat,s.event.actor],[id,j,i]);assert.deepEqual(s.game,states[0].game);});
+-   snapshots+=states.length;
+-   rolls.push(Math.max(...states.map((s,j)=>g[j].client.arrival.get(s)))-sent);
++  for(const [,g] of groups)g[actor].send({type:'roll'});
++  await Promise.all([...groups].map(async([id,g])=>{
++   const {first,allMs}=await turnPacket(id,g,actor,actor+1,sent);
++   assert.equal(first.game.over,false);
++   if(id===sample[0])lastSample=first;
++   sharedSnapshots+=4;rolls.push(allMs);
+   }));
++  assert.equal(ramp.snapshot().open,100);
+  }
+- const q=await pool.query("SELECT count(*)::int AS receipts,count(DISTINCT room_id)::int AS rooms FROM game.turn_receipts WHERE event_type='roll'");
+- assert.deepEqual(q.rows,[{receipts:100,rooms:25}]);
+- const m=await pool.query('SELECT (SELECT count(*)::int FROM qa_durable_match.waiting) waiting,(SELECT count(*)::int FROM qa_roll_relay.commands) commands,(SELECT count(*)::int FROM game.score_events) awards');
+- assert.deepEqual(m.rows,[{waiting:0,commands:0,awards:0}]);
+- const diag=await Promise.all([a.stats(),b.stats()]);
+- const errors={};
+- for(const {queryErrors} of diag)for(const [k,n] of Object.entries(queryErrors))errors[k]=(errors[k]||0)+n;
+- assert.deepEqual(errors,{});
++ const receiptSummary=await pool.query("SELECT count(*)::int AS receipts,count(DISTINCT room_id)::int AS rooms FROM game.turn_receipts WHERE event_type='roll'");
++ assert.deepEqual(receiptSummary.rows,[{receipts:100,rooms:25}]);
+  const topology={};
+- for(const [,g] of groups){const n=g.filter(x=>x.side===0).length;const k=Math.min(n,4-n)+'+'+Math.max(n,4-n);topology[k]=(topology[k]||0)+1;}
+- t.diagnostic('PACED_RESULT '+JSON.stringify({rx:Number(process.env.LUCKY_QA_RX_MS),clients:100,rooms:groups.size,topology,snapshots,receipts:100,
+-   join:summary(join),firstPlayableRoom:summary(formed),rollToAll:summary(rolls),lockWait:summary(diag.flatMap(x=>x.waitMs)),
+-   elapsedMs:Math.ceil(performance.now()-started),workers:diag.map(d=>d.process),errors}));
++ for(const [,g] of groups){const n=g.filter(c=>c.side===0).length,k=Math.min(n,4-n)+'+'+Math.max(n,4-n);topology[k]=(topology[k]||0)+1;}
++ const capacityMs=Math.ceil(performance.now()-wall);
++ const [sampleId,seats]=sample;
++ await closeGroup(clients.filter(c=>!seats.includes(c)));
++ assert.equal(ramp.snapshot().open,4);
++ const terminalAt=performance.now(),until=terminalAt+130000,rollCap=200;
++ let result=lastSample;
++ while(!result.game.over&&result.revision<rollCap&&performance.now()<until){
++  const actor=result.game.current,sent=performance.now();
++  seats[actor].send({type:'roll'});
++  result=(await turnPacket(sampleId,seats,actor,result.revision+1,sent)).first;
++ }
++ assert.ok(result.game.over,'no natural finish within sample cutoff; do not count as success');
++ const winner=result.game.winner;
++ assert.equal(result.game.players[winner].pos,100);
++ assert.equal(result.event.outcome.type,'win');assert.equal(result.event.outcome.gameOver,true);
++ assert.equal(result.event.actor,winner);assert.equal(result.deadline,null);
++ const room=(await pool.query('SELECT status,revision::int,deadline_ms,game_state FROM game.rooms WHERE room_id=$1',[sampleId])).rows[0];
++ assert.deepEqual([room.status,room.revision,room.deadline_ms,room.game_state],['finished',result.revision,null,result.game]);
++ const receipts=(await pool.query('SELECT revision::int,event_type,actor_index,roll,outcome,award_events FROM game.turn_receipts WHERE room_id=$1 ORDER BY revision',[sampleId])).rows;
++ assert.equal(receipts.length,result.revision);
++ const expectedAwards=[];
++ receipts.forEach((r,i)=>{
++  assert.deepEqual([r.revision,r.event_type,r.actor_index],[i+1,'roll',i%4]);
++  assert.ok(Number.isInteger(r.roll)&&r.roll>=1&&r.roll<=6);
++  assert.equal(r.outcome.gameOver,i===receipts.length-1);
++  const expected=[];
++  if(r.outcome.reward>0)expected.push({eventId:sampleId+':lucky',gameId:sampleId,mode:'free',
++   uid:uid(offset+seats[r.actor_index].i),kind:'lucky_box',points:r.outcome.reward});
++  if(r.outcome.gameOver)expected.push({eventId:sampleId+':win',gameId:sampleId,mode:'free',
++   uid:uid(offset+seats[r.actor_index].i),kind:'win',points:10});
++  assert.deepEqual(r.award_events,expected.map(({gameId,...receiptAward})=>receiptAward));
++  expectedAwards.push(...expected);
++ });
++ assert.ok(expectedAwards.length<=2);
++ const ledger=(await pool.query('SELECT event_id AS "eventId",game_id AS "gameId",mode,uid,kind,points FROM game.score_events WHERE game_id=$1 ORDER BY event_id',[sampleId])).rows;
++ assert.deepEqual(ledger,expectedAwards.toSorted((x,y)=>x.eventId.localeCompare(y.eventId)));
++ assert.equal(ledger.find(r=>r.kind==='win')?.uid,uid(offset+seats[winner].i));
++ assert.equal(result.game.players.reduce((n,p)=>n+p.score,0),ledger.reduce((n,r)=>n+r.points,0));
++ assert.equal(Boolean(ledger.find(r=>r.kind==='lucky_box')),result.game.giftUsed);
++ const stateCounts=(await pool.query('SELECT status,count(*)::int AS n FROM game.rooms GROUP BY status ORDER BY status')).rows;
++ assert.deepEqual(stateCounts,[{status:'finished',n:1},{status:'playing',n:24}]);
++ const queues=(await pool.query('SELECT (SELECT count(*)::int FROM qa_durable_match.waiting) waiting,(SELECT count(*)::int FROM qa_roll_relay.commands) commands')).rows[0];
++ assert.deepEqual(queues,{waiting:0,commands:0});
++ const diag=await Promise.all([a.stats(),b.stats()]);
++ for(const d of diag)assert.deepEqual(d.queryErrors,{});
++ const naturalMs=Math.ceil(performance.now()-terminalAt);
++ await closeGroup(seats);
++ ramp.stop();
++ const drained=ramp.snapshot();
++ assert.deepEqual([drained.open,drained.connecting,drained.closing,drained.reserved],[0,0,0,0]);
++ await Promise.all([a.stop(),b.stop()]);
++ t.diagnostic('CAPACITY_RESULT '+JSON.stringify({rx:Number(process.env.LUCKY_QA_RX_MS),stage20,stage100,drained,topology,
++  sharedSnapshots,sharedRollReceipts:100,joins:summary(joins),firstPlayableRoom:summary(formed),rollToAll:summary(rolls),
++  natural:{rooms:1,map:result.game.map,committedRolls:result.revision,terminalWinPoints:10,luckyBoxAwards:ledger.length-1,additionalPhaseMs:naturalMs},
++  closedByGameCutoff:0,playingAtTeardown:24,capacityMs,workers:diag.map(d=>d.process),queues,queryErrors:{}}));
++
++ async function closeGroup(batch){
++  const closes=batch.map(c=>once(c.ws,'close'));
++  batch.forEach(c=>c.reservation.close());
++  await within(Promise.all(closes),3500,'socket drain incomplete');
++ }
+ });

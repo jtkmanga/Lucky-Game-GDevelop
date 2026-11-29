@@ -1,0 +1,311 @@
+{
+  "runtime": "ac871876e45b3885de3ee8f6719e414c5073c5b8",
+  "environment": "loopback / synthetic Auth / disposable PostgreSQL 17.12",
+  "costCloudIncrementUSD": 0,
+  "controllerTestsPassed": 6,
+  "runs": [
+    {
+      "rx": 3,
+      "stage20": {
+        "limit": 20,
+        "attempts": 20,
+        "opens": 20,
+        "peak": 20,
+        "reserved": 20,
+        "connecting": 0,
+        "open": 20,
+        "closing": 0,
+        "authenticated": 20,
+        "readyRooms": 5,
+        "stopped": false
+      },
+      "stage100": {
+        "limit": 100,
+        "attempts": 100,
+        "opens": 100,
+        "peak": 100,
+        "reserved": 100,
+        "connecting": 0,
+        "open": 100,
+        "closing": 0,
+        "authenticated": 100,
+        "readyRooms": 25,
+        "stopped": false
+      },
+      "drained": {
+        "limit": 100,
+        "attempts": 100,
+        "opens": 100,
+        "peak": 100,
+        "reserved": 0,
+        "connecting": 0,
+        "open": 0,
+        "closing": 0,
+        "authenticated": 0,
+        "readyRooms": 0,
+        "stopped": true
+      },
+      "topology": {
+        "1+3": 12,
+        "2+2": 5,
+        "0+4": 8
+      },
+      "sharedSnapshots": 400,
+      "sharedRollReceipts": 100,
+      "joins": {
+        "n": 100,
+        "p50": 653,
+        "p95": 847,
+        "max": 868
+      },
+      "firstPlayableRoom": {
+        "n": 25,
+        "p50": 654,
+        "p95": 858,
+        "max": 868
+      },
+      "rollToAll": {
+        "n": 100,
+        "p50": 256,
+        "p95": 511,
+        "max": 513
+      },
+      "natural": {
+        "rooms": 1,
+        "map": 1,
+        "committedRolls": 64,
+        "terminalWinPoints": 10,
+        "luckyBoxAwards": 0,
+        "additionalPhaseMs": 15262
+      },
+      "closedByGameCutoff": 0,
+      "playingAtTeardown": 24,
+      "capacityMs": 5943,
+      "workers": [
+        {
+          "wallMs": 21368,
+          "cpuMs": 522,
+          "peakRssKiB": 63580,
+          "loopP95Ms": 11
+        },
+        {
+          "wallMs": 21269,
+          "cpuMs": 550,
+          "peakRssKiB": 63896,
+          "loopP95Ms": 11
+        }
+      ],
+      "queues": {
+        "waiting": 0,
+        "commands": 0
+      },
+      "queryErrors": {},
+      "clusterTeardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    },
+    {
+      "rx": 3,
+      "stage20": {
+        "limit": 20,
+        "attempts": 20,
+        "opens": 20,
+        "peak": 20,
+        "reserved": 20,
+        "connecting": 0,
+        "open": 20,
+        "closing": 0,
+        "authenticated": 20,
+        "readyRooms": 5,
+        "stopped": false
+      },
+      "stage100": {
+        "limit": 100,
+        "attempts": 100,
+        "opens": 100,
+        "peak": 100,
+        "reserved": 100,
+        "connecting": 0,
+        "open": 100,
+        "closing": 0,
+        "authenticated": 100,
+        "readyRooms": 25,
+        "stopped": false
+      },
+      "drained": {
+        "limit": 100,
+        "attempts": 100,
+        "opens": 100,
+        "peak": 100,
+        "reserved": 0,
+        "connecting": 0,
+        "open": 0,
+        "closing": 0,
+        "authenticated": 0,
+        "readyRooms": 0,
+        "stopped": true
+      },
+      "topology": {
+        "2+2": 9,
+        "1+3": 12,
+        "0+4": 4
+      },
+      "sharedSnapshots": 400,
+      "sharedRollReceipts": 100,
+      "joins": {
+        "n": 100,
+        "p50": 606,
+        "p95": 823,
+        "max": 857
+      },
+      "firstPlayableRoom": {
+        "n": 25,
+        "p50": 629,
+        "p95": 835,
+        "max": 857
+      },
+      "rollToAll": {
+        "n": 100,
+        "p50": 256,
+        "p95": 512,
+        "max": 513
+      },
+      "natural": {
+        "rooms": 1,
+        "map": 1,
+        "committedRolls": 86,
+        "terminalWinPoints": 10,
+        "luckyBoxAwards": 0,
+        "additionalPhaseMs": 20922
+      },
+      "closedByGameCutoff": 0,
+      "playingAtTeardown": 24,
+      "capacityMs": 5976,
+      "workers": [
+        {
+          "wallMs": 27100,
+          "cpuMs": 625,
+          "peakRssKiB": 65144,
+          "loopP95Ms": 11
+        },
+        {
+          "wallMs": 26959,
+          "cpuMs": 657,
+          "peakRssKiB": 65128,
+          "loopP95Ms": 11
+        }
+      ],
+      "queues": {
+        "waiting": 0,
+        "commands": 0
+      },
+      "queryErrors": {},
+      "clusterTeardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    },
+    {
+      "rx": 3,
+      "stage20": {
+        "limit": 20,
+        "attempts": 20,
+        "opens": 20,
+        "peak": 20,
+        "reserved": 20,
+        "connecting": 0,
+        "open": 20,
+        "closing": 0,
+        "authenticated": 20,
+        "readyRooms": 5,
+        "stopped": false
+      },
+      "stage100": {
+        "limit": 100,
+        "attempts": 100,
+        "opens": 100,
+        "peak": 100,
+        "reserved": 100,
+        "connecting": 0,
+        "open": 100,
+        "closing": 0,
+        "authenticated": 100,
+        "readyRooms": 25,
+        "stopped": false
+      },
+      "drained": {
+        "limit": 100,
+        "attempts": 100,
+        "opens": 100,
+        "peak": 100,
+        "reserved": 0,
+        "connecting": 0,
+        "open": 0,
+        "closing": 0,
+        "authenticated": 0,
+        "readyRooms": 0,
+        "stopped": true
+      },
+      "topology": {
+        "2+2": 8,
+        "1+3": 14,
+        "0+4": 3
+      },
+      "sharedSnapshots": 400,
+      "sharedRollReceipts": 100,
+      "joins": {
+        "n": 100,
+        "p50": 661,
+        "p95": 997,
+        "max": 1087
+      },
+      "firstPlayableRoom": {
+        "n": 25,
+        "p50": 669,
+        "p95": 997,
+        "max": 1087
+      },
+      "rollToAll": {
+        "n": 100,
+        "p50": 256,
+        "p95": 508,
+        "max": 515
+      },
+      "natural": {
+        "rooms": 1,
+        "map": 1,
+        "committedRolls": 46,
+        "terminalWinPoints": 10,
+        "luckyBoxAwards": 1,
+        "additionalPhaseMs": 10719
+      },
+      "closedByGameCutoff": 0,
+      "playingAtTeardown": 24,
+      "capacityMs": 6299,
+      "workers": [
+        {
+          "wallMs": 17272,
+          "cpuMs": 462,
+          "peakRssKiB": 64596,
+          "loopP95Ms": 11
+        },
+        {
+          "wallMs": 17128,
+          "cpuMs": 489,
+          "peakRssKiB": 64768,
+          "loopP95Ms": 11
+        }
+      ],
+      "queues": {
+        "waiting": 0,
+        "commands": 0
+      },
+      "queryErrors": {},
+      "clusterTeardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    }
+  ]
+}

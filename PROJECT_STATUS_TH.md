@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** Free4 Singapore จริงผ่านเล่นข้าม replica 2+2 และทอย 4 ตา; ถึงกระดานครบ 1.889–3.064s แต่ผลเวลาอย่างเป็นทางการยัง INCONCLUSIVE (กรอบกดกว้าง 1.067s เกิน 1.000s). คืน Virginia และล้าง writer แล้ว. เลือก Singapore สำหรับการตรวจรับถัดไป; paced 100 ในเครื่องผ่าน 3/3 แต่ยังไม่ใช่ hosted. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**.
+**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** Free4 Singapore จริงผ่านเล่นข้าม replica 2+2 และทอย 4 ตา; ถึงกระดานครบ 1.889–3.064s แต่ผลเวลาอย่างเป็นทางการยัง INCONCLUSIVE (กรอบกดกว้าง 1.067s เกิน 1.000s). คืน Virginia และล้าง writer แล้ว. เลือก Singapore สำหรับการตรวจรับถัดไป; local ramp คุมเพดานก่อน handshake 20→100 ผ่าน 3/3 พร้อมห้องจบเองตัวอย่าง 3/3 ยังไม่ใช่ hosted. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `acdfb803-64a3-42b9-8287-c52ebd640a55` exact `56e41aa8`, online Virginia 1/1; Singapore candidate `d8532028-dbbc-4897-a4d0-647ead17788b` REMOVED. Desired metadata ยัง QA/Singapore 2 replicas; flags off, scoped vars blank, skipDeploys, no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** ประกอบตัวจำกัด WebSocket 20→100 ที่ผ่าน loopback เข้ากับ runner เกมและแยก writer หลายห้อง; ยังห้ามใช้ hosted หรือขยาย writer ห้องเดียวเดิม. งบ Singapore $0.05 รอบก่อนใช้จบแล้ว.
+- **งานถัดไป:** ทดสอบ writer หลายห้องแบบแยกในเครื่อง เริ่มออกแบบ 20 สาย/5 ห้อง พร้อมขอบเขตฐานข้อมูลและ cutoff ข้าม listener; integration capacity/terminal ในเครื่องผ่านแล้ว ยังห้ามใช้ hosted หรือขยาย writer ห้องเดียวเดิม. งบ Singapore $0.05 รอบก่อนใช้จบแล้ว.
 
 ---
 
@@ -2434,3 +2434,9 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 
 - แก้ช่องว่างของแบบทดสอบ paced: จองก่อน upgrade นับทั้ง connecting/open/closing คืนช่องเมื่อ close แล้ว และรายงาน attempts/opens/authenticated/ready rooms แยก. ผ่านจริงกับ WebSocket loopback **5/5 × 3 รอบ**; ไม่เกิด upgrade ครั้งที่ 21 ก่อนปล่อยช่อง, peak ยัง 20 หลัง reconnect; ไม่เห็น 101 หลังยกเพดาน. [หลักฐานและข้อจำกัด](qa/p5-capacity-ramp-d15/README_TH.md).
 - n=5/25 ของ room ready ใช้ max และ n ไม่อ้าง production p99. ตัวควบคุมยังใช้ได้เฉพาะ 127.0.0.1, ยังไม่ได้ต่อ Auth/เกม/สิทธิ์ hosted. ค่าใช้จ่ายคลาวด์เพิ่ม $0, ไม่ Deploy, ไม่แตะ UI/main/Production, P0–P6 รวม **79% / 87% / 55%** คงเดิม. NEXT: ต่อกับ fixture เกมหลายห้องแบบแยกสิทธิ์และตรวจว่าการหยุดปล่อยทรัพยากรได้ครบก่อนออกแบบ hosted gate.
+
+### D15 — ต่อ cap 20→100 เข้ากับ runtime จริงในเครื่อง และวัดจบเกม (29 พ.ย. 2026 เวลาไทย)
+
+- [ผลทดสอบและ patch QA](qa/P5_PACED100_INTEGRATION_TH.md): Node 24.22.3 / PostgreSQL 17.12 แบบใช้ครั้งเดียว / Auth จำลอง / 2 listener / +3ms SQL. Controller 6/6, integration **3/3**, regression เดิม 4/4. เพดานเดียวก่อน handshake, ยืนยัน 20 live UID seat / 5 ห้องจาก DB ก่อน 100 / 25; 100 receipts / 400 snapshots ทุกครั้ง, queue/command/SQL errors = 0. ห้องพร้อม p95 **835–997ms**, ทอย→ทุกจอ p95 **508–512ms**; ไม่รวม Google, WAN หรือการวาดหน้าเว็บ.
+- ห้องข้าม listener ที่เลือกก่อนทอยจบตามกติกา **3/3** ที่ 64, 86, 46 ตา; +10 ผู้ชนะครั้งเดียวทุกห้อง, Lucky Box หนึ่งรายการในหนึ่งรอบตรง ledger. แต่ละรอบอีก 24 ห้องยัง `playing` ก่อนทิ้งฐาน QA (ไม่ใช่ห้องจบหรือปิดด้วย cutoff); 0 สาย/ช่องจองค้าง, workers หยุด, cluster/scratch ถูกถอด. สรุป **$0** เพิ่ม; ไม่แตะ Railway/Supabase/main/Production/UI v12/เงินจริง. P0–P6 และรวม **79.20/87.35/55.37** คงเดิม.
+- NEXT: rehearsal สิทธิ์และ hard cutoff แบบ multi-room โดยแยก scope สำหรับ **20 สาย/5 ห้องก่อน** ไม่ดัดแปลง writer ห้องเดียวเดิม; ต้องพิสูจน์ atomic slot, allowlist, expiry, cleanup และขอบเขตค่าใช้จ่ายใหม่ก่อนเสนอ hosted. ไม่มี hosted 100 CCU, soak หรือ 10,000 CCU รอบนี้.

@@ -3,10 +3,16 @@ const {WebSocket}=require('ws');
 
 // This is a disposable QA controller, not a hosted runner.
 function makeRamp(target) {
+ const endpoints=Array.isArray(target)?target:[target];
+ if(endpoints.length<1||endpoints.length>2)throw Error('One or two loopback listeners required');
+ const urls=endpoints.map(target=>{
  const url=new URL(target);
  if(url.protocol!=='ws:'||url.hostname!=='127.0.0.1'||!url.port||
     url.pathname!=='/ws'||url.username||url.password||url.search||url.hash)
   throw Error('Loopback WebSocket fixture only');
+ return url;
+ });
+ if(new Set(urls.map(u=>u.href)).size!==urls.length)throw Error('Distinct loopback listeners required');
  let limit=20,peak=0,attempts=0,opens=0,stopped=false;
  const active=new Map(), byPlayer=new Map();
  function snapshot(){
@@ -26,14 +32,15 @@ function makeRamp(target) {
   return {limit,attempts,opens,peak,reserved:active.size,connecting,open,closing,authenticated,
    readyRooms:[...rooms.values()].filter(x=>x.size===4).length,stopped};
  }
- function connect(){
+ function connect(listener=0){
+  if(!Number.isInteger(listener)||!urls[listener]) throw Error('Unknown loopback listener');
   if(stopped||active.size>=limit)return null;
   const id=Symbol(),slot={phase:'connecting',player:null,room:null,seat:null};
   active.set(id,slot);peak=Math.max(peak,active.size);attempts++;
   // Reservation is made before upgrade. Constructor failure stops the runner
   // rather than treating uncertain transport state as a released slot.
   let ws;
-  try{ws=new WebSocket(url,{followRedirects:false,handshakeTimeout:2000});}
+  try{ws=new WebSocket(urls[listener],{followRedirects:false,handshakeTimeout:2000});}
   catch{stopped=true;throw Error('Transport construction failed; ramp closed');}
   ws.on('error',()=>{}); // errors alone never release a reservation
   ws.once('open',()=>{opens++;if(slot.phase==='connecting')slot.phase='open';});

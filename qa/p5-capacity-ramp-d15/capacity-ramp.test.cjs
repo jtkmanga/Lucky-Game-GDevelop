@@ -15,9 +15,10 @@ async function fixture(t,{hold=false}={}){
   if(release)accept(); else held.push(accept);
  });
  server.listen(0,'127.0.0.1');await once(server,'listening');
- const ramp=makeRamp('ws://127.0.0.1:'+server.address().port+'/ws');
+ const url="ws://127.0.0.1:"+server.address().port+"/ws";
+ const ramp=makeRamp(url);
  t.after(()=>{ramp.stop();for(const ws of wss.clients)ws.terminate();wss.close();return new Promise(r=>server.close(r));});
- return {ramp,hits:()=>hits,release:()=>{release=true;held.splice(0).forEach(fn=>fn());}};
+ return {ramp,url,hits:()=>hits,release:()=>{release=true;held.splice(0).forEach(fn=>fn());}};
 }
 
 test('caps connecting, open and closing sockets before any 21st upgrade',async t=>{
@@ -72,4 +73,21 @@ test('an aborted handshake retains its slot until the close event',async t=>{
  await closed;assert.equal(r.snapshot().reserved,19);
  assert.equal(r.snapshot().opens,before);
  const next=r.connect();await once(next.ws,'open');assert.equal(r.snapshot().peak,20);
+});
+test('one ceiling is shared by both independent listeners',async t=>{
+ const fixtures=await Promise.all(Array.from({length:2},()=>fixture(t)));
+ const urls=fixtures.map(f=>f.url);
+ assert.throws(()=>makeRamp([urls[0],urls[0]]),/Distinct/);
+ const ramp=makeRamp(urls);
+ t.after(()=>ramp.stop());
+ assert.throws(()=>ramp.connect(2),/Unknown/);
+ const batch=Array.from({length:20},(_,i)=>ramp.connect(i%2));
+ assert.equal(ramp.connect(0),null);
+ assert.equal(ramp.connect(1),null);
+ await Promise.all(batch.map(x=>once(x.ws,'open')));
+ assert.deepEqual(fixtures.map(f=>f.hits()),[10,10]);
+ const closed=batch.map(x=>once(x.ws,'close'));
+ ramp.stop();
+ await Promise.all(closed);
+ assert.equal(ramp.snapshot().reserved,0);
 });
