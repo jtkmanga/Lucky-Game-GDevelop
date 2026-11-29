@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [Railway Singapore Private 100/25 เริ่มแล้ว](qa/p5-hosted-sustained-readiness/soak-hosted-retry.json) exact `827681b9`, ยืนยัน 100 sockets / 25 ห้อง ยังไม่ใช่ PASS 60 นาที. งบรวมไม่เกิน $0.50; รวม 79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง.
+**Checkpoint ล่าสุด 30 พ.ย. 2026 (D15, เวลาไทย):** [Railway `827681b9` 55:27 ไม่ผ่าน 60 นาที](qa/p5-hosted-sustained-readiness/SOAK_RETRY_55MIN_TH.md), 203 rematch, 15,898 receipts, $0.0234 รอบนี้ / $0.0256 รวม. ปิด compute 3/3; รุ่นแก้ `221266c1` ผ่านเฉพาะในเครื่อง. พร้อมจริง **55%**, ยังไม่ทดสอบ 10K.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `acdfb803-64a3-42b9-8287-c52ebd640a55` exact `56e41aa8`, online Virginia 1/1; Singapore candidate `d8532028-dbbc-4897-a4d0-647ead17788b` REMOVED. Desired metadata ยัง QA/Singapore 2 replicas; flags off, scoped vars blank, skipDeploys, no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** ตรวจรับบน Railway Singapore Private รุ่น `827681b9` หลังอนุมัติงบรอบใหม่ $0.50; รักษา 100/25/3, 60 นาทีจริง/70 นาทีรวม, ไม่แตะ UI v12, Production หรือเงินจริง.
+- **งานถัดไป:** ปิดการลบ Supabase Staging QA ที่เหลือ แล้วตรวจรับรุ่นแก้ `221266c1` หลังมีขอบเขตค่าใช้จ่ายสำหรับ exact รุ่นนี้.
 
 ---
 
@@ -2684,3 +2684,8 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 ## 29 พ.ย. 2026 ICT — เริ่ม Railway exact `827681b9`
 
 ตรวจ readiness, แยก QA 3 บริการ, เห็น 100 sockets / 25 ห้อง, เปิด watchdog และ DB scope. [หลักฐานเริ่มงาน](qa/p5-hosted-sustained-readiness/soak-hosted-retry.json); ยังไม่สรุปผลหรือค่าใช้จ่าย.
+
+
+## 30 พ.ย. 2026 ICT — Railway 55 นาทีและทดสอบรุ่นแก้
+
+[หลักฐาน](qa/p5-hosted-sustained-readiness/SOAK_RETRY_55MIN_TH.md). P0–P6 ไม่เปลี่ยน; ไม่เริ่ม Railway รอบใหม่.

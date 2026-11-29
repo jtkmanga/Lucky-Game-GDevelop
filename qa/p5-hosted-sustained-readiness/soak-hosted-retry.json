@@ -1,38 +1,132 @@
 {
-  "status": "RUNNING_NOT_ACCEPTED",
-  "startUtc": "2026-11-29T15:46:40.513Z",
-  "cutoffUtc": "2026-11-29T16:51:18.806Z",
-  "absoluteEndUtc": "2026-11-29T16:54:18.806Z",
-  "release": "827681b96fd1db66fcb7d3510c0b67dc8dd3f970",
-  "playersSeen": 100,
-  "initialRoomsSeen": 25,
-  "capCombinedUsd": 0.5,
-  "priorDashboardUsd": 0.0022,
-  "productionChanged": false,
-  "journal": {
-    "project": "5d695e45-30fe-4b08-b0d0-0b0d250937eb",
-    "environment": "5caf34c9-ff84-44de-bc45-9fcf4e98c8d5",
-    "sha": "827681b96fd1db66fcb7d3510c0b67dc8dd3f970",
-    "slots": {
-      "a": {
-        "service": "eaf3157f-5867-47ed-a28d-33333c981526",
-        "deployment": "b500afd5-0e7d-4d36-b015-4cf0f9ba18b5"
+  "status": "NOT_ACCEPTED_60M",
+  "sha": "827681b96fd1db66fcb7d3510c0b67dc8dd3f970",
+  "run": "7b7a8576-93a3-49c5-8ff2-edbb05018d95",
+  "elapsedMs": 3327113,
+  "players": 100,
+  "initialRooms": 25,
+  "finishes": 203,
+  "rematches": 203,
+  "reconnects": 25,
+  "plannedSkips": 25,
+  "rolls": 15872,
+  "db": {
+    "receipts": 15898,
+    "revisionSum": 15898,
+    "receiptBudgetUsed": 15898,
+    "winEvents": 203,
+    "winPoints": 2030,
+    "timeoutsBeforeExit": 25,
+    "timeoutsAfterExit": 1,
+    "revisionForRacedRoom": 54
+  },
+  "at": {
+    "leaseFlag": "2026-11-29T16:41:23.947Z",
+    "durableFinish": "2026-11-29T16:41:23.849Z",
+    "leaseUntil": "2026-11-29T16:41:43.855Z",
+    "dbError": "2026-11-29T16:41:59.128Z",
+    "dbRecovered": "2026-11-29T16:42:03.228Z",
+    "runnerClosed": "2026-11-29T16:42:07.629Z",
+    "railwayRemovedVerified": "2026-11-29T16:43:00.036Z"
+  },
+  "stoppedBy": "STOP_DB_READBACK_ERROR",
+  "runnerCode": "SOAK_SOCKET_CLOSED",
+  "completeWindows": 11,
+  "window12Seconds": 27.113,
+  "latency": {
+    "completeWindowsP95Upper": [
+      500,
+      300,
+      250,
+      250,
+      250,
+      250,
+      250,
+      300,
+      250,
+      250,
+      250
+    ],
+    "completeWindowsP99Upper": [
+      500,
+      500,
+      300,
+      250,
+      300,
+      250,
+      300,
+      400,
+      300,
+      400,
+      300
+    ],
+    "partialFinalP95Upper": 750,
+    "partialFinalP99Upper": 1500,
+    "partialFinalMax": 1615
+  },
+  "costDashboard": {
+    "a": 0.0109,
+    "b": 0.0115,
+    "runner": 0.001,
+    "currentTotal": 0.0234,
+    "prior": 0.0022,
+    "combined": 0.0256,
+    "cap": 0.5
+  },
+  "cleanup": {
+    "removed": 3,
+    "verifiedReads": 2,
+    "railwayEnvironmentDeleted": true,
+    "tokenRevoked": true,
+    "dbLogin": false,
+    "dbSessions": 0,
+    "dbSchemas": 5,
+    "dbRoles": 2,
+    "dbDrop": "requires confirmation"
+  },
+  "recovery": {
+    "sha": "221266c138a025d6d8f74581d8c9bb07977967a3",
+    "branch": "qa/p5-private-sgsoak-abe94409-draft",
+    "tests": 12,
+    "local": {
+      "listeners": 2,
+      "durationMs": 84000,
+      "finishes": 28,
+      "rematches": 28,
+      "allReadyMs": 1748,
+      "attempts": 100,
+      "firstWindow": {
+        "index": 0,
+        "scheduled": 2387,
+        "completed": 2387,
+        "failed": 0,
+        "samples": 42,
+        "plannedReconnectSamples": 0,
+        "minOpenSockets": 100,
+        "minActiveRooms": 24,
+        "minUnplannedOpenSockets": 100,
+        "inFlight": 0
       },
-      "b": {
-        "service": "a4c2a4d4-45c6-41da-a06f-cd55c034ca89",
-        "deployment": "08eaef56-bbe0-4969-9a1e-d597554f9be7"
+      "roll": {
+        "n": 2379,
+        "p95UpperMs": 400,
+        "p99UpperMs": 400,
+        "maxMs": 386
       },
-      "runner": {
-        "service": "9639d217-d33f-44ce-b66f-75a843a3f5ef",
-        "deployment": "c92ce61f-4885-4a37-a80a-97dc9be312f9"
+      "durable": {
+        "finished": 28,
+        "rolls": 2387,
+        "receipts": 2387,
+        "revisions": 2387,
+        "wins": 28,
+        "budget_used": 2387
+      },
+      "zero": {
+        "schemas": 0,
+        "roles": 0,
+        "sessions": 0
       }
     }
   },
-  "run": "7b7a8576-93a3-49c5-8ff2-edbb05018d95",
-  "armedAt": 1795967200513,
-  "deadline": 1795971078806,
-  "cleanupOptions": {
-    "windowMs": 90000,
-    "requestMs": 17000
-  }
+  "releaseReadinessPct": 55.37
 }
