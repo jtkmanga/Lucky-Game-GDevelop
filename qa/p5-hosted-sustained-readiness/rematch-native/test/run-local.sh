@@ -31,4 +31,5 @@ CREATE TABLE auth.users(uid int);
 INSERT INTO game.rooms VALUES ('previous-staging');
 INSERT INTO auth.users VALUES (1);
 SQL
-LUCKY_CATALOG_OPERATOR_URL="postgresql://lucky_catalog_operator:$o@127.0.0.1:$port/lucky_catalog_qa" node --test "$here/native.test.cjs"
+case "${LUCKY_REHEARSAL_MODE:-standard}" in standard) suite=native;; staggered) suite=staggered;; *) exit 2;; esac
+LUCKY_CATALOG_OPERATOR_URL="postgresql://lucky_catalog_operator:$o@127.0.0.1:$port/lucky_catalog_qa" node --test "$here/$suite.test.cjs"

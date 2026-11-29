@@ -1,0 +1,82 @@
+{
+  "scope": "disposable loopback; PG17.12; two listeners; seeded rolls",
+  "additionalUsd": 0,
+  "clients": 100,
+  "initialRooms": 25,
+  "newRooms": 25,
+  "mixedFirst": 25,
+  "mixedNext": 20,
+  "synchronizedStates": 500,
+  "preTurnoverMs": 2418,
+  "waves": [
+    {
+      "active": 25,
+      "terminal": 5,
+      "total": 30,
+      "elapsedMs": 3934
+    },
+    {
+      "active": 25,
+      "terminal": 10,
+      "total": 35,
+      "elapsedMs": 5197
+    },
+    {
+      "active": 25,
+      "terminal": 15,
+      "total": 40,
+      "elapsedMs": 6710
+    },
+    {
+      "active": 25,
+      "terminal": 20,
+      "total": 45,
+      "elapsedMs": 7973
+    },
+    {
+      "active": 25,
+      "terminal": 25,
+      "total": 50,
+      "elapsedMs": 9237
+    }
+  ],
+  "joinMs": {
+    "n": 100,
+    "p95": 1845,
+    "p99": 1999,
+    "max": 1999
+  },
+  "rematchMs": {
+    "n": 100,
+    "p95": 574,
+    "p99": 596,
+    "max": 596
+  },
+  "rollRoomMs": {
+    "n": 50,
+    "p95": 355,
+    "p99": 355,
+    "max": 355
+  },
+  "terminalRoomMs": {
+    "n": 25,
+    "p95": 255,
+    "p99": 255,
+    "max": 255
+  },
+  "checks": {
+    "receipts": 75,
+    "rolls": 75,
+    "wins": 25,
+    "awards": 25,
+    "old_bindings": 0,
+    "commands": 0,
+    "waiting": 0,
+    "retired": 25
+  },
+  "zero": {
+    "schemas": 0,
+    "roles": 0,
+    "sessions": 0
+  }
+}

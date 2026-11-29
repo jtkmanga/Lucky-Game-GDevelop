@@ -25,6 +25,13 @@ function render(input,action){
   "\n-- Score rows are temporary simulated ledger only; use the original scoped drop even on failure.");
  replace(" AND event_type='roll' AND award_events='[]'::jsonb);",
   " AND event_type IN ('roll','timeout') AND jsonb_typeof(award_events)='array' AND jsonb_array_length(award_events)<=2);");
+ if(process.env.LUCKY_REHEARSAL_MODE==='staggered'){
+  // The marker remains a 25-CONCURRENT-room contract. The original slot
+  // fence now counts at most 50 total room IDs for this single local run.
+  replace('slot BETWEEN 1 AND 25','slot BETWEEN 1 AND 50');
+  replace(' SELECT n INTO idx FROM generate_series(1,25) g(n)',
+   " IF (SELECT count(*) FROM lg_p5p_scope.rooms WHERE NOT retired)>=25 THEN RAISE EXCEPTION 'REHEARSAL_ACTIVE_LIMIT'; END IF;\n SELECT n INTO idx FROM generate_series(1,50) g(n)");
+ }
  return {role,sql:text};
 }
 module.exports={render};
