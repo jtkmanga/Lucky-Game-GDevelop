@@ -3,7 +3,10 @@ const {test}=require('node:test'),a=require('node:assert/strict');
 const {randomBytes,randomUUID}=require('node:crypto'),{Client}=require('pg');
 const {fork}=require('node:child_process'),{once}=require('node:events');
 const {performance}=require('node:perf_hooks'),path=require('node:path');
-const {supervise}=require('../soak-supervisor.cjs'),{boundProbe}=require('../soak-readback.cjs');
+const fs=require('node:fs');
+const base=['..','../..'].map(q=>path.resolve(__dirname,q)).find(q=>fs.existsSync(path.join(q,'soak-supervisor.cjs')));
+if(!base)throw Error('missing supervisor root');
+const {supervise}=require(path.join(base,'soak-supervisor.cjs')),{boundProbe}=require(path.join(base,'soak-readback.cjs'));
 const u=new URL(process.env.LUCKY_CATALOG_OPERATOR_URL);
 a.equal(u.hostname,'127.0.0.1');a.equal(u.pathname,'/lucky_catalog_qa');a.equal(u.username,'lucky_catalog_operator');
 test('disposable PG17 evidence independently controls child shutdown',{timeout:7000},async t=>{
@@ -39,7 +42,7 @@ test('disposable PG17 evidence independently controls child shutdown',{timeout:7
  const wire=()=>({capturedAt:performance.now(),listeners:[2,2],rooms:1,reconnects:0,badStates:0});
  const config={activeMs:1500,queryMs:320,pollMs:12,quietMs:100,graceMs:220};
  async function own(){
-  const c=fork(path.join(__dirname,'../soak-test-worker.cjs'),['exit'],{stdio:['ignore','ignore','ignore','ipc']});
+  const c=fork(path.join(base,'soak-test-worker.cjs'),['exit'],{stdio:['ignore','ignore','ignore','ipc']});
   t.after(()=>{if(c.exitCode===null&&c.signalCode===null)c.kill('SIGKILL');});
   await once(c,'message');return c;
  }
