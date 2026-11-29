@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** Free4 Singapore จริงผ่านเล่นข้าม replica 2+2 และทอย 4 ตา; ถึงกระดานครบ 1.889–3.064s แต่ผลเวลาอย่างเป็นทางการยัง INCONCLUSIVE (กรอบกดกว้าง 1.067s เกิน 1.000s). คืน Virginia และล้าง writer แล้ว. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**.
+**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** Free4 Singapore จริงผ่านเล่นข้าม replica 2+2 และทอย 4 ตา; ถึงกระดานครบ 1.889–3.064s แต่ผลเวลาอย่างเป็นทางการยัง INCONCLUSIVE (กรอบกดกว้าง 1.067s เกิน 1.000s). คืน Virginia และล้าง writer แล้ว. เลือก Singapore สำหรับการตรวจรับถัดไป; paced 100 ในเครื่องผ่าน 3/3 แต่ยังไม่ใช่ hosted. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `acdfb803-64a3-42b9-8287-c52ebd640a55` exact `56e41aa8`, online Virginia 1/1; Singapore candidate `d8532028-dbbc-4897-a4d0-647ead17788b` REMOVED. Desired metadata ยัง QA/Singapore 2 replicas; flags off, scoped vars blank, skipDeploys, no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** คงหลักฐาน gameplay Singapore และใช้คีย์ Enter ที่วัด jitter ต่ำสำหรับการทดสอบเกมที่มีเหตุจำเป็นรอบถัดไป โดยไม่ rerun เพื่อไล่ตัวเลขอย่างเดียว. ขอบเขต Singapore $0.05 ใช้จบแล้ว; ไม่ขยายโหลดด้วยวงเงินนี้.
+- **งานถัดไป:** เตรียม runner หลายห้องแบบแยกสิทธิ์และจำกัด 20→100 ก่อนเสนอทดสอบ hosted Singapore; ใช้ baseline เดิมและไม่เพิ่ม concurrency ของ writer ห้องเดียว. งบ Singapore $0.05 รอบก่อนใช้จบแล้ว.
 
 ---
 
@@ -2423,3 +2423,9 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - **ต้นทุน:** candidate created→REMOVED **178.680s**, prepare–cleanup **474s** (<15m). Railway trial ก่อน/หลัง **$4.96** (ปัดเศษ/อาจล่าช้า; ยอดจริงระดับ deployment ไม่ทราบ). GitHub Codespaces ก่อน/หลัง repo **$0.40/$5 → $0.40/$5**, account **$4.61/$10 → $4.62/$10** (รวมระดับบัญชี ไม่ใช่การยืนยันต้นทุนเฉพาะเครื่อง). ไม่ซื้อเครดิต/เปลี่ยนแพ็กเกจ ไม่แตะ main/Production/UI v12/เงินจริง. ขอบเขตรอบนี้ใช้แล้ว.
 - **ลด jitter สำหรับงานถัดไป:** dry-run ก่อน deploy พบ click transport กระจายได้ >1s. หลังคืนระบบลองคีย์ Enter บนเมนูเดิม 4 แท็บ × 4 รอบ ได้ผล **16/16**, action bracket **13–121ms** (เมนู ไม่ใช่เกม); browser reader ไม่เปิด Event Timing API. รอบที่มีเหตุให้ทดสอบเกมใหม่ให้ใช้ Enter บนปุ่มจับคู่ที่ enabled/visible ทั้งสี่และคง 1,000ms/10s เดิม; อย่ารัน pilot ซ้ำเพื่อไล่เปอร์เซ็นต์และอย่าใช้ scope นี้กับ 100 CCU.
 - **P0–P6 (โค้ด/ทดสอบ/พร้อมจริง):** P0 100/100/ไม่เกี่ยว, P1 90/95/80, P2 90/98/65, P3 88/98/46, P4 76/95/77, P5 99/99/30, P6 0/0/0; รวม **79% / 87% / 55%** (79.20/87.35/55.37) คงเดิมจนมีหลักฐานผ่าน formal gate; ไม่อ้างความจุจากห้องเดียว.
+
+### D15 — การตัดสินใจหลัง Free4 Singapore และ local 100 paced (29 พ.ย. 2026 เวลาไทย)
+
+- **Singapore เป็นตัวเลือกแรกสำหรับตรวจรับถัดไป**, ไม่ย้ายถาวร. คง shared PostgreSQL queue และสิทธิ์เดิม. A/B loopback 3ms SQL + 550ms Auth แบบจำลอง 2+2 **15/15**: baseline 957.4ms, register batching 956.4ms, bounded attach 953.4ms (median, 5 ตัวอย่าง/รุ่น). ยังไม่รวมสองการแก้และไม่อ้างว่า latency gate บน hosted ผ่าน.
+- **local 100 paced 3/3**: 5 ระลอก 20 joins, 100 sockets พร้อมกัน, ทุกครั้ง 25 ห้อง/100 receipts/400 state deliveries, 0 SQL errors. p95 ห้องพร้อม **824–904ms**, ทอยตรงกันครบ **510–513ms** ต่อรอบ, ไม่ใช่ hosted/Google/soak. [หลักฐานและวิธีรัน](qa/P5_SINGAPORE_CAPACITY_DIRECTION_TH.md).
+- **งบเพิ่ม $0** จากงานทดสอบในเครื่อง, ไม่ Deploy/เปิด Codespaces/เปลี่ยน UI/main/Production. P0–P6 คงเดิม: 100/100/n/a, 90/95/80, 90/98/65, 88/98/46, 76/95/77, 99/99/30, 0/0/0 (โค้ด/ทดสอบ/พร้อมจริง). รวม **79% / 87% / 55%**. NEXT: เตรียม runner ระดับ 20→100 ที่แยก writer หลายห้องและมีตัวหยุดก่อนเปิด hosted load; ยังไม่ใช้วงเงินเพิ่มหรืออนุมาน 10K.

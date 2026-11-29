@@ -1,0 +1,183 @@
+{
+  "profileMs": {
+    "base": [
+      1052.8,
+      955.3,
+      957.4,
+      953.6,
+      960.3
+    ],
+    "register": [
+      1046.8,
+      953.5,
+      956.4,
+      952.7,
+      963.9
+    ],
+    "attach": [
+      952.7,
+      953.4,
+      952.1,
+      955.6,
+      955.9
+    ]
+  },
+  "paced": [
+    {
+      "rx": 3,
+      "clients": 100,
+      "rooms": 25,
+      "topology": {
+        "2+2": 7,
+        "1+3": 12,
+        "0+4": 6
+      },
+      "snapshots": 400,
+      "receipts": 100,
+      "join": {
+        "n": 100,
+        "p50": 664,
+        "p95": 824,
+        "max": 1008
+      },
+      "firstPlayableRoom": {
+        "n": 25,
+        "p50": 668,
+        "p95": 824,
+        "max": 1008
+      },
+      "rollToAll": {
+        "n": 100,
+        "p50": 257,
+        "p95": 513,
+        "max": 515
+      },
+      "lockWait": {
+        "n": 132,
+        "p50": 46,
+        "p95": 65,
+        "max": 70
+      },
+      "elapsedMs": 6112,
+      "workers": [
+        {
+          "wallMs": 6382,
+          "cpuMs": 401,
+          "peakRssKiB": 60864,
+          "loopP95Ms": 11
+        },
+        {
+          "wallMs": 6229,
+          "cpuMs": 387,
+          "peakRssKiB": 60856,
+          "loopP95Ms": 11
+        }
+      ],
+      "errors": {}
+    },
+    {
+      "rx": 3,
+      "clients": 100,
+      "rooms": 25,
+      "topology": {
+        "1+3": 10,
+        "0+4": 8,
+        "2+2": 7
+      },
+      "snapshots": 400,
+      "receipts": 100,
+      "join": {
+        "n": 100,
+        "p50": 672,
+        "p95": 900,
+        "max": 933
+      },
+      "firstPlayableRoom": {
+        "n": 25,
+        "p50": 676,
+        "p95": 904,
+        "max": 933
+      },
+      "rollToAll": {
+        "n": 100,
+        "p50": 255,
+        "p95": 510,
+        "max": 512
+      },
+      "lockWait": {
+        "n": 132,
+        "p50": 44,
+        "p95": 62,
+        "max": 66
+      },
+      "elapsedMs": 6303,
+      "workers": [
+        {
+          "wallMs": 6521,
+          "cpuMs": 406,
+          "peakRssKiB": 60248,
+          "loopP95Ms": 11
+        },
+        {
+          "wallMs": 6426,
+          "cpuMs": 437,
+          "peakRssKiB": 60352,
+          "loopP95Ms": 11
+        }
+      ],
+      "errors": {}
+    },
+    {
+      "rx": 3,
+      "clients": 100,
+      "rooms": 25,
+      "topology": {
+        "2+2": 9,
+        "1+3": 12,
+        "0+4": 4
+      },
+      "snapshots": 400,
+      "receipts": 100,
+      "join": {
+        "n": 100,
+        "p50": 667,
+        "p95": 891,
+        "max": 926
+      },
+      "firstPlayableRoom": {
+        "n": 25,
+        "p50": 691,
+        "p95": 894,
+        "max": 926
+      },
+      "rollToAll": {
+        "n": 100,
+        "p50": 256,
+        "p95": 512,
+        "max": 513
+      },
+      "lockWait": {
+        "n": 131,
+        "p50": 45,
+        "p95": 59,
+        "max": 67
+      },
+      "elapsedMs": 6241,
+      "workers": [
+        {
+          "wallMs": 6444,
+          "cpuMs": 417,
+          "peakRssKiB": 63472,
+          "loopP95Ms": 11
+        },
+        {
+          "wallMs": 6344,
+          "cpuMs": 432,
+          "peakRssKiB": 62368,
+          "loopP95Ms": 11
+        }
+      ],
+      "errors": {}
+    }
+  ]
+}

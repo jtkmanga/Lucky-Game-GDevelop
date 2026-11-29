@@ -1,0 +1,156 @@
+--- a/qa/p5-queue-int-d15/preload.cjs
++++ b/qa/p5-queue-int-d15/preload.cjs
+@@ -50,3 +50,42 @@
+   return result;
+  };
+ }
++
++// Add response latency, not a DB sleep. The real DB can continue running
++// and locks stay held until the real COMMIT. No external traffic.
++const simulated=Number(process.env.LUCKY_QA_RX_MS||0);
++if(![3].includes(simulated))throw Error('unsupported local RTT scenario');
++if(process.env.LUCKY_QA_MEASURE_RTT==='1'){
++ const pg=require(require.resolve('pg',{paths:[base]}));
++ const {performance}=require('node:perf_hooks');
++ const query=pg.Client.prototype.query,held=new WeakMap();
++ const metrics={acquired:0,deferred:0,waitMs:[],heldMs:[],queryErrors:{}};
++ pg.Client.prototype.query=function(sql,...args){
++  const start=performance.now();
++  const observe=(err,r)=>{
++   if(err){const k=err.code||'unknown';metrics.queryErrors[k]=(metrics.queryErrors[k]||0)+1;}
++   if(!err&&typeof sql==='string'&&sql.startsWith('SELECT pg_')&&sql.includes('advisory_xact_lock(451750,1282)')){
++    if(sql.startsWith('SELECT pg_try')&&r?.rows?.[0]?.acquired!==true)metrics.deferred++;
++    else{metrics.acquired++;metrics.waitMs.push(performance.now()-start);held.set(this,performance.now());}
++   }
++   if(!err&&(sql==='COMMIT'||sql==='ROLLBACK')&&held.has(this)){
++    metrics.heldMs.push(performance.now()-held.get(this));held.delete(this);
++   }
++  };
++  const callback=args.at(-1);
++  if(typeof callback==='function'){
++   args[args.length-1]=function(err,r){observe(err,r);if(simulated)setTimeout(()=>callback.call(this,err,r),simulated);else callback.call(this,err,r);};
++   return query.call(this,sql,...args);
++  }
++  return Promise.resolve(query.call(this,sql,...args)).then(r=>{
++   observe(null,r);return simulated?new Promise(resolve=>setTimeout(resolve,simulated,r)):r;
++  },err=>{observe(err);throw err;});
++ };
++ const loop=require('node:perf_hooks').monitorEventLoopDelay({resolution:10});loop.enable();
++ const bootCpu=process.cpuUsage(),bootAt=performance.now();
++ process.on('message',m=>{if(m?.op==='rtt-metrics'){
++  const cpu=process.cpuUsage(bootCpu),rss=process.resourceUsage().maxRSS;
++  process.send({op:m.op,metrics:{...metrics,process:{wallMs:Math.round(performance.now()-bootAt),
++   cpuMs:Math.ceil((cpu.user+cpu.system)/1000),peakRssKiB:rss,loopP95Ms:Math.ceil(loop.percentile(95)/1e6)}}});
++ }});
++}
+--- a/qa/p5-queue-int-d15/run-local.sh
++++ b/qa/p5-queue-int-d15/run-local.sh
+@@ -20,5 +20,9 @@
+ printf "ALTER ROLE lucky_game_server_login PASSWORD '%s';\n" "$password" |
+  "$PGBIN/psql" -Xq -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U lucky_queue_lab -d lucky_queue_qa
+ export LUCKY_QA_WORKER_URL="postgresql://lucky_game_server_login:$password@127.0.0.1:$port/lucky_queue_qa"
+-case "${LUCKY_QA_QUEUE_CASE:-sync}" in sync|contention) ;; *) exit 2;; esac
+-LUCKY_QA_DATABASE_URL="postgresql://lucky_queue_lab:$password@127.0.0.1:$port/lucky_queue_qa" node --test "$here/${LUCKY_QA_QUEUE_CASE:-sync}.test.cjs"
++case "${LUCKY_QA_QUEUE_CASE:-sync}" in
++ paced) export LUCKY_QA_MEASURE_RTT=1; test_args=(--test-name-pattern="paced Free4 capacity" "$here/sync.test.cjs");;
++ sync|contention) test_args=("$here/${LUCKY_QA_QUEUE_CASE:-sync}.test.cjs");;
++ *) exit 2;;
++esac
++LUCKY_QA_DATABASE_URL="postgresql://lucky_queue_lab:$password@127.0.0.1:$port/lucky_queue_qa" node --test "${test_args[@]}"
+--- a/qa/p5-queue-int-d15/sync.test.cjs
++++ b/qa/p5-queue-int-d15/sync.test.cjs
+@@ -8,6 +8,7 @@
+ const {once,EventEmitter}=require('node:events');
+ const {WebSocket}=require('ws');
+ const {setTimeout:delay}=require('node:timers/promises');
++const {performance}=require('node:perf_hooks');
+ const db=new URL(process.env.LUCKY_QA_DATABASE_URL);
+ assert.equal(db.hostname,'127.0.0.1');assert.equal(db.pathname,'/lucky_queue_qa');
+ const uid=n=>'00000000-0000-4000-8000-'+String(n+1).padStart(12,'0');
+@@ -27,7 +28,7 @@
+   const child=fork(path.join(root,'railway-runtime/backend/railway/secure-server.cjs'),[],{
+    execArgv:['--require',path.join(__dirname,'preload.cjs')],
+    env:{PATH:process.env.PATH,NODE_PATH:process.env.NODE_PATH,PORT:'0',DATABASE_URL:process.env.LUCKY_QA_WORKER_URL,LUCKY_QA_WORKER_URL:process.env.LUCKY_QA_WORKER_URL,
+-    LUCKY_QA_LOSE_ALLOC_ACK:loseAck?'1':'0',LUCKY_QA_TICKETS:JSON.stringify(Object.fromEntries(tickets.map((ticket,i)=>[ticket,uid(offset+i)])))},
++    LUCKY_QA_RX_MS:process.env.LUCKY_QA_RX_MS,LUCKY_QA_MEASURE_RTT:process.env.LUCKY_QA_MEASURE_RTT,LUCKY_QA_LOSE_ALLOC_ACK:loseAck?'1':'0',LUCKY_QA_TICKETS:JSON.stringify(Object.fromEntries(tickets.map((ticket,i)=>[ticket,uid(offset+i)])))},
+    stdio:['ignore','pipe','pipe','ipc']
+   });
+   const end=once(child,'exit');let log='';
+@@ -35,15 +36,19 @@
+   t.after(async()=>{if(child.exitCode===null&&child.signalCode===null){child.kill('SIGTERM');await within(end,3500,'shutdown timeout').catch(()=>child.kill('SIGKILL'));}await end;});
+   const [{port}]=await within(Promise.race([once(child,'message'),end.then(()=>{throw Error(log);})]),5000,'listener missing');
+   assert.equal((await fetch('http://127.0.0.1:'+port+'/health',{signal:AbortSignal.timeout(1800)})).status,200);
+-  return {port,pid:child.pid,log:()=>log,stop:async()=>{child.kill('SIGTERM');await within(end,4000,'worker did not stop');}};
++  const stats=async()=>{
++   const got=once(child,'message');child.send({op:'rtt-metrics'});
++   const [res]=await within(got,2500,'metrics missing');assert.equal(res.op,'rtt-metrics');return res.metrics;
++  };
++  return {port,pid:child.pid,log:()=>log,stats,stop:async()=>{child.kill('SIGTERM');await within(end,4000,'worker did not stop');}};
+  }
+  async function connect(w,i){
+   const ws=new WebSocket('ws://127.0.0.1:'+w.port+'/ws');
+   t.after(()=>ws.terminate());ws.on('error',()=>{});
+-  const msgs=[],e=new EventEmitter();
+-  ws.on('message',x=>{msgs.push(JSON.parse(x));e.emit('changed');});
++  const msgs=[],arrival=new WeakMap(),e=new EventEmitter();
++  ws.on('message',x=>{const m=JSON.parse(x);arrival.set(m,performance.now());msgs.push(m);e.emit('changed');});
+   await within(once(ws,'open'),3000,'could not open /ws');
+-  return {ws,msgs,send:msg=>ws.send(JSON.stringify(msg)),join:room=>ws.send(JSON.stringify({
++  return {ws,msgs,arrival,send:msg=>ws.send(JSON.stringify(msg)),join:room=>ws.send(JSON.stringify({
+    type:'join',mode:'free',name:'QA '+offset+' '+i,accessToken:tickets[i],...(room?{resumeRoomId:room}:{})
+   })),wait:async(predicate,ms=4000)=>{
+    if(msgs.some(predicate))return msgs.find(predicate);
+@@ -191,3 +196,53 @@
+  assert.equal((await pool.query('SELECT count(*)::int n FROM game.turn_receipts WHERE room_id=$1',[room])).rows[0].n,0);
+  t.diagnostic('held real lock 2250ms; sockets remained open and started the only FIFO room '+(Date.now()-released)+'ms after release');
+ });
++
++
++test('paced Free4 capacity: five waves with PostgreSQL backpressure observed', {timeout:32000,skip:process.env.LUCKY_QA_MEASURE_RTT!=='1'},async t=>{
++ const {a,b,pool,connect}=await fixture(t,{size:100,offset:9000});
++ const clients=await Promise.all(Array.from({length:100},(_,i)=>connect(i%2?a:b,i)));
++ const groups=new Map(), formed=[], join=[], rolls=[];
++ const summary=v=>{const o=[...v].sort((a,b)=>a-b);const q=p=>Math.ceil(o[Math.ceil(p*o.length)-1]);return {n:o.length,p50:q(.5),p95:q(.95),max:q(1)};};
++ const started=performance.now();
++ for(let wave=0;wave<5;wave++){
++  const batch=clients.slice(wave*20,wave*20+20),sent=performance.now();
++  batch.forEach(c=>c.join());
++  const states=await Promise.all(batch.map(c=>c.wait(m=>m.event?.type==='start',6000)));
++  const latest=new Map();
++  states.forEach((m,i)=>{
++   assert.equal(m.revision,0);assert.ok(m.seat>=0&&m.seat<=3);
++   const time=batch[i].arrival.get(m);join.push(time-sent);
++   latest.set(m.roomId,Math.max(latest.get(m.roomId)||0,time));
++   const g=groups.get(m.roomId)||[];assert.equal(g[m.seat],undefined);
++   g[m.seat]={client:batch[i],side:i%2};groups.set(m.roomId,g);
++  });
++  assert.equal(latest.size,5);assert.equal(groups.size,(wave+1)*5);
++  formed.push(...[...latest.values()].map(x=>x-sent));
++ }
++ for(const [id,g] of groups)assert.deepEqual(g.map((x,i)=>x?i:null),[0,1,2,3],id);
++ assert.equal(clients.filter(c=>c.ws.readyState===WebSocket.OPEN).length,100);
++ let snapshots=0;
++ for(let i=0;i<4;i++){
++  const sent=performance.now();
++  for(const [,g] of groups)g[i].client.send({type:'roll'});
++  await Promise.all([...groups].map(async ([id,g])=>{
++   const states=await Promise.all(g.map(({client})=>client.wait(m=>m.event?.type==='roll'&&m.revision===i+1,5500)));
++   states.forEach((s,j)=>{assert.deepEqual([s.roomId,s.seat,s.event.actor],[id,j,i]);assert.deepEqual(s.game,states[0].game);});
++   snapshots+=states.length;
++   rolls.push(Math.max(...states.map((s,j)=>g[j].client.arrival.get(s)))-sent);
++  }));
++ }
++ const q=await pool.query("SELECT count(*)::int AS receipts,count(DISTINCT room_id)::int AS rooms FROM game.turn_receipts WHERE event_type='roll'");
++ assert.deepEqual(q.rows,[{receipts:100,rooms:25}]);
++ const m=await pool.query('SELECT (SELECT count(*)::int FROM qa_durable_match.waiting) waiting,(SELECT count(*)::int FROM qa_roll_relay.commands) commands,(SELECT count(*)::int FROM game.score_events) awards');
++ assert.deepEqual(m.rows,[{waiting:0,commands:0,awards:0}]);
++ const diag=await Promise.all([a.stats(),b.stats()]);
++ const errors={};
++ for(const {queryErrors} of diag)for(const [k,n] of Object.entries(queryErrors))errors[k]=(errors[k]||0)+n;
++ assert.deepEqual(errors,{});
++ const topology={};
++ for(const [,g] of groups){const n=g.filter(x=>x.side===0).length;const k=Math.min(n,4-n)+'+'+Math.max(n,4-n);topology[k]=(topology[k]||0)+1;}
++ t.diagnostic('PACED_RESULT '+JSON.stringify({rx:Number(process.env.LUCKY_QA_RX_MS),clients:100,rooms:groups.size,topology,snapshots,receipts:100,
++   join:summary(join),firstPlayableRoom:summary(formed),rollToAll:summary(rolls),lockWait:summary(diag.flatMap(x=>x.waitMs)),
++   elapsedMs:Math.ceil(performance.now()-started),workers:diag.map(d=>d.process),errors}));
++});
