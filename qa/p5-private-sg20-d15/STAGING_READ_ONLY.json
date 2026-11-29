@@ -1,0 +1,121 @@
+{
+  "description": {
+    "project": {
+      "id": "5d695e45-30fe-4b08-b0d0-0b0d250937eb"
+    },
+    "environment": {
+      "id": "e0202327-924e-4913-9a3b-6c4493b2c31b",
+      "name": "staging"
+    },
+    "staged": null,
+    "services": [
+      {
+        "id": "b78b5c66-746f-4d4d-b6e0-263e9b180da0",
+        "state": "live",
+        "numReplicas": 2,
+        "latestDeployment": {
+          "id": "acdfb803-64a3-42b9-8287-c52ebd640a55",
+          "status": "SUCCESS"
+        }
+      }
+    ]
+  },
+  "runtime": {
+    "environment": {
+      "id": "e0202327-924e-4913-9a3b-6c4493b2c31b",
+      "name": "staging"
+    },
+    "summary": {
+      "totalServices": 1
+    },
+    "services": [
+      {
+        "serviceId": "b78b5c66-746f-4d4d-b6e0-263e9b180da0",
+        "state": "online",
+        "replicaStatus": {
+          "running": 1,
+          "crashed": 0,
+          "total": 1
+        },
+        "activeDeployments": [
+          {
+            "id": "acdfb803-64a3-42b9-8287-c52ebd640a55",
+            "status": "SUCCESS"
+          }
+        ]
+      }
+    ],
+    "pendingWork": []
+  },
+  "domains": [
+    {
+      "service": {
+        "id": "b78b5c66-746f-4d4d-b6e0-263e9b180da0"
+      },
+      "environment": {
+        "id": "e0202327-924e-4913-9a3b-6c4493b2c31b",
+        "name": "staging"
+      },
+      "serviceDomains": [
+        {
+          "present": true
+        }
+      ],
+      "customDomains": []
+    }
+  ],
+  "deployments": [
+    {
+      "id": "acdfb803-64a3-42b9-8287-c52ebd640a55",
+      "status": "SUCCESS",
+      "serviceId": "b78b5c66-746f-4d4d-b6e0-263e9b180da0",
+      "environmentId": "e0202327-924e-4913-9a3b-6c4493b2c31b"
+    },
+    {
+      "id": "d8532028-dbbc-4897-a4d0-647ead17788b",
+      "status": "REMOVED",
+      "serviceId": "b78b5c66-746f-4d4d-b6e0-263e9b180da0",
+      "environmentId": "e0202327-924e-4913-9a3b-6c4493b2c31b"
+    },
+    {
+      "id": "7e1a671b-246d-4a47-a21a-e5dd73dda0f1",
+      "status": "REMOVED",
+      "serviceId": "b78b5c66-746f-4d4d-b6e0-263e9b180da0",
+      "environmentId": "e0202327-924e-4913-9a3b-6c4493b2c31b"
+    },
+    {
+      "id": "5f16188b-72a9-4d2c-9092-c86692541de7",
+      "status": "REMOVED",
+      "serviceId": "b78b5c66-746f-4d4d-b6e0-263e9b180da0",
+      "environmentId": "e0202327-924e-4913-9a3b-6c4493b2c31b"
+    },
+    {
+      "id": "ff9598b0-f489-483f-83d2-5418263130da",
+      "status": "REMOVED",
+      "serviceId": "b78b5c66-746f-4d4d-b6e0-263e9b180da0",
+      "environmentId": "e0202327-924e-4913-9a3b-6c4493b2c31b"
+    }
+  ],
+  "serviceStatus": [
+    {
+      "tcpProxies": [],
+      "service": {
+        "id": "b78b5c66-746f-4d4d-b6e0-263e9b180da0",
+        "state": "live"
+      },
+      "environment": {
+        "id": "e0202327-924e-4913-9a3b-6c4493b2c31b",
+        "name": "staging"
+      },
+      "staged": null,
+      "domains": {
+        "customDomains": [],
+        "serviceDomains": [
+          {
+            "present": true
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `acdfb803-64a3-42b9-8287-c52ebd640a55` exact `56e41aa8`, online Virginia 1/1; Singapore candidate `d8532028-dbbc-4897-a4d0-647ead17788b` REMOVED. Desired metadata ยัง QA/Singapore 2 replicas; flags off, scoped vars blank, skipDeploys, no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** ต่อ readback startup/retirement ให้ผูก exact deployment และตรวจวงเงินจริงสำหรับ private Singapore 20/5; การแยก namespace + legacy lock ผ่าน 3/3 ในเครื่อง, offline preflight 17/17; ยังห้ามใช้ hosted หรือขยาย writer ห้องเดียวเดิม. งบ Singapore $0.05 รอบก่อนใช้จบแล้ว.
+- **งานถัดไป:** รออนุมัติ smoke Railway Singapore แบบ private 1 instance / ไม่ต่อ DB / สูงสุด 10 นาที / วงเงินเสนอ $0.05 เพื่อพิสูจน์ exact deployment removal; readback จริงแบบอ่านอย่างเดียวและตัวควบคุมแบบ fixture ผ่านแล้ว; ยังห้ามใช้ hosted หรือขยาย writer ห้องเดียวเดิม. งบ Singapore $0.05 รอบก่อนใช้จบแล้ว.
 
 ---
 
@@ -2472,3 +2472,9 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - Projected native runtime (ตรึง hash SQL 5 โมดูลจาก `ac871876`) ใช้ namespace/role/advisory lock ใหม่ **3/3**: 20 สาย/5 ห้อง/20 receipts/80 states ต่อรอบแม้จับ lock เดิมอยู่, deny legacy game/Auth reads, sentinel เดิมไม่เปลี่ยน. Join ครบ **539–639ms**, roll p95 **253ms** (n=20 room-turns/รอบ), 0 scoped rows/session หลัง teardown. Offline preflight **17/17** บนข้อมูลสมมติ; ไม่มี managed proof จากตัวตรวจนี้.
 - เลือก Railway environment แยก private (A/B + runner) กับ namespace ทดสอบใน Supabase Staging เดิม ไม่สร้างฐานถาวรหรือโปรเจกต์ที่สาม. ประมาณ **$0.061** จาก 3 × (1 vCPU/0.5 GB/30min) และ egress 0.1 GB ตามอัตราเผยแพร่; build/usage/วงเงินจริงยังไม่ยืนยัน, ไม่ใช่ hard cap. ของจริงรอบนี้เพิ่ม **$0**, ไม่ Deploy, ไม่เปลี่ยน UI/main/Production/เงินจริง. P0–P6 คงเดิมและรวม **79.20/87.35/55.37**.
 - NEXT: ต่อ verified provider readback (private routes/config, exact deployment removal, fresh Session Pooler) และงบควบคุมจริงก่อนเสนอ scope/approval ใหม่. HOLD สำหรับ hosted 20/100/10K; ไม่ใช้วงเงิน Free4 รอบก่อนซ้ำ.
+
+### D15 — ยืนยัน readback และเตรียม smoke exact removal (29 พ.ย. 2026 เวลาไทย)
+
+- [หลักฐาน/ขอบเขต](qa/p5-private-sg20-d15/RETIREMENT_TH.md) Railway อ่านจริง: active Virginia `acdfb803` 1/1, desired 2, pending 0, HTTP public route 1/TCP 0 แม้ latestDeployment.url เป็น null. ไม่แก้ระบบเดิม; guard ปฏิเสธ baseline.
+- Offline **16/16** รหัส pin environment/service/deployment; API contract exact cancel/remove; ตอบรับหายให้ poll ไม่ยิงซ้ำ, ไม่ใช้ latest/ลบ service, DB/host retirement แยกอิสระ, ห้ามสรุปจากการหายจาก list. ต้องเห็น REMOVED + 0 running/active/pending/HTTP/TCP และ 0 scoped DB artifacts/sessions. ยังไม่ทดสอบ mutation จริงหรือ token scopes บัญชีนี้.
+- เพิ่ม **$0** ไม่สร้างทรัพยากร ไม่ Deploy ไม่แตะ DB/Production/UI v12/main/เงินจริง; readiness **79.20/87.35/55.37** เดิม. NEXT: ขออนุมัติเฉพาะ smoke Railway Singapore **1 private instance**, ไม่มี DB/ผู้เล่น, 10 นาที max, **$0.05** พร้อมเงื่อนไขตรวจ headroom ก่อนเริ่ม. ยังไม่ขอเปิด hosted 20/5 หรือขยายวงเงินเดิม.
