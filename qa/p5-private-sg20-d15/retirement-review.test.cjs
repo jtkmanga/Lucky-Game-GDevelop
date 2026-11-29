@@ -101,3 +101,12 @@ test('retirement response is not proof on DB; readback must match exact run and 
  io.readWriter=async()=>({...await read(),run:id(999)});
  assert.equal((await retire(p,io,opts)).writer.retired,false);
 });
+test('budget deadline stops polling even if retry count is high',async()=>{
+ const {p,io,calls}=fixture();let reads=0;
+ io.readDeployment=(_,__,signal)=>new Promise((_,reject)=>{
+  reads++;signal.addEventListener('abort',()=>reject(Error('aborted')));
+ });
+ const r=await retire(p,io,{rounds:80,pollMs:3,callTimeoutMs:12,windowMs:30});
+ assert.equal(r.complete,false);assert.ok(reads<20);
+ assert.deepEqual(calls,[['db','retire']]);
+});

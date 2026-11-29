@@ -1,4 +1,5 @@
 'use strict';
+const {performance}=require('node:perf_hooks');
 
 // Network-free supervisor core. The future provider binding must perform its
 // own authorization and honor AbortSignal. This file cannot send requests.
@@ -53,16 +54,26 @@ async function bounded(fn,ms){
 }
 async function retire(input,io,opts={}){
  const p=pin(input); // before even the first provider read
- const rounds=opts.rounds??6,timeout=opts.callTimeoutMs??2000,pollMs=opts.pollMs??300;
- if(!Number.isInteger(rounds)||rounds<2||rounds>10||
+ const rounds=opts.rounds??70,timeout=opts.callTimeoutMs??2000,pollMs=opts.pollMs??750,windowMs=opts.windowMs??75000;
+ if(!Number.isInteger(rounds)||rounds<2||rounds>80||
     !Number.isInteger(timeout)||timeout<1||timeout>10000||
-    !Number.isInteger(pollMs)||pollMs<0||pollMs>1000)
+    !Number.isInteger(pollMs)||pollMs<0||pollMs>1000||
+    !Number.isInteger(windowMs)||windowMs<1||windowMs>90000)
   throw Error('INVALID_RETIREMENT_RETRY_LIMITS');
- const attempt=fn=>bounded(fn,timeout);
+ const deadline=performance.now()+windowMs;
+ const attempt=fn=>{
+  const left=Math.floor(deadline-performance.now());
+  if(left<1)throw Error('RETIREMENT_WINDOW_ENDED');
+  return bounded(fn,Math.min(left,timeout));
+ };
+ const pause=async (n)=>{
+  const ms=Math.min(pollMs,Math.floor(deadline-performance.now()));
+  if(n+1<rounds&&ms>0)await new Promise(resolve=>setTimeout(resolve,ms));
+ };
  async function one(d){
   let last='NOT_VERIFIED';
   const issued=new Set();
-  for(let n=0;n<rounds;n++){
+  for(let n=0;n<rounds&&performance.now()<deadline;n++){
    try{
     const v=await attempt(signal=>io.readDeployment(p,d,signal));
     if(!same(p,d,v))return {kind:d.kind,code:'IDENTITY_MISMATCH',removed:false};
@@ -82,7 +93,7 @@ async function retire(input,io,opts={}){
      }
     }
    }catch{last='READBACK_UNAVAILABLE';}
-   if(n+1<rounds&&pollMs)await new Promise(resolve=>setTimeout(resolve,pollMs));
+   await pause(n);
   }
   return {kind:d.kind,code:last,removed:false};
  }
@@ -90,12 +101,12 @@ async function retire(input,io,opts={}){
   // Independent of the three Railway operations. No DB access or secrets
   // flow through the Railway provider adapter.
   try{await attempt(signal=>io.retireWriter(p,signal));}catch{}
-  for(let n=0;n<rounds;n++){
+  for(let n=0;n<rounds&&performance.now()<deadline;n++){
    try{
     if(closedProof(p,await attempt(signal=>io.readWriter(p,signal))))
      return {retired:true,code:'NOLOGIN_ZERO_SESSIONS_AND_ARTIFACTS'};
    }catch{}
-   if(n+1<rounds&&pollMs)await new Promise(resolve=>setTimeout(resolve,pollMs));
+   await pause(n);
   }
   return {retired:false,code:'WRITER_RETIREMENT_UNVERIFIED'};
  }
