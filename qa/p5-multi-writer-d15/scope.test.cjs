@@ -173,3 +173,47 @@ test('isolated DB: five atomic rooms, bounded receipts, clock expiry and exact c
   allocateMs:+allocateMs.toFixed(2),remainingRollBatchMs:+shortRollMs.toFixed(2),
   blockedAtCutoff,postCutoffWrites:0,retiredSessions:2,remainingWriterSessions:0,scopedRowsAfterCleanup:0,sentinelIntact:true}));
 });
+
+test('operator termination rolls back a real uncommitted roll after deadline',{timeout:10000},async t=>{
+ // First scenario retired this role. Use a fresh local binding and restart
+ // that fixture login; never recreate a hosted credential from this script.
+ const op=new Client({connectionString:operator,connectionTimeoutMillis:1200,statement_timeout:3000});
+ const w=new Client({connectionString:writer,connectionTimeoutMillis:1200,statement_timeout:3000});
+ w.on('error',()=>{});
+ t.after(()=>Promise.allSettled([w.end(),op.end()]));
+ await op.connect();
+ const id=uuid(3),room=uuid(300),users=Array.from({length:4},(_,i)=>uuid(310+i));
+ await op.query('ALTER ROLE p5_lab_writer LOGIN');
+ await w.connect();
+ await op.query("INSERT INTO p5_lab.runs(run,cutoff) VALUES ($1,clock_timestamp()+interval '900 milliseconds')",[id]);
+ await op.query('INSERT INTO p5_lab.slots VALUES ($1,1,$2)',[id,room]);
+ await op.query('INSERT INTO p5_lab.roster SELECT $1,u,n FROM unnest($2::uuid[]) WITH ORDINALITY AS x(u,n)',[id,users]);
+ await op.query("INSERT INTO p5_lab.bindings VALUES ('p5_lab_writer',$1)",[id]);
+ assert.equal((await w.query('SELECT p5_lab.allocate($1,$2) room',[id,users])).rows[0].room,room);
+ await w.query('BEGIN');
+ assert.equal((await w.query('SELECT p5_lab.append_roll($1,$2,0,$3,6) rev',[id,room,users[0]])).rows[0].rev,1);
+ const ownWrites=(await op.query(`SELECT state,backend_xid IS NOT NULL AS xid
+  FROM pg_stat_activity WHERE pid=$1 AND datname=current_database() AND usename='p5_lab_writer'`,[w.processID])).rows[0];
+ assert.deepEqual(ownWrites,{state:'idle in transaction',xid:true});
+ const persisted=async()=> (await op.query(`SELECT revision,
+   (SELECT count(*)::int FROM p5_lab.receipts WHERE run=$1) n FROM p5_lab.rooms WHERE run=$1`,[id])).rows[0];
+ assert.deepEqual(await persisted(),{revision:0,n:0});
+ // Poll the DB clock rather than use a client clock to declare cutoff.
+ let expired=false;
+ for(let j=0;j<100&&!expired;j++){
+  expired=(await op.query('SELECT clock_timestamp()>=cutoff expired FROM p5_lab.runs WHERE run=$1',[id])).rows[0].expired;
+  if(!expired)await delay(20);
+ }
+ assert.equal(expired,true);
+ await op.query('ALTER ROLE p5_lab_writer NOLOGIN');
+ const killed=await op.query(`SELECT pg_terminate_backend(pid,3000) ended FROM pg_stat_activity
+   WHERE datname=current_database() AND usename='p5_lab_writer' AND pid=$1`,[w.processID]);
+ assert.deepEqual(killed.rows,[{ended:true}]);
+ assert.deepEqual(await persisted(),{revision:0,n:0});
+ const sessions=(await op.query("SELECT count(*)::int n FROM pg_stat_activity WHERE datname=current_database() AND usename='p5_lab_writer'")).rows[0].n;
+ assert.equal(sessions,0);
+ assert.equal((await op.query('DELETE FROM p5_lab.runs WHERE run=$1',[id])).rowCount,1);
+ assert.equal((await op.query('SELECT count(*)::int n FROM p5_lab.runs')).rows[0].n,1); // earlier sentinel
+ t.diagnostic('P5_ABORT_RESULT '+JSON.stringify({preCutoffUncommittedRolls:1,
+  committedAfterTermination:0,roomRevisionAfterTermination:0,remainingWriterSessions:sessions,sentinelRunCount:1}));
+});

@@ -17,3 +17,7 @@ PGBIN=/path/to/pg17/bin NODE_PATH="$PWD/railway-runtime/node_modules" \
 
 ## งานถัดไปก่อนเปิด hosted
 ต่อแนวคิด slot/binding กับจุด allocate, generation/relay และ turn commit ของ **runtime ที่ pin จริง** ในฐาน disposable ที่แยกจาก Staging. ตรวจ no-score รอบแรก, duplicate/reconnect, cutoff ของ socket และ DB, งาน cleanup ที่ยังทำได้หากตัว runner หาย. ค่อยเลือกทาง private และวัดต้นทุนก่อนขออนุมัติ hosted **20/5**. ไม่ขยาย writer ห้องเดียวของ Staging เดิม ไม่ใช้ Google identities เดิมรับโหลด และไม่เริ่ม 100 hosted, 10K หรือ soak ด้วยผลนี้.
+
+## เช็กเพิ่ม: ตัด session ที่มี receipt ยังไม่ commit
+
+ซ้อมเพิ่ม **3/3** ด้วย binding ใหม่ในฐานชั่วคราวเดิม: writer เปิด transaction และบันทึกตาที่ 1 ก่อน cutoff (เห็น revision 1 ใน transaction ของตัวเอง แต่ observer ยังเห็น 0). หลังนาฬิกาฐานถึง cutoff ผู้ควบคุมตั้ง NOLOGIN และ terminate session ที่ถือ transaction จริง. ผลทุกครั้ง: revision ที่ commit อยู่ 0, receipt ที่ commit 0, writer sessions 0, sentinel ยังอยู่. ชุดห้าห้องถูก run ซ้ำเป็น regression ทุกครั้งและผ่านครบ (เวลาจัด 5 ห้อง **3.91–6.04ms**; receipt batch **3.24–3.72ms**). ยังมีช่องระหว่าง cutoff และการ terminate จึงไม่ใช่หลักฐานว่าระบบ hosted ฆ่า transaction ได้เอง หรือว่า writer ที่ commit ก่อนถูก terminate จะถูกย้อนอัตโนมัติ.

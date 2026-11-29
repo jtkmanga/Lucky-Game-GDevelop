@@ -58,5 +58,88 @@
         "scratchRemoved": true
       }
     }
+  ],
+  "cutoffAndRollbackRuns": [
+    {
+      "fiveRoom": {
+        "writerSessions": 2,
+        "rooms": 5,
+        "seats": 20,
+        "receipts": 20,
+        "allocateMs": 5.55,
+        "remainingRollBatchMs": 3.46,
+        "blockedAtCutoff": 2,
+        "postCutoffWrites": 0,
+        "retiredSessions": 2,
+        "remainingWriterSessions": 0,
+        "scopedRowsAfterCleanup": 0,
+        "sentinelIntact": true
+      },
+      "uncommittedAbort": {
+        "preCutoffUncommittedRolls": 1,
+        "committedAfterTermination": 0,
+        "roomRevisionAfterTermination": 0,
+        "remainingWriterSessions": 0,
+        "sentinelRunCount": 1
+      },
+      "teardown": {
+        "clusterStopped": true,
+        "scratchRemoved": true
+      }
+    },
+    {
+      "fiveRoom": {
+        "writerSessions": 2,
+        "rooms": 5,
+        "seats": 20,
+        "receipts": 20,
+        "allocateMs": 6.04,
+        "remainingRollBatchMs": 3.72,
+        "blockedAtCutoff": 2,
+        "postCutoffWrites": 0,
+        "retiredSessions": 2,
+        "remainingWriterSessions": 0,
+        "scopedRowsAfterCleanup": 0,
+        "sentinelIntact": true
+      },
+      "uncommittedAbort": {
+        "preCutoffUncommittedRolls": 1,
+        "committedAfterTermination": 0,
+        "roomRevisionAfterTermination": 0,
+        "remainingWriterSessions": 0,
+        "sentinelRunCount": 1
+      },
+      "teardown": {
+        "clusterStopped": true,
+        "scratchRemoved": true
+      }
+    },
+    {
+      "fiveRoom": {
+        "writerSessions": 2,
+        "rooms": 5,
+        "seats": 20,
+        "receipts": 20,
+        "allocateMs": 3.91,
+        "remainingRollBatchMs": 3.24,
+        "blockedAtCutoff": 2,
+        "postCutoffWrites": 0,
+        "retiredSessions": 2,
+        "remainingWriterSessions": 0,
+        "scopedRowsAfterCleanup": 0,
+        "sentinelIntact": true
+      },
+      "uncommittedAbort": {
+        "preCutoffUncommittedRolls": 1,
+        "committedAfterTermination": 0,
+        "roomRevisionAfterTermination": 0,
+        "remainingWriterSessions": 0,
+        "sentinelRunCount": 1
+      },
+      "teardown": {
+        "clusterStopped": true,
+        "scratchRemoved": true
+      }
+    }
   ]
 }
