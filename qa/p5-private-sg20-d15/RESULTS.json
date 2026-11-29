@@ -1,0 +1,112 @@
+{
+  "localRuns": [
+    {
+      "clients": 20,
+      "rooms": 5,
+      "receipts": 20,
+      "frames": 80,
+      "readyMs": 598,
+      "rollDeliveryMs": {
+        "n": 20,
+        "p50": 252,
+        "p95": 253,
+        "max": 253
+      },
+      "closeCodes": [
+        1001,
+        1006
+      ],
+      "lastCloseAfterIntakeMs": 2518,
+      "watchdogIndependentKill": true,
+      "retiredSessions": 5,
+      "lateHandshakesDenied": 2,
+      "legacyRowsPreserved": true,
+      "legacyLockHeld": true,
+      "drainNewWriteDenied": true,
+      "lateDbWriteDenied": true,
+      "writerSessionsAfter": 0,
+      "scopedArtifactsAfter": 0,
+      "sentinelIntact": true,
+      "teardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    },
+    {
+      "clients": 20,
+      "rooms": 5,
+      "receipts": 20,
+      "frames": 80,
+      "readyMs": 539,
+      "rollDeliveryMs": {
+        "n": 20,
+        "p50": 159,
+        "p95": 253,
+        "max": 254
+      },
+      "closeCodes": [
+        1001,
+        1006
+      ],
+      "lastCloseAfterIntakeMs": 2514,
+      "watchdogIndependentKill": true,
+      "retiredSessions": 5,
+      "lateHandshakesDenied": 2,
+      "legacyRowsPreserved": true,
+      "legacyLockHeld": true,
+      "drainNewWriteDenied": true,
+      "lateDbWriteDenied": true,
+      "writerSessionsAfter": 0,
+      "scopedArtifactsAfter": 0,
+      "sentinelIntact": true,
+      "teardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    },
+    {
+      "clients": 20,
+      "rooms": 5,
+      "receipts": 20,
+      "frames": 80,
+      "readyMs": 639,
+      "rollDeliveryMs": {
+        "n": 20,
+        "p50": 250,
+        "p95": 253,
+        "max": 254
+      },
+      "closeCodes": [
+        1001,
+        1006
+      ],
+      "lastCloseAfterIntakeMs": 2529,
+      "watchdogIndependentKill": true,
+      "retiredSessions": 5,
+      "lateHandshakesDenied": 2,
+      "legacyRowsPreserved": true,
+      "legacyLockHeld": true,
+      "drainNewWriteDenied": true,
+      "lateDbWriteDenied": true,
+      "writerSessionsAfter": 0,
+      "scopedArtifactsAfter": 0,
+      "sentinelIntact": true,
+      "teardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    }
+  ],
+  "readOnlyPreflight": {
+    "railwayStagingActiveRegion": "iad",
+    "railwayStagingReplicas": 1,
+    "railwayPendingWork": 0,
+    "supabaseStagingPostgresVersionNum": 170012,
+    "namespaceAndRolePrefixAbsent": true,
+    "preparedTransactions": 0,
+    "providerUsageReadback": null
+  },
+  "cloudIncrementUsd": 0,
+  "managedTestRun": false,
+  "offlineReviewTestsPassed": 17
+}

@@ -1,0 +1,29 @@
+{
+  "currency": "USD",
+  "liveCloudIncrement": 0,
+  "estimateOnly": true,
+  "unit": {
+    "cpuMonthly": 20,
+    "ramGbMonthly": 10,
+    "egressGb": 0.05,
+    "monthDays": 28
+  },
+  "projected": {
+    "instances": 3,
+    "vcpuEach": 1,
+    "ramGbEach": 0.5,
+    "minutesEach": 30,
+    "outboundGb": 0.1
+  },
+  "compute": 0.055804,
+  "egress": 0.005,
+  "total": 0.060804,
+  "providerHardCapVerified": false,
+  "exclusions": [
+    "build cost not yet identified",
+    "billing lag",
+    "current account headroom",
+    "plan minimums",
+    "managed quota not verified"
+  ]
+}

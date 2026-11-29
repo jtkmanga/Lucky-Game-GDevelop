@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `acdfb803-64a3-42b9-8287-c52ebd640a55` exact `56e41aa8`, online Virginia 1/1; Singapore candidate `d8532028-dbbc-4897-a4d0-647ead17788b` REMOVED. Desired metadata ยัง QA/Singapore 2 replicas; flags off, scoped vars blank, skipDeploys, no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** เตรียม private Singapore 20/5 ที่มี deployment ID และตัวหยุดภายนอกพร้อมต้นทุนที่ตรวจได้; local runtime 20/5 + socket/DB cutoff และ watchdog ตอน worker ค้างผ่านอย่างละ 3/3; ยังห้ามใช้ hosted หรือขยาย writer ห้องเดียวเดิม. งบ Singapore $0.05 รอบก่อนใช้จบแล้ว.
+- **งานถัดไป:** ต่อ readback startup/retirement ให้ผูก exact deployment และตรวจวงเงินจริงสำหรับ private Singapore 20/5; การแยก namespace + legacy lock ผ่าน 3/3 ในเครื่อง, offline preflight 17/17; ยังห้ามใช้ hosted หรือขยาย writer ห้องเดียวเดิม. งบ Singapore $0.05 รอบก่อนใช้จบแล้ว.
 
 ---
 
@@ -2465,3 +2465,10 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - [หลักฐานและ patch](qa/P5_MULTI_WATCHDOG_TH.md) **3/3**: 2 native listeners / 20 UID จำลอง / 5 ห้อง / 20 receipts / 80 state frames. หน่วง worker หนึ่งด้วย SIGSTOP หลังจบรอบทอย; ตัวคุม process แยกตัด **5 PostgreSQL sessions ต่อรอบ** ของ worker ตามฐาน/role/app tag ก่อนตัด PID ที่ยืนยันแล้ว. สายสุดท้ายฝั่งค้างหลุด **519–538ms หลัง expiry**; ฝั่งปกติปิดเรียบร้อยที่ intake. Join **501–635ms**, roll p95 **253–254ms** (n=20/รอบ) ไม่ใช่ hosted. Regression ปกติผ่าน 1/1.
 - ทั้งสอง listener ไม่รับสายใหม่, ไม่มี receipt เพิ่มหลัง cutoff; 0 writer sessions / 0 scoped rows ค้างและ sentinel เดิม, cluster/scratch ถูกถอด. ยังไม่ใช่หลักฐานไปถึง Railway API removal เมื่อ partition หรือ DB ล่ม; ไม่เอา PID watchdog ไปใช้จริง. 
 - เพิ่ม **$0**; ไม่ Deploy ไม่แตะ Railway/Supabase/UI v12/main/Production/เงินจริง; รวม **79.20/87.35/55.37** คงเดิม. NEXT: ทำ hosted package แยก scope และยืนยันเส้นทาง owner cutoff, managed Session Pooler, cost cap, rollback ก่อนขออนุมัติ 20/5 ใหม่.
+
+### D15 — เลือก private Singapore 20/5 และทดสอบแยก namespace (29 พ.ย. 2026 เวลาไทย)
+
+- [แผนและผลทดสอบ](qa/p5-private-sg20-d15/README_TH.md): Railway **active** Staging Virginia `acdfb803` / `56e41aa8` 1/1, pending 0; desired config ยัง Singapore 2 ห้าม Redeploy. Supabase Staging 17.12, schema CREATE ทำได้, prepared transactions 0 และ prefix ใหม่ยังไม่มี; read-only ทั้งหมด. ไม่แตะ Production.
+- Projected native runtime (ตรึง hash SQL 5 โมดูลจาก `ac871876`) ใช้ namespace/role/advisory lock ใหม่ **3/3**: 20 สาย/5 ห้อง/20 receipts/80 states ต่อรอบแม้จับ lock เดิมอยู่, deny legacy game/Auth reads, sentinel เดิมไม่เปลี่ยน. Join ครบ **539–639ms**, roll p95 **253ms** (n=20 room-turns/รอบ), 0 scoped rows/session หลัง teardown. Offline preflight **17/17** บนข้อมูลสมมติ; ไม่มี managed proof จากตัวตรวจนี้.
+- เลือก Railway environment แยก private (A/B + runner) กับ namespace ทดสอบใน Supabase Staging เดิม ไม่สร้างฐานถาวรหรือโปรเจกต์ที่สาม. ประมาณ **$0.061** จาก 3 × (1 vCPU/0.5 GB/30min) และ egress 0.1 GB ตามอัตราเผยแพร่; build/usage/วงเงินจริงยังไม่ยืนยัน, ไม่ใช่ hard cap. ของจริงรอบนี้เพิ่ม **$0**, ไม่ Deploy, ไม่เปลี่ยน UI/main/Production/เงินจริง. P0–P6 คงเดิมและรวม **79.20/87.35/55.37**.
+- NEXT: ต่อ verified provider readback (private routes/config, exact deployment removal, fresh Session Pooler) และงบควบคุมจริงก่อนเสนอ scope/approval ใหม่. HOLD สำหรับ hosted 20/100/10K; ไม่ใช้วงเงิน Free4 รอบก่อนซ้ำ.
