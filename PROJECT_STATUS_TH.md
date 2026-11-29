@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [Railway Singapore 1h 100/25 เริ่มจริง](qa/p5-hosted-sustained-readiness/soak-hosted-run.json) รุ่น `61a8c1aa`; พบ 100 sockets / 25 ห้องแล้ว ยังไม่ผ่าน 1h; เจ้าของอนุมัติ $0.50 หนึ่งรอบ รอผลและค่าใช้จ่ายจริง; 10K ยังไม่รัน. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**.
+**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [Railway Singapore 100/25 1h ไม่ผ่าน](qa/p5-hosted-sustained-readiness/SOAK_HOSTED_FAIL_TH.md) รุ่น `61a8c1aa`; 100 sockets / 25 ห้อง, runner หยุด ~5:31; 1,589 receipts ตรง, $0.0022 จาก Dashboard, 3/3 REMOVED. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**; 10K ยังไม่รัน.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `acdfb803-64a3-42b9-8287-c52ebd640a55` exact `56e41aa8`, online Virginia 1/1; Singapore candidate `d8532028-dbbc-4897-a4d0-647ead17788b` REMOVED. Desired metadata ยัง QA/Singapore 2 replicas; flags off, scoped vars blank, skipDeploys, no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** เฝ้ารอบ Railway Singapore 100/25 1h ที่เริ่มจริง แล้วตรวจสถานะปิดทั้ง 3 และผลจาก Supabase Staging แยก; ห้าม deploy ซ้ำด้วยวงเงินรอบนี้.
+- **งานถัดไป:** เก็บรหัสสาเหตุ runner แบบปลอดข้อมูล/ทดสอบ rematch แบบเจาะจง; Supabase QA ชั่วคราว NOLOGIN/0 sessions รอยืนยันลบ. ไม่ deploy ซ้ำด้วยวงเงินเดิม.
 
 ---
 
@@ -2661,3 +2661,11 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - A/B startup ผ่าน healthcheck และตัวอ่าน DB แยกส่ง heartbeat จริง; runner ยืนยัน 100 sockets / 25 ห้อง เมื่อ 2026-11-29T14:28:14.474567790Z. เป็นหลักฐานเริ่มรอบเท่านั้น **ยังไม่ใช่ PASS 60 นาที**.
 - เปิดตัวตัดอิสระก่อน Deploy; เริ่มตัดอย่างช้า 2026-11-29T15:32:45.710Z, ขอบเขตรวม 2026-11-29T15:35:45.710Z. ค่าใช้จ่ายจริงรอ dashboard หลังปิด; ไม่แตะ UI v12/Production/เงินจริง. P0–P6 คงเดิม (รวม 79.20/87.35/55.37).
 - ถัดไป: เก็บหลักฐานครบหรือหยุดเมื่อผิดเงื่อนไข ตรวจค่าใช้จ่ายและ cleanup แล้วบันทึกผล; ห้ามทดสอบซ้ำหรือขยายสเกลก่อนสรุป.
+
+
+## 29 พ.ย. 2026 ICT — ผลรอบ Railway 100/25 1h
+
+ทดสอบจริงบน Railway Singapore Private รุ่น [`61a8c1aa`](https://github.com/jtkmanga/Lucky-Game-GDevelop/commit/61a8c1aa5c4583f338101ab11bd7a6a8b3e92078) ตามขอบเขตหนึ่งรอบ $0.50. เริ่ม 100 sockets / 25 ห้องสำเร็จ; heartbeat สุดท้าย 330.087 วินาที (5:30), 100 sockets, 23 ห้องในช่วงเปลี่ยนแมตช์, resume + skip ตามแผน 3/3. ตัวจำลองหยุดที่ 14:33:39 UTC ด้วยรหัสรวม `SGSOAK_PRIVATE_START_OR_RUN_REFUSED`; ไม่มีรายงานสุดท้ายหรือ latency percentile. ไม่ทราบจุดที่ล้มเหลวแน่ชัด จึงไม่สรุปว่าเป็นคอขวด CPU/DB หรือบั๊กเกม และไม่เรียกว่าผ่าน 60 นาที.
+
+
+ดูรายละเอียด [SOAK_HOSTED_FAIL_TH](qa/p5-hosted-sustained-readiness/SOAK_HOSTED_FAIL_TH.md).

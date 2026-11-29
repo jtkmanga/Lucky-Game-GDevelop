@@ -1,22 +1,262 @@
 {
-  "status": "RUNNING_NOT_ACCEPTED",
-  "release": "61a8c1aa5c4583f338101ab11bd7a6a8b3e92078",
-  "scope": {
-    "projectId": "5d695e45-30fe-4b08-b0d0-0b0d250937eb",
-    "environmentId": "5b20358b-fb67-464d-81db-745898d12136"
+  "outcome": "FAIL_EARLY_RUNNER_EXIT",
+  "sourceSha": "61a8c1aa5c4583f338101ab11bd7a6a8b3e92078",
+  "packageTree": "5e21a58c3e88cd7a27079465ab4ef9b3604c96a0",
+  "startedUtc": "2026-11-29T14:25:45.710Z",
+  "observedReady": {
+    "sockets": 100,
+    "rooms": 25,
+    "heartbeat": "2026-11-29T14:28:14.474567790Z"
   },
-  "deployments": {
-    "a": "de69bc79-1c52-4dc0-8cdb-8c744f593882",
-    "b": "a56446ea-4880-4848-afc7-744de47722b1",
-    "runner": "08331ffd-3603-4cb1-ba39-820c9905c05e"
+  "lastHeartbeatUtc": "2026-11-29T14:33:38.558247556Z",
+  "lastHeartbeatElapsedMs": 330087,
+  "runnerRefusedUtc": "2026-11-29T14:33:39.539661693Z",
+  "terminalCode": "SGSOAK_PRIVATE_START_OR_RUN_REFUSED",
+  "watcherDecision": "STOP_RUNNER_EXITED",
+  "fullDurationReached": false,
+  "latencyFinal": "NOT_REPORTED",
+  "database": {
+    "at": "2026-11-29 14:34:25.928941+00",
+    "roster": 100,
+    "rooms_total": 34,
+    "rooms_playing": 23,
+    "rooms_finished": 11,
+    "revision_sum": "1589",
+    "receipts": 1589,
+    "receipt_budget_used": 1589,
+    "rolls": 1566,
+    "timeouts": 23,
+    "wins": 11,
+    "win_points": 110,
+    "boxes": 9,
+    "box_points": 220,
+    "writer_sessions": 7
   },
-  "approvedUsd": 0.5,
-  "players": 100,
-  "rooms": 25,
-  "observedHeartbeat": "2026-11-29T14:28:14.474567790Z",
-  "observedReadyAfterMs": 6003,
-  "deadline": "2026-11-29T15:35:45.710Z",
-  "hardStop": "2026-11-29T15:32:45.710Z",
-  "dataIntakeStop": "2026-11-29T15:34:11.840Z",
-  "releaseReadiness": 55.37
+  "dbTail": {
+    "turnover_tail": [
+      {
+        "block": "2026-11-29T14:32:55+00:00",
+        "rolls": 18,
+        "skips": 0
+      },
+      {
+        "block": "2026-11-29T14:33:00+00:00",
+        "rolls": 23,
+        "skips": 0
+      },
+      {
+        "block": "2026-11-29T14:33:05+00:00",
+        "rolls": 23,
+        "skips": 0
+      },
+      {
+        "block": "2026-11-29T14:33:10+00:00",
+        "rolls": 21,
+        "skips": 0
+      },
+      {
+        "block": "2026-11-29T14:33:15+00:00",
+        "rolls": 23,
+        "skips": 1
+      },
+      {
+        "block": "2026-11-29T14:33:20+00:00",
+        "rolls": 24,
+        "skips": 0
+      },
+      {
+        "block": "2026-11-29T14:33:25+00:00",
+        "rolls": 24,
+        "skips": 0
+      },
+      {
+        "block": "2026-11-29T14:33:30+00:00",
+        "rolls": 24,
+        "skips": 0
+      },
+      {
+        "block": "2026-11-29T14:33:35+00:00",
+        "rolls": 24,
+        "skips": 0
+      },
+      {
+        "block": "2026-11-29T14:33:55+00:00",
+        "rolls": 0,
+        "skips": 20
+      }
+    ],
+    "finish_times": [
+      {
+        "at": "2026-11-29T14:31:41+00:00",
+        "count": 1
+      },
+      {
+        "at": "2026-11-29T14:32:01+00:00",
+        "count": 1
+      },
+      {
+        "at": "2026-11-29T14:32:13+00:00",
+        "count": 1
+      },
+      {
+        "at": "2026-11-29T14:32:44+00:00",
+        "count": 1
+      },
+      {
+        "at": "2026-11-29T14:32:48+00:00",
+        "count": 1
+      },
+      {
+        "at": "2026-11-29T14:32:59+00:00",
+        "count": 1
+      },
+      {
+        "at": "2026-11-29T14:33:09+00:00",
+        "count": 1
+      },
+      {
+        "at": "2026-11-29T14:33:15+00:00",
+        "count": 1
+      },
+      {
+        "at": "2026-11-29T14:33:26+00:00",
+        "count": 1
+      },
+      {
+        "at": "2026-11-29T14:33:29+00:00",
+        "count": 1
+      },
+      {
+        "at": "2026-11-29T14:33:35+00:00",
+        "count": 1
+      }
+    ]
+  },
+  "serviceMetrics60s": {
+    "a": [
+      {
+        "measurement": "CPU_USAGE",
+        "current": 0,
+        "average": 0.0035018428961748633,
+        "min": 0,
+        "max": 0.03904883333333334,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "MEMORY_USAGE_GB",
+        "current": 0.0487314765,
+        "average": 0.007348403,
+        "min": 0,
+        "max": 0.1128652805,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "NETWORK_TX_GB",
+        "current": 0,
+        "average": 0.0002758989672131148,
+        "min": 0,
+        "max": 0.003267363,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "NETWORK_RX_GB",
+        "current": 0,
+        "average": 0.0023244129999999996,
+        "min": 0,
+        "max": 0.037068313,
+        "sampleCount": 61
+      }
+    ],
+    "b": [
+      {
+        "measurement": "CPU_USAGE",
+        "current": 0.002437616666666667,
+        "average": 0.001901550273224044,
+        "min": 0,
+        "max": 0.02120245,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "MEMORY_USAGE_GB",
+        "current": 0.043783472,
+        "average": 0.006787363491803278,
+        "min": 0,
+        "max": 0.0856684475,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "NETWORK_TX_GB",
+        "current": 0.000101962,
+        "average": 0.0003021609508196721,
+        "min": 0,
+        "max": 0.003776214,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "NETWORK_RX_GB",
+        "current": 0.000044519,
+        "average": 0.0016726782786885244,
+        "min": 0,
+        "max": 0.023798748,
+        "sampleCount": 61
+      }
+    ],
+    "runner": [
+      {
+        "measurement": "CPU_USAGE",
+        "current": 0,
+        "average": 0.0020727398907103827,
+        "min": 0,
+        "max": 0.02732708333333333,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "MEMORY_USAGE_GB",
+        "current": 0.0303155195,
+        "average": 0.004152133024590164,
+        "min": 0,
+        "max": 0.067303283,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "NETWORK_TX_GB",
+        "current": 0,
+        "average": 9.737704918032787e-8,
+        "min": 0,
+        "max": 9.9e-7,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "NETWORK_RX_GB",
+        "current": 0,
+        "average": 9.737704918032787e-8,
+        "min": 0,
+        "max": 9.9e-7,
+        "sampleCount": 61
+      }
+    ]
+  },
+  "usageDashboardUsd": {
+    "a": 0.001,
+    "b": 0.0011,
+    "runner": 0.0001,
+    "total": 0.0022,
+    "invoice": false
+  },
+  "cleanup": {
+    "deployments": "REMOVED 3/3, two complete identity-checked reads",
+    "verifiedUtc": "2026-11-29T14:34:50.796Z",
+    "environment": "deleted, baseline unchanged",
+    "token": "revoked in Railway dashboard",
+    "dbLogin": false,
+    "dbSessions": 0,
+    "dbSchemas": 5,
+    "dbRoles": 2,
+    "dbDrop": "requires Supabase confirmation; previous card expired"
+  },
+  "progress": {
+    "code": 79.2,
+    "test": 87.35,
+    "launch": 55.37
+  }
 }
