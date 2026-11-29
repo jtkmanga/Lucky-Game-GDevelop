@@ -1,0 +1,315 @@
+{
+  "status": "PASS",
+  "sha": "6e690d4df47920535e0f8791bd6286f691ceba9b",
+  "environmentId": "2a8241dc-6ac3-4a1f-98cd-74a5cdc382df",
+  "region": "asia-southeast1-eqsg3a",
+  "approvedUsd": 0.05,
+  "limits": {
+    "players": 8,
+    "activeRooms": 2,
+    "totalRooms": 4,
+    "temporaryServices": 3,
+    "replicas": 1,
+    "vCPUPerService": 1,
+    "memoryBytesPerService": 500000000,
+    "restart": "NEVER",
+    "runnerSeconds": 120,
+    "watchdogCutoffAt": "2026-11-29T14:02:33.727Z"
+  },
+  "runner": {
+    "runner": {
+      "status": "SUCCESS",
+      "id": "986078f3-8f79-4a0b-a79f-8b0756cd8f29",
+      "createdAt": "2026-11-29T13:58:57.022Z",
+      "regions": [
+        "asia-southeast1-eqsg3a"
+      ],
+      "url": null
+    },
+    "out": {
+      "finishedMatches": 2,
+      "rematches": 2,
+      "rollsByMatch": [
+        103,
+        67
+      ],
+      "rematchMs": [
+        275,
+        277
+      ],
+      "durationMs": 33616,
+      "stateFrames": 688,
+      "rollRoomMs": {
+        "n": 172,
+        "p95": 389,
+        "p99": 393,
+        "max": 399
+      },
+      "diceHistogram": [
+        22,
+        25,
+        32,
+        26,
+        36,
+        31
+      ]
+    },
+    "excerpts": [
+      {
+        "message": "SGN8_RUNNER_RESULT {\"finishedMatches\":2,\"rematches\":2,\"rollsByMatch\":[103,67],\"rematchMs\":[275,277],\"durationMs\":33616,\"stateFrames\":688,\"rollRoomMs\":{\"n\":172,\"p95\":389,\"p99\":393,\"max\":399},\"diceHistogram\":[22,25,32,26,36,31]}",
+        "timestamp": "2026-11-29T14:00:09.920263827Z"
+      }
+    ]
+  },
+  "db": {
+    "roster": 8,
+    "players": 8,
+    "rooms": 4,
+    "finished": 2,
+    "active1": 2,
+    "revisions": 172,
+    "rolls": 172,
+    "receipts": 172,
+    "budget_used": 172,
+    "wins": 2,
+    "boxes": 1,
+    "awards": 3,
+    "waiting": 0,
+    "pending": 0,
+    "old_bindings": 0
+  },
+  "dbTeardown": {
+    "schemas": 0,
+    "roles": 0,
+    "sessions": 0
+  },
+  "provider": {
+    "removed": [
+      {
+        "id": "986078f3-8f79-4a0b-a79f-8b0756cd8f29",
+        "serviceId": "36fa9fbf-7e01-4548-9aa1-3ed88860c19d",
+        "status": "REMOVED",
+        "createdAt": "2026-11-29T13:58:57.022Z",
+        "updatedAt": "2026-11-29T14:01:04.285Z",
+        "regions": [
+          "asia-southeast1-eqsg3a"
+        ],
+        "url": null,
+        "sha": "6e690d4df47920535e0f8791bd6286f691ceba9b"
+      },
+      {
+        "id": "025d01b8-9133-499b-8c87-fef75e203656",
+        "serviceId": "63f9f2ff-ea5b-42f2-905d-7600e585c196",
+        "status": "REMOVED",
+        "createdAt": "2026-11-29T13:58:02.323Z",
+        "updatedAt": "2026-11-29T14:01:26.387Z",
+        "regions": [
+          "asia-southeast1-eqsg3a"
+        ],
+        "url": null,
+        "sha": "6e690d4df47920535e0f8791bd6286f691ceba9b"
+      },
+      {
+        "id": "b3f6ce02-24b7-4983-8801-3c4775bd981e",
+        "serviceId": "40b5d61d-a7aa-414c-8e09-7a85c09c8aa6",
+        "status": "REMOVED",
+        "createdAt": "2026-11-29T13:58:02.311Z",
+        "updatedAt": "2026-11-29T14:01:16.758Z",
+        "regions": [
+          "asia-southeast1-eqsg3a"
+        ],
+        "url": null,
+        "sha": "6e690d4df47920535e0f8791bd6286f691ceba9b"
+      }
+    ],
+    "teardown": {
+      "remainingEnvironments": 2,
+      "remainingServices": 2,
+      "baseline": {
+        "id": "acdfb803-64a3-42b9-8287-c52ebd640a55",
+        "sha": "56e41aa8b6d70fc024e59d97bcad47de6a558f88",
+        "status": "SUCCESS",
+        "regions": [
+          "iad"
+        ]
+      },
+      "revoked": true,
+      "environmentDeleted": true
+    },
+    "metrics": [
+      [
+        "a",
+        [
+          {
+            "measurement": "CPU_USAGE",
+            "current": 0.0021554499999999997,
+            "average": 0.00019269426229508196,
+            "min": 0,
+            "max": 0.0095989,
+            "sampleCount": 61
+          },
+          {
+            "measurement": "MEMORY_USAGE_GB",
+            "current": 0.076824576,
+            "average": 0.0029068506393442623,
+            "min": 0,
+            "max": 0.100493313,
+            "sampleCount": 61
+          },
+          {
+            "measurement": "NETWORK_RX_GB",
+            "current": 0.000001296,
+            "average": 2.5718032786885246e-7,
+            "min": 0,
+            "max": 0.000014392,
+            "sampleCount": 61
+          },
+          {
+            "measurement": "NETWORK_TX_GB",
+            "current": 0.000004164,
+            "average": 2.4132786885245904e-7,
+            "min": 0,
+            "max": 0.000010557,
+            "sampleCount": 61
+          }
+        ]
+      ],
+      [
+        "b",
+        [
+          {
+            "measurement": "CPU_USAGE",
+            "current": 0.00233995,
+            "average": 0.0001740893442622951,
+            "min": 0,
+            "max": 0.0082795,
+            "sampleCount": 61
+          },
+          {
+            "measurement": "MEMORY_USAGE_GB",
+            "current": 0.084676607,
+            "average": 0.0031654469672131144,
+            "min": 0,
+            "max": 0.108415658,
+            "sampleCount": 61
+          },
+          {
+            "measurement": "NETWORK_RX_GB",
+            "current": 0.000001296,
+            "average": 2.5295081967213113e-7,
+            "min": 0,
+            "max": 0.000014134,
+            "sampleCount": 61
+          },
+          {
+            "measurement": "NETWORK_TX_GB",
+            "current": 0.000004164,
+            "average": 2.2426229508196723e-7,
+            "min": 0,
+            "max": 0.000009516,
+            "sampleCount": 61
+          }
+        ]
+      ],
+      [
+        "runner",
+        [
+          {
+            "measurement": "CPU_USAGE",
+            "current": 0,
+            "average": 0,
+            "min": 0,
+            "max": 0,
+            "sampleCount": 61
+          },
+          {
+            "measurement": "MEMORY_USAGE_GB",
+            "current": 0,
+            "average": 0,
+            "min": 0,
+            "max": 0,
+            "sampleCount": 61
+          },
+          {
+            "measurement": "NETWORK_RX_GB",
+            "current": 5.94e-7,
+            "average": 9.737704918032788e-9,
+            "min": 0,
+            "max": 5.94e-7,
+            "sampleCount": 61
+          },
+          {
+            "measurement": "NETWORK_TX_GB",
+            "current": 5.94e-7,
+            "average": 9.737704918032788e-9,
+            "min": 0,
+            "max": 5.94e-7,
+            "sampleCount": 61
+          }
+        ]
+      ]
+    ]
+  },
+  "cost": {
+    "dashboardServiceUsd": {
+      "a": 0.0001,
+      "b": 0.0001,
+      "runner": 0
+    },
+    "dashboardSumUsd": 0.0002,
+    "confirmedInvoice": false,
+    "trialBeforeUsd": 4.95,
+    "trialAfterUsd": 4.95,
+    "creationToRemovalSummedSeconds": 525.774,
+    "conservativeModelUsd": 0.02020801295
+  },
+  "percentages": {
+    "fields": [
+      "code",
+      "test",
+      "launch"
+    ],
+    "P0_P6": [
+      [
+        100,
+        100,
+        null
+      ],
+      [
+        90,
+        95,
+        80
+      ],
+      [
+        90,
+        98,
+        65
+      ],
+      [
+        88,
+        98,
+        46
+      ],
+      [
+        76,
+        95,
+        77
+      ],
+      [
+        99,
+        99,
+        30
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "aggregate": [
+      79.2,
+      87.35,
+      55.37
+    ]
+  }
+}
