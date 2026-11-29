@@ -2560,3 +2560,8 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 
 - [หลักฐาน preflight, เวลา และ cleanup](qa/p5-private-sg20-d15/HOSTED_PREFLIGHT_2026-11-29_TH.md): รุ่น `b1831f81` เป้าหมายเดิม. เจ้าของยืนยันการ์ดและวงเงิน **$0.25** แล้ว. Connector และ Railway dashboard ไม่สร้าง deployment; source ยังคงว่าง และ Connect Repo ค้นชื่อจริงไม่พบ. ยังไม่เริ่ม runner, TLS hosted, หรือทดสอบประสิทธิภาพ; readiness **79.20/87.35/55.37** คงเดิม.
 - Verified cleanup: Supabase Staging QA schemas/roles/sessions = **0/0/0**; Railway ลบ 3 services/QA environment ชั่วคราวและเพิกถอน token, Staging เดิม **1/1** ไม่มี pending. ค่าใช้จ่ายรอบ QA ที่พบ **$0**, Trial แสดง **$4.95** ไม่เปลี่ยน. ไม่แตะ Production, UI v12, main หรือเงินจริง. ขั้นถัดไปแก้การมองเห็น repo ของ Railway GitHub App ก่อนเปิดรอบใหม่ในวงเงินเดิม; ไม่ใช้การ์ดเก่า.
+
+### D15 — Railway Singapore 20/5: GitHub เชื่อมแล้ว; build ถูก config เก่า override (29 พ.ย. 2026 เวลาไทย)
+
+- [ผลและแผนแก้](qa/p5-private-sg20-d15/BUILD_R2_2026-11-29_TH.md): Dashboard เห็น repo หลังเจ้าของติดตั้ง App; source-only patch สร้าง deployment ของ A/B ตรง `b1831f81`, ทั้งคู่ `FAILED` ระหว่าง build จาก root `railway.json` ที่เรียก Python สำหรับระบบเดิม, exit 127. ไม่มี container ทำงาน/ไม่เริ่ม runner, 0 ผู้เล่นและไม่มี latency. เครดิต Trial ยัง $4.95; ไม่พบ compute/egress QA. Supabase แยกถูกล้าง 0/0/0, environment/token ลบ, Staging เดิม 1/1, Production/UI v12/เงินจริงไม่เปลี่ยน. รวม **79.20/87.35/55.37** เดิม.
+- พร้อม QA SHA `d95cbb2435f2a969f93096b3fad37e58d0869401` ซึ่งลบเฉพาะ root config เก่า; tree ของ private bundle ตรงเดิมทุก byte. ไม่ link/deploy รุ่นใหม่นอก SHA เดิมจนกว่าจะยืนยัน revision ที่แก้. วงเงิน **$0.25 เดิม** ไม่ขอซ้ำ.
