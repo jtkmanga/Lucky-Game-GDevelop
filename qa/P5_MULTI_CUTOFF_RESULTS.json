@@ -1,0 +1,88 @@
+{
+  "runtime": "ac871876e45b3885de3ee8f6719e414c5073c5b8",
+  "scope": "loopback / synthetic Auth / disposable PostgreSQL 17.12",
+  "cloudIncrementUSD": 0,
+  "runs": [
+    {
+      "clients": 20,
+      "rooms": 5,
+      "receipts": 20,
+      "frames": 80,
+      "readyMs": 652,
+      "rollDeliveryMs": {
+        "n": 20,
+        "p50": 251,
+        "p95": 253,
+        "max": 254
+      },
+      "closeCodes": [
+        1001
+      ],
+      "lastCloseAfterIntakeMs": 7,
+      "lateHandshakesDenied": 2,
+      "drainNewWriteDenied": true,
+      "lateDbWriteDenied": true,
+      "writerSessionsAfter": 0,
+      "scopedArtifactsAfter": 0,
+      "sentinelIntact": true,
+      "clusterTeardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    },
+    {
+      "clients": 20,
+      "rooms": 5,
+      "receipts": 20,
+      "frames": 80,
+      "readyMs": 556,
+      "rollDeliveryMs": {
+        "n": 20,
+        "p50": 103,
+        "p95": 255,
+        "max": 255
+      },
+      "closeCodes": [
+        1001
+      ],
+      "lastCloseAfterIntakeMs": 32,
+      "lateHandshakesDenied": 2,
+      "drainNewWriteDenied": true,
+      "lateDbWriteDenied": true,
+      "writerSessionsAfter": 0,
+      "scopedArtifactsAfter": 0,
+      "sentinelIntact": true,
+      "clusterTeardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    },
+    {
+      "clients": 20,
+      "rooms": 5,
+      "receipts": 20,
+      "frames": 80,
+      "readyMs": 525,
+      "rollDeliveryMs": {
+        "n": 20,
+        "p50": 151,
+        "p95": 253,
+        "max": 253
+      },
+      "closeCodes": [
+        1001
+      ],
+      "lastCloseAfterIntakeMs": 7,
+      "lateHandshakesDenied": 2,
+      "drainNewWriteDenied": true,
+      "lateDbWriteDenied": true,
+      "writerSessionsAfter": 0,
+      "scopedArtifactsAfter": 0,
+      "sentinelIntact": true,
+      "clusterTeardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    }
+  ]
+}
