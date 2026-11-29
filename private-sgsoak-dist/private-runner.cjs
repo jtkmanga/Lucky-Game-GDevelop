@@ -3,7 +3,14 @@ const {isDeepStrictEqual}=require('node:util'),{performance}=require('node:perf_
 const {once,setMaxListeners}=require('node:events'),{WebSocket}=require('ws');
 const {setTimeout:sleep}=require('node:timers/promises');
 const {coverage}=require('./soak-coverage.cjs'),{createReport}=require('./soak-windows.cjs');
-const hour=3600000,interval=5000;
+const {failureSummary,frameFailure}=require('./soak-failure.cjs');
+const hour=3600000,interval=5000,rematchFrameGap=150;
+function rematchDelay(players,now){
+ // The listener intentionally drops messages <100ms apart on the same
+ // socket. A fast winning roll can return before that window expires.
+ // Preserve the server limit: pace the first new join once, never resend it.
+ return Math.max(0,rematchFrameGap-(now-Math.max(...players.map(c=>c.lastOutboundAt??-Infinity))));
+}
 const uidPattern=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 let used=false;
 async function runSoak(m,auth,fixture){
@@ -17,10 +24,11 @@ async function runSoak(m,auth,fixture){
  const control=new AbortController(),signal=control.signal;setMaxListeners(130,signal);
  const clients=[],report=createReport(),traffic=coverage();
  const boot=performance.now();
+ let failurePhase='opening',failureDispatchAt,phase='opening',pendingRematches=0;
  let activeAt,cutoff,heartbeat,hard,activeRooms=0,finishes=0,rematches=0,reconnects=0,skips=0,rematchChain=Promise.resolve(), ending=false;
  const elapsed=()=>performance.now()-activeAt;
  const withinWindow=()=>!ending&&!signal.aborted&&elapsed()<duration;
- function fail(code){if(!signal.aborted)control.abort(Error(code));}
+ function fail(code,at=phase,dispatchAt){if(!signal.aborted){failurePhase=at;failureDispatchAt=dispatchAt;control.abort(typeof code==='string'?Error(code):code);}}
  function delay(ms){return sleep(ms,undefined,{signal});}
  function sample(){
   if(!withinWindow())return;
@@ -30,9 +38,9 @@ async function runSoak(m,auth,fixture){
   if(n+plannedReconnects!==100)fail('SOAK_CONNECTIVITY_LOSS');
  }
  function frame(c,p){
-  if(!p||typeof p.type!=='string'||p.type==='error')return fail('SOAK_SERVER_REFUSED');
+  const failure=frameFailure(p);if(failure)return fail(failure,c.intentPhase,c.lastOutboundAt);
   if(p.type!=='state')return;
-  if(c.inbox.length>=5)return fail('SOAK_INBOX_OVERFLOW');
+  if(c.inbox.length>=5)return fail('SOAK_INBOX_OVERFLOW',c.intentPhase,c.lastOutboundAt);
   c.inbox.push(p);
  }
  async function wire(c){
@@ -44,6 +52,7 @@ async function runSoak(m,auth,fixture){
   ws.on('message',raw=>{if(c.ws===ws)try{frame(c,JSON.parse(raw.toString()));}catch{fail('SOAK_BAD_FRAME');}});
   await once(ws,'open',{signal});return c;
  }
+ function sendIntent(c,body,at){c.intentPhase=at;c.lastOutboundAt=performance.now();c.ws.send(body);}
  async function open(uid,i){
   const c={uid,side:i%2?'b':'a',inbox:[],name:'QA player '+(i+1),planned:false};clients.push(c);
   return wire(c);
@@ -68,7 +77,7 @@ async function runSoak(m,auth,fixture){
    throw Error('SOAK_STATE_DIVERGENCE');
  }
  async function join(sockets,excluded=new Set()){
-  for(const c of sockets)c.ws.send(JSON.stringify({type:'join',mode:'free',name:c.name,accessToken:auth.issue(c.uid,c.side)}));
+  for(const c of sockets)sendIntent(c,JSON.stringify({type:'join',mode:'free',name:c.name,accessToken:auth.issue(c.uid,c.side)}),excluded.size?'rematch':'initial-join');
   const initial=await Promise.all(sockets.map(c=>take(c,p=>p.event?.type==='start'&&!excluded.has(p.roomId)&&p.revision===0)));
   const groups=new Map();
   initial.forEach((p,i)=>{
@@ -85,7 +94,7 @@ async function runSoak(m,auth,fixture){
   const sent=elapsed(),done=traffic.scheduleRoll(sent),prev=r.last,actor=prev.game.current;
   try{
    if(!Number.isInteger(actor)||actor<0||actor>3)throw Error('SOAK_ACTOR');
-   r.players[actor].ws.send('{"type":"roll"}');
+   sendIntent(r.players[actor],'{"type":"roll"}','roll');
    const packets=await Promise.all(r.players.map(c=>take(c,p=>p.roomId===r.id&&p.revision===prev.revision+1&&p.event?.type==='roll')));
    const one=packets[0],dice=one.event.dice;
    if(!Number.isInteger(dice)||dice<1||dice>6||one.event.actor!==actor||!isDeepStrictEqual(one.game.board,prev.game.board))
@@ -115,7 +124,7 @@ async function runSoak(m,auth,fixture){
    finally{clearTimeout(timer);}
    sample();
    await wire(c);
-   c.ws.send(JSON.stringify({type:'join',mode:'free',name:c.name,resumeRoomId:r.id,accessToken:auth.issue(c.uid,c.side,r.id)}));
+   sendIntent(c,JSON.stringify({type:'join',mode:'free',name:c.name,resumeRoomId:r.id,accessToken:auth.issue(c.uid,c.side,r.id)}),'resume');
    const resumed=await take(c,x=>x.event?.type==='resume'&&x.roomId===r.id&&x.revision===p.revision,6200);
    check(p.game,resumed,'live');
    if(resumed.seat!==seat||resumed.deadline!==p.deadline)throw Error('SOAK_RESUME_DIVERGENCE');
@@ -139,33 +148,37 @@ async function runSoak(m,auth,fixture){
   while(withinWindow()){
    await delay(cadence);
    if(!withinWindow())return;
-   await turn(r);
+   try{await turn(r);}catch(e){fail(e,'roll',Math.max(...r.players.map(c=>c.lastOutboundAt??-Infinity)));throw e;}
    if(!r.last.game.over){
     const due=loopback?(fixture?.exercise===true&&index===0):elapsed()>=45000+index*120000;
-    if(!exercised&&due){await exercise(r);exercised=true;}
+    if(!exercised&&due){try{await exercise(r);}catch(e){fail(e,'resume');throw e;}exercised=true;}
     continue;
    }
    activeRooms--;finishes++;
-   const previous=r;
+   const previous=r;pendingRematches++;
    const job=rematchChain.then(async()=>{
     if(!withinWindow())return null;
-    const t=elapsed(),[g,...extra]=await join(previous.players,new Set([previous.id]));
+    const t=elapsed(),wait=rematchDelay(previous.players,performance.now());
+    if(wait>0)await delay(Math.ceil(wait));
+    if(!withinWindow())return null;
+    const [g,...extra]=await join(previous.players,new Set([previous.id]));
     if(!g||extra.length)throw Error('SOAK_REMATCH_GROUP');
     activeRooms++;rematches++;
     const at=elapsed();if(at<duration)report.add({kind:'rematch',atMs:at,latencyMs:at-t});
     return g;
-   });
+   }).finally(()=>{pendingRematches--;});
    rematchChain=job.catch(()=>{});
-   r=await job;if(!r)return;
+   try{r=await job;}catch(e){fail(e,'rematch',Math.max(...previous.players.map(c=>c.lastOutboundAt??-Infinity)));throw e;}if(!r)return;
   }
  }
  try{
   hard=setTimeout(()=>fail('SOAK_BOOT_DEADLINE'),20000);
   const sockets=await Promise.all(m.roster.map(open));
+  phase='initial-join';
   const initial=await join(sockets);
   clearTimeout(hard);
   if(initial.length!==25)throw Error('SOAK_ROOM_COUNT');
-  activeRooms=25;activeAt=performance.now();
+  activeRooms=25;activeAt=performance.now();phase='play';
   if(m.intake-Date.now()<duration+3000)throw Error('SOAK_INTAKE_TOO_SHORT');
   const allReadyMs=Math.ceil(activeAt-boot);
   sample();
@@ -176,14 +189,22 @@ async function runSoak(m,auth,fixture){
    }catch{fail('SOAK_TELEMETRY');}
   },2000);
   // End new work at the configured duration, then drain in-flight actions.
-  cutoff=setTimeout(()=>{ending=true;},duration);
+  cutoff=setTimeout(()=>{ending=true;phase='drain';},duration);
   hard=setTimeout(()=>fail('SOAK_DRAIN_DEADLINE'),duration+12000);
   await Promise.all(initial.map(lifecycle));signal.throwIfAborted();
   return {run:m.run,durationMs:duration,allReadyMs,attempts:clients.length,initialRooms:25,finishes,rematches,reconnects,skips,
    coverage:traffic.snapshot(),latency:report.snapshot()};
+ }catch(e){
+  if(!loopback)console.error('SGSOAK_RUNNER_FAILURE '+JSON.stringify({run:m.run,...failureSummary({
+   reason:signal.reason??e,phase:signal.aborted?failurePhase:phase,
+   elapsedMs:Math.floor(activeAt===undefined?performance.now()-boot:elapsed()),
+   sinceDispatchMs:Number.isFinite(failureDispatchAt)?Math.floor(performance.now()-failureDispatchAt):null,
+   activeRooms,finishes,rematches,pendingRematches,reconnects,skips,coverage:traffic.snapshot(),latency:report.snapshot()
+  })}));
+  throw e;
  }finally{
   ending=true;clearInterval(heartbeat);clearTimeout(cutoff);clearTimeout(hard);
   control.abort();for(const c of clients)c.ws.terminate();
  }
 }
-module.exports={runSoak};
+module.exports={runSoak,rematchDelay};
