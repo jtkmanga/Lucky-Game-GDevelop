@@ -1,0 +1,28 @@
+{
+  "additionalUsd": 0,
+  "pass": 1,
+  "players": 8,
+  "listeners": 2,
+  "initialRooms": 2,
+  "rematches": 1,
+  "stoppedAtReceipts": 3,
+  "deniedPostCapRolls": 2,
+  "winPoints": 10,
+  "supervisor": {
+    "reason": "STOP_NO_DURABLE_PROGRESS",
+    "checks": 23,
+    "ticks": 22,
+    "lastReceipts": 3,
+    "escalated": false,
+    "exit": {
+      "code": 0,
+      "signal": null
+    },
+    "childStopped": true
+  },
+  "zero": {
+    "schemas": 0,
+    "roles": 0,
+    "sessions": 0
+  }
+}
