@@ -1,0 +1,62 @@
+{
+  "node": "24.22.3",
+  "postgres": "17.12",
+  "scope": "DB-only/loopback",
+  "cloudIncrementUSD": 0,
+  "runs": [
+    {
+      "writerSessions": 2,
+      "rooms": 5,
+      "seats": 20,
+      "receipts": 20,
+      "allocateMs": 4.22,
+      "remainingRollBatchMs": 3,
+      "blockedAtCutoff": 2,
+      "postCutoffWrites": 0,
+      "retiredSessions": 2,
+      "remainingWriterSessions": 0,
+      "scopedRowsAfterCleanup": 0,
+      "sentinelIntact": true,
+      "teardown": {
+        "clusterStopped": true,
+        "scratchRemoved": true
+      }
+    },
+    {
+      "writerSessions": 2,
+      "rooms": 5,
+      "seats": 20,
+      "receipts": 20,
+      "allocateMs": 4.11,
+      "remainingRollBatchMs": 2.9,
+      "blockedAtCutoff": 2,
+      "postCutoffWrites": 0,
+      "retiredSessions": 2,
+      "remainingWriterSessions": 0,
+      "scopedRowsAfterCleanup": 0,
+      "sentinelIntact": true,
+      "teardown": {
+        "clusterStopped": true,
+        "scratchRemoved": true
+      }
+    },
+    {
+      "writerSessions": 2,
+      "rooms": 5,
+      "seats": 20,
+      "receipts": 20,
+      "allocateMs": 5.72,
+      "remainingRollBatchMs": 5.12,
+      "blockedAtCutoff": 2,
+      "postCutoffWrites": 0,
+      "retiredSessions": 2,
+      "remainingWriterSessions": 0,
+      "scopedRowsAfterCleanup": 0,
+      "sentinelIntact": true,
+      "teardown": {
+        "clusterStopped": true,
+        "scratchRemoved": true
+      }
+    }
+  ]
+}
