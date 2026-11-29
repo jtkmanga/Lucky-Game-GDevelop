@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** Free4 Singapore จริงผ่านเล่นข้าม replica 2+2 และทอย 4 ตา; ถึงกระดานครบ 1.889–3.064s แต่ผลเวลาอย่างเป็นทางการยัง INCONCLUSIVE (กรอบกดกว้าง 1.067s เกิน 1.000s). คืน Virginia และล้าง writer แล้ว. เลือก Singapore สำหรับการตรวจรับถัดไป; local ramp คุมเพดานก่อน handshake 20→100 ผ่าน 3/3 พร้อมห้องจบเองตัวอย่าง 3/3; writer แยก 20 ที่นั่ง/5 ห้องผ่าน DB-only 3/3 ยังไม่ใช่ hosted. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**.
+**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [Railway Singapore Private 20/5 ผ่าน](qa/p5-private-sg20-d15/HOSTED_PASS_TH.md) รุ่น `d95cbb24`: 20 ผู้เล่นจำลอง, 5 ห้อง, 20 committed receipts, 80 states; join 1,244ms, roll p95 396ms; ปิดครบ 3 deployments และ Supabase QA 0/0/0. [เริ่มเตรียม gate 100/25 offline](qa/p5-hosted-100-readiness/README_TH.md) ไม่ขยาย hosted หรืองบอัตโนมัติ. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `acdfb803-64a3-42b9-8287-c52ebd640a55` exact `56e41aa8`, online Virginia 1/1; Singapore candidate `d8532028-dbbc-4897-a4d0-647ead17788b` REMOVED. Desired metadata ยัง QA/Singapore 2 replicas; flags off, scoped vars blank, skipDeploys, no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** ทดสอบ Railway Singapore แบบ private 1 instance แล้ว: exact dashboard Remove ผ่าน, no active/route/pending; ต่อชั้น API controller แบบ scoped และยืนยัน Session Pooler ก่อนเปิด hosted 20/5; ยังห้ามใช้ hosted หรือขยาย writer ห้องเดียวเดิม. งบ Singapore $0.05 รอบก่อนใช้จบแล้ว.
+- **งานถัดไป:** [เตรียม candidate สำหรับ 100/25](qa/p5-hosted-100-readiness/README_TH.md) โดยใช้ผล 20/5 ที่ผ่านแล้ว; ไม่ rerun 20, ไม่เปิด hosted เพิ่มจนมี scope/งบใหม่.
 
 ---
 
@@ -2565,3 +2565,8 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 
 - [ผลและแผนแก้](qa/p5-private-sg20-d15/BUILD_R2_2026-11-29_TH.md): Dashboard เห็น repo หลังเจ้าของติดตั้ง App; source-only patch สร้าง deployment ของ A/B ตรง `b1831f81`, ทั้งคู่ `FAILED` ระหว่าง build จาก root `railway.json` ที่เรียก Python สำหรับระบบเดิม, exit 127. ไม่มี container ทำงาน/ไม่เริ่ม runner, 0 ผู้เล่นและไม่มี latency. เครดิต Trial ยัง $4.95; ไม่พบ compute/egress QA. Supabase แยกถูกล้าง 0/0/0, environment/token ลบ, Staging เดิม 1/1, Production/UI v12/เงินจริงไม่เปลี่ยน. รวม **79.20/87.35/55.37** เดิม.
 - พร้อม QA SHA `d95cbb2435f2a969f93096b3fad37e58d0869401` ซึ่งลบเฉพาะ root config เก่า; tree ของ private bundle ตรงเดิมทุก byte. ไม่ link/deploy รุ่นใหม่นอก SHA เดิมจนกว่าจะยืนยัน revision ที่แก้. วงเงิน **$0.25 เดิม** ไม่ขอซ้ำ.
+
+### D15 — Private Singapore 20/5 ผ่านบน `d95cbb24`
+
+- [Hosted evidence](qa/p5-private-sg20-d15/HOSTED_PASS_TH.md): 20/5, 80 states, 20 receipts, 0 scores/queue; 1,244ms join และ p95 396ms/20 room-turns. Dashboard รวม $0.0002 ณ เวลาวัด; model เผื่อ $0.01777. 3/3 removed และ scope DB ล้างครบ. ไม่เปิดสาธารณะ ไม่แตะ Production/UI v12/เงินจริง.
+- P0–P6 (โค้ด/ทดสอบ/พร้อมจริง): **100/100/n/a, 90/95/80, 90/98/65, 88/98/46, 76/95/77, 99/99/30, 0/0/0**; รวม **79.20/87.35/55.37**. ปิดย่อย 20/5 แล้ว แต่ยังไม่เปลี่ยนเกณฑ์พร้อมเปิดจริง P5 (ต้องมีผล level 100 และ sustained); ไม่ตีความเป็น 100 CCU. เริ่ม [100 gate source audit](qa/p5-hosted-100-readiness/README_TH.md) แล้ว พบข้อจำกัด 10 ต่อ listener / 20 roster / 5 ห้องในรุ่นเดิม.

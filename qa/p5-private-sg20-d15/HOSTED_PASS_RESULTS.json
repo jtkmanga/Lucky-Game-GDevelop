@@ -1,0 +1,214 @@
+{
+  "releaseSha": "d95cbb2435f2a969f93096b3fad37e58d0869401",
+  "region": "asia-southeast1-eqsg3a",
+  "private": true,
+  "runner": {
+    "attempts": 20,
+    "rooms": 5,
+    "frames": 80,
+    "readyMs": 1244,
+    "rollP95Ms": 396
+  },
+  "rollRoomTurnSamples": 20,
+  "dbProof": {
+    "rooms": 5,
+    "rooms_exact": 5,
+    "distinct_seats": 20,
+    "receipts": 20,
+    "all_receipts": 20,
+    "score_events": 0,
+    "pending_commands": 0,
+    "pending_players": 0
+  },
+  "providerMetrics60Second": {
+    "a": [
+      {
+        "measurement": "CPU_USAGE",
+        "current": 0.013798649999999999,
+        "average": 0.00042110819672131145,
+        "min": 0,
+        "max": 0.013798649999999999,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "MEMORY_USAGE_GB",
+        "current": 0.0706994325,
+        "average": 0.00317807762295082,
+        "min": 0,
+        "max": 0.1231633025,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "NETWORK_TX_GB",
+        "current": 0.000326477,
+        "average": 0.000005602459016393442,
+        "min": 0,
+        "max": 0.000326477,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "NETWORK_RX_GB",
+        "current": 0.000196654,
+        "average": 0.0000034834262295081966,
+        "min": 0,
+        "max": 0.000196654,
+        "sampleCount": 61
+      }
+    ],
+    "b": [
+      {
+        "measurement": "CPU_USAGE",
+        "current": 0.005404266666666667,
+        "average": 0.00044619426229508194,
+        "min": 0,
+        "max": 0.01152605,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "MEMORY_USAGE_GB",
+        "current": 0.047148335,
+        "average": 0.0036923947131147546,
+        "min": 0,
+        "max": 0.105922158,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "NETWORK_TX_GB",
+        "current": 0.000103548,
+        "average": 0.000005979967213114754,
+        "min": 0,
+        "max": 0.000251658,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "NETWORK_RX_GB",
+        "current": 0.000048414,
+        "average": 0.0000031993278688524598,
+        "min": 0,
+        "max": 0.000132482,
+        "sampleCount": 61
+      }
+    ],
+    "runner": [
+      {
+        "measurement": "CPU_USAGE",
+        "current": 0,
+        "average": 0,
+        "min": 0,
+        "max": 0,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "MEMORY_USAGE_GB",
+        "current": 0,
+        "average": 0,
+        "min": 0,
+        "max": 0,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "NETWORK_TX_GB",
+        "current": 0,
+        "average": 0,
+        "min": 0,
+        "max": 0,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "NETWORK_RX_GB",
+        "current": 0,
+        "average": 0,
+        "min": 0,
+        "max": 0,
+        "sampleCount": 61
+      }
+    ]
+  },
+  "sampledUsageWarning": "Short runtime may be missed; zeros include idle window.",
+  "readiness": [
+    {
+      "id": "52f42a50-b8de-4375-8fb0-53fd8388706e",
+      "status": "SUCCESS",
+      "sha": "d95cbb2435f2a969f93096b3fad37e58d0869401",
+      "service": "cab33aa9-9b5e-4401-a2f1-946a3762e21a",
+      "regions": [
+        "asia-southeast1-eqsg3a"
+      ],
+      "url": null,
+      "createdAt": "2026-11-29T12:52:03.684Z",
+      "updatedAt": "2026-11-29T12:52:45.758Z"
+    },
+    {
+      "id": "459949e5-bb96-4068-9c0f-f900ecedd942",
+      "status": "SUCCESS",
+      "sha": "d95cbb2435f2a969f93096b3fad37e58d0869401",
+      "service": "18993552-8df9-4cef-8779-57fc64c6387c",
+      "regions": [
+        "asia-southeast1-eqsg3a"
+      ],
+      "url": null,
+      "createdAt": "2026-11-29T12:52:03.683Z",
+      "updatedAt": "2026-11-29T12:52:45.347Z"
+    },
+    {
+      "id": "8ba3dbb2-7a52-4cd4-9f36-cffff22cba1c",
+      "status": "SUCCESS",
+      "sha": "d95cbb2435f2a969f93096b3fad37e58d0869401",
+      "service": "817d83e5-58bc-4978-931f-53f146364cc5",
+      "regions": [
+        "asia-southeast1-eqsg3a"
+      ],
+      "url": null,
+      "createdAt": "2026-11-29T12:53:07.150Z",
+      "updatedAt": "2026-11-29T12:53:47.491Z"
+    }
+  ],
+  "approvedTotalUSD": 0.25,
+  "cost": {
+    "dashboardUsdByService": {
+      "a": 0.0001,
+      "b": 0.0001,
+      "runner": 0
+    },
+    "sumDisplayedUsd": 0.0002,
+    "trialRemainingDisplayUsd": 4.95,
+    "conservativeWindowModelUsd": 0.01777,
+    "modelIncludesBuildTimeAndEgressAllowance": true,
+    "invoiceSettled": false
+  },
+  "exactRemoved": [
+    {
+      "id": "8ba3dbb2-7a52-4cd4-9f36-cffff22cba1c",
+      "status": "REMOVED",
+      "sha": "d95cbb2435f2a969f93096b3fad37e58d0869401",
+      "createdAt": "2026-11-29T12:53:07.150Z",
+      "updatedAt": "2026-11-29T12:54:40.237Z",
+      "url": null
+    },
+    {
+      "id": "52f42a50-b8de-4375-8fb0-53fd8388706e",
+      "status": "REMOVED",
+      "sha": "d95cbb2435f2a969f93096b3fad37e58d0869401",
+      "createdAt": "2026-11-29T12:52:03.684Z",
+      "updatedAt": "2026-11-29T12:55:02.480Z",
+      "url": null
+    },
+    {
+      "id": "459949e5-bb96-4068-9c0f-f900ecedd942",
+      "status": "REMOVED",
+      "sha": "d95cbb2435f2a969f93096b3fad37e58d0869401",
+      "createdAt": "2026-11-29T12:52:03.683Z",
+      "updatedAt": "2026-11-29T12:54:53.285Z",
+      "url": null
+    }
+  ],
+  "dbCleanup": {
+    "schemas": 0,
+    "roles": 0,
+    "sessions": 0
+  },
+  "environmentDeleted": true,
+  "tokenRevokedAndDenied": true,
+  "baselineStaging": "acdfb803-64a3-42b9-8287-c52ebd640a55",
+  "realPayment": false
+}

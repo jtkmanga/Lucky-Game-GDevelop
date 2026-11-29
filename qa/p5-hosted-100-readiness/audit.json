@@ -1,0 +1,19 @@
+{
+  "limits": {
+    "socketsPerListener": 10,
+    "observerBatch": 64,
+    "players": 20,
+    "rooms": 5,
+    "rolls": 4,
+    "runnerWindowMs": 120000
+  },
+  "target": {
+    "players": 100,
+    "rooms": 25,
+    "socketsPerListener": 50,
+    "seatsPerRoom": 4
+  },
+  "reviewedObserverHeadroomPerListener": 14,
+  "blockedInExistingPin": true,
+  "hostedWasRun": false
+}
