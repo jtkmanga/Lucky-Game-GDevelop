@@ -1,7 +1,9 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {randomUUID}=require('node:crypto');
-const root='../private-sg100-dist/';
+const path=require('node:path'),fs=require('node:fs');
+const root=['../private-sg100-dist','../../../private-sg100-dist'].map(p=>path.resolve(__dirname,p))
+ .find(p=>fs.existsSync(path.join(p,'compiled-run.json')))+path.sep;
 const {manifest,platform,tickets}=require(root+'private-qa-contract.cjs');
 const {verifyFrame,topology,latency,runHundred,firstTurnSlack}=require(root+'private-runner.cjs');
 const {getBoard}=require(root+'backend/railway/board-maps.cjs');

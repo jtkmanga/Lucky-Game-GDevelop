@@ -3,10 +3,11 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const {randomBytes,randomUUID}=require('node:crypto');
 const {once}=require('node:events'),{fork}=require('node:child_process');
 const {setTimeout:sleep}=require('node:timers/promises');
-const path=require('node:path');
 const {Client}=require('pg'),{WebSocket}=require('ws');
 const {render}=require('../catalog/render-catalog.cjs');
-const root='../private-sg100-dist/';
+const path=require('node:path'),fs=require('node:fs');
+const root=['../private-sg100-dist','../../../private-sg100-dist'].map(p=>path.resolve(__dirname,p))
+ .find(p=>fs.existsSync(path.join(p,'compiled-run.json')))+path.sep;
 const {manifest,tickets}=require(root+'private-qa-contract.cjs');
 const {proveStartup}=require(root+'startup-admission.cjs');
 const {runHundred}=require(root+'private-runner.cjs');

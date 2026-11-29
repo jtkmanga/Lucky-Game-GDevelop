@@ -1,6 +1,7 @@
 'use strict';
-const root='../private-sg100-dist/';
-const path=require('node:path');
+const path=require('node:path'),fs=require('node:fs');
+const root=['../private-sg100-dist','../../../private-sg100-dist'].map(p=>path.resolve(__dirname,p))
+ .find(p=>fs.existsSync(path.join(p,'compiled-run.json')))+path.sep;
 const http=require('node:http');
 const db=new URL(process.env.LUCKY_LOCAL_WRITER);
 const source=JSON.parse(process.env.LUCKY_LOCAL_SCOPE);
