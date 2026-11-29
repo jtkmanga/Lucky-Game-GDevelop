@@ -1,0 +1,8 @@
+# P5: ลำดับเปิด–ปิด Railway QA พร้อมบันทึกการเริ่มแต่ละเครื่อง
+
+- [orchestrator](soak-rollout.cjs) ทดสอบด้วย provider จำลองและ journal ที่เขียนลงดิสก์จริง (exclusive create, file 0600, fsync และ atomic replace). บันทึก intent ก่อนส่งแต่ละครั้ง, บันทึก deployment ID หลังได้หลักฐานตรง project/environment/service/SHA. เปิด A และ B และตรวจ health + restart **NEVER** ให้ครบก่อน runner; บล็อกก่อน apply หาก public/TCP/volume หรือ resource scope ผิด.
+- **5/5 ผ่านในเครื่อง**: ลำดับและการกู้คืน journal ถูกต้อง, restart ผิดหรือมี TCP ไม่เปิด, เมื่อ B ไม่ healthy ปิดเฉพาะ A/B และไม่สร้าง runner, ถ้า provider รับคำสั่งแต่ไม่ได้ส่ง acknowledgement กลับมา ไม่ส่ง apply ซ้ำหรือเดา ID, และใช้ journal ที่โหลดใหม่ยืนยันการหยุดครบสามตัวได้โดยไม่พึ่ง runner. [ผล](rollout-result.json)
+- ข้อจำกัดสำคัญ: กรณี ACK หาย ถ้ายังผูก deployment ของ B กับ journal ไม่ได้ ระบบปิดตัวที่รู้แน่ชัดและรายงาน **CLEANUP_UNCONFIRMED** สำหรับ B แทนการเดา. ยังไม่อนุญาตเปิดรอบ 1h จนกว่าจะพิสูจน์ live adapter ว่ากู้ exact deployment ID จาก Railway ได้ (หรือมี independent teardown ที่ปลอดภัย) และยืนยัน restart policy จาก provider จริง. ห้ามถือผลจำลองว่า Railway ถูกสั่งหยุดแล้ว.
+- เวลา suite 277 ms local ไม่ใช่ provider latency, เพิ่ม **$0**. ไม่ Deploy ไม่แตะ UI v12/Production/Supabase/เงินจริง. P0–P6 โค้ด/ทดสอบ/พร้อมเปิดจริง **100/100/n/a, 90/95/80, 90/98/65, 88/98/46, 76/95/77, 99/99/30, 0/0/0**; รวม **79.20/87.35/55.37** เท่าเดิม. ผล Railway ล่าสุดยังเป็น 100/25 รอบสั้น; 1h/6h/24h และ 10K ยังไม่รัน.
+
+ทำซ้ำ: `node --test qa/p5-hosted-sustained-readiness/soak-rollout.test.cjs`. ขั้นถัดไป: binding ช่วง lost acknowledgement กับ provider source/readback ที่ตรวจจริงได้, รวมกับ watchdog และ runner ต่อเนื่องก่อน pin รุ่น/ขอวงเงินใหม่.

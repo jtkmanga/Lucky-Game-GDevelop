@@ -1,0 +1,7 @@
+{
+  "pass": 5,
+  "fail": 0,
+  "scope": "offline provider simulation, durable local journal",
+  "additionalUsd": 0,
+  "output": "✔ journal survives reopen and runner starts only after both exact listener checks (4.476213ms)\n✔ unsafe restart policy blocks before any apply; unknown public scope also blocks (0.985631ms)\n✔ second listener never healthy: cleans two known IDs without creating runner (12.183007ms)\n✔ apply acknowledgement lost: cleans known worker, never restages or guesses new ID (130.298634ms)\n✔ reopened journal can stop a fully identified run without traffic runner cooperation (11.662008ms)\nℹ tests 5\nℹ suites 0\nℹ pass 5\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 277.334561"
+}
