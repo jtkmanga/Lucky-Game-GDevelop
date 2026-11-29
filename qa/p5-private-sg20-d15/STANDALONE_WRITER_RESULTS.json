@@ -1,0 +1,112 @@
+{
+  "runtimeBase": "ac871876e45b3885de3ee8f6719e414c5073c5b8",
+  "scope": "local scratch / direct grants / SCRAM / synthetic Auth",
+  "cloudIncrementUsd": 0,
+  "runs": [
+    {
+      "clients": 20,
+      "rooms": 5,
+      "receipts": 20,
+      "frames": 80,
+      "readyMs": 519,
+      "rollDeliveryMs": {
+        "n": 20,
+        "p50": 158,
+        "p95": 255,
+        "max": 348
+      },
+      "closeCodes": [
+        1001
+      ],
+      "lastCloseAfterIntakeMs": 6,
+      "watchdogIndependentKill": false,
+      "retiredSessions": 0,
+      "lateHandshakesDenied": 2,
+      "standaloneWriter": true,
+      "markerVerified": true,
+      "markerMutationDenied": true,
+      "expiredLoginDenied": true,
+      "legacyRowsPreserved": true,
+      "legacyLockHeld": true,
+      "drainNewWriteDenied": true,
+      "lateDbWriteDenied": true,
+      "writerSessionsAfter": 0,
+      "scopedArtifactsAfter": 0,
+      "sentinelIntact": true,
+      "teardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    },
+    {
+      "clients": 20,
+      "rooms": 5,
+      "receipts": 20,
+      "frames": 80,
+      "readyMs": 517,
+      "rollDeliveryMs": {
+        "n": 20,
+        "p50": 155,
+        "p95": 254,
+        "max": 349
+      },
+      "closeCodes": [
+        1001
+      ],
+      "lastCloseAfterIntakeMs": 5,
+      "watchdogIndependentKill": false,
+      "retiredSessions": 0,
+      "lateHandshakesDenied": 2,
+      "standaloneWriter": true,
+      "markerVerified": true,
+      "markerMutationDenied": true,
+      "expiredLoginDenied": true,
+      "legacyRowsPreserved": true,
+      "legacyLockHeld": true,
+      "drainNewWriteDenied": true,
+      "lateDbWriteDenied": true,
+      "writerSessionsAfter": 0,
+      "scopedArtifactsAfter": 0,
+      "sentinelIntact": true,
+      "teardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    },
+    {
+      "clients": 20,
+      "rooms": 5,
+      "receipts": 20,
+      "frames": 80,
+      "readyMs": 510,
+      "rollDeliveryMs": {
+        "n": 20,
+        "p50": 240,
+        "p95": 254,
+        "max": 254
+      },
+      "closeCodes": [
+        1001
+      ],
+      "lastCloseAfterIntakeMs": 7,
+      "watchdogIndependentKill": false,
+      "retiredSessions": 0,
+      "lateHandshakesDenied": 2,
+      "standaloneWriter": true,
+      "markerVerified": true,
+      "markerMutationDenied": true,
+      "expiredLoginDenied": true,
+      "legacyRowsPreserved": true,
+      "legacyLockHeld": true,
+      "drainNewWriteDenied": true,
+      "lateDbWriteDenied": true,
+      "writerSessionsAfter": 0,
+      "scopedArtifactsAfter": 0,
+      "sentinelIntact": true,
+      "teardown": {
+        "stopped": true,
+        "scratchRemoved": true
+      }
+    }
+  ]
+}
