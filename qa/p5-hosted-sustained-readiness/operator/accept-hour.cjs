@@ -5,6 +5,26 @@ const HOUR=3600000,WINDOWS=12,ROLES=['a','b','runner'];
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const nat=(n,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
 const finite=n=>Number.isFinite(n)&&n>=0;
+// These 21 bounds are the report format of edeb2f3f's soak-windows.cjs.
+// On overflow, its percentile reducer returns the rounded observed max.
+const ROLL_BOUNDS=[25,50,75,100,125,150,175,200,250,300,400,500,750,1000,1500,2000,3000,5000,10000,20000,45000];
+const validRoll=w=>{
+ if(!nat(w?.n,18000)||w.n===0||!nat(w.maxMs))return false;
+ const ceiling=ROLL_BOUNDS.find(bound=>bound>=w.maxMs)??w.maxMs;
+ const validBound=x=>x<=ceiling&&(ROLL_BOUNDS.includes(x)||(x===w.maxMs&&x>ROLL_BOUNDS.at(-1)));
+ return validBound(w.p95UpperMs)&&validBound(w.p99UpperMs)&&w.p95UpperMs<=w.p99UpperMs;
+};
+function reconcileRollWindows(coverage,rollRows,roomLifecycles){
+ if(!Array.isArray(coverage)||coverage.length!==WINDOWS||roomLifecycles!==25)return false;
+ let outstanding=0;
+ return coverage.every((w,i)=>{
+  if(!nat(w?.completed,18000))return false;
+  // Coverage assigns settled rolls to dispatch windows; latency uses response
+  // windows. Exactly one roll may cross a cutoff per lifecycle.
+  outstanding+=w.completed-rollRows[i].n;
+  return outstanding>=0&&outstanding<=roomLifecycles;
+ });
+}
 function evaluate({run,runner,db,serviceMetrics,cleanup,usageUsd,approvedUsd}={}){
  const missing=[];
  const check=(ok,key)=>{if(!ok)missing.push(key);};
@@ -19,9 +39,9 @@ function evaluate({run,runner,db,serviceMetrics,cleanup,usageUsd,approvedUsd}={}
  const rows=latency?.windows;
  const rollRows=Array.isArray(rows)?rows.map(w=>w?.roll):null;
  check(latency?.minutesPerWindow===5&&Array.isArray(rows)&&rows.length===WINDOWS&&rows.every((w,i)=>
-  w?.index===i&&nat(w.roll?.n,18000)&&w.roll.n>0&&finite(w.roll.p95UpperMs)&&finite(w.roll.p99UpperMs)&&
-  w.roll.p95UpperMs<=w.roll.p99UpperMs&&finite(w.roll.maxMs))&&
-  rollRows.reduce((n,w)=>n+w.n,0)===latency.totals?.roll&&nat(count??-1,18000)&&latency.totals.roll<=count,'latency_twelve_windows');
+  w?.index===i&&validRoll(w.roll))&&
+  rollRows.reduce((n,w)=>n+w.n,0)===latency.totals?.roll&&nat(count??-1,18000)&&
+  reconcileRollWindows(coverage,rollRows,runner?.initialRooms),'latency_twelve_windows');
  check(nat(runner?.finishes,500)&&runner.finishes>0&&nat(runner?.rematches,500)&&runner.rematches>0&&runner.rematches<=runner.finishes&&
   runner.finishes-runner.rematches<=25&&runner.reconnects===25&&runner.skips===25,'natural_turnover_and_faults');
  check(nat(db?.receipts,18000)&&db.receipts===db.revisionSum&&db.receipts===db.receiptBudgetUsed&&

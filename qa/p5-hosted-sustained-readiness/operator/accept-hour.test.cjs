@@ -22,3 +22,34 @@ test('rejects dashboard-only, partial-duration and inconsistent award evidence',
  const d=fixture();d.runner.durationMs=330087;d.db.winPoints--;d.db.run='unrelated';
  const out=evaluate(d);a.ok(out.missing.includes('run_identity'));a.ok(out.missing.includes('full_hour_100_25'));a.ok(out.missing.includes('independent_db_reconciliation'));
 });
+test('reconciles cumulative latency across window boundaries and final drain',()=>{
+ const d=fixture(),{windows,totals}=d.runner.latency;
+ windows[0].roll.n-=25;
+ windows[1].roll.n+=25;
+ windows[11].roll.n-=22;totals.roll-=22;
+ a.equal(evaluate(d).status,'ACCEPTED');
+ windows[11].roll.n--;totals.roll--;
+ a.deepEqual(evaluate(d).missing,['latency_twelve_windows']);
+});
+test('rejects sparse, delayed and early observations that totals alone cannot catch',()=>{
+ for(const mutate of [
+  (rows,totals)=>{for(const w of rows)w.roll.n=1;totals.roll=12;},
+  rows=>{rows[0].roll.n-=1299;rows[11].roll.n+=1299;},
+  rows=>{rows[0].roll.n++;rows[1].roll.n--;},
+ ]){
+  const d=fixture(),{windows,totals}=d.runner.latency;
+  mutate(windows,totals);
+  a.deepEqual(evaluate(d).missing,['latency_twelve_windows']);
+ }
+});
+test('requires real histogram bounds with the actual overflow convention',()=>{
+ for(const [p95UpperMs,p99UpperMs,maxMs,ok] of [
+  [400,500,430,true],[45000,47001,47001,true],[25,25,0,true],
+  [1000000,2000000,1,false],[400,430,430,false],[400,500,400,false],
+  [45000,46000,47001,false],[400,45000,430,false],
+ ]){
+  const d=fixture();
+  Object.assign(d.runner.latency.windows[0].roll,{p95UpperMs,p99UpperMs,maxMs});
+  a.equal(evaluate(d).status,ok?'ACCEPTED':'NOT_ACCEPTED');
+ }
+});
