@@ -31,6 +31,14 @@ async function launch(env=process.env){
  const hook=require('./private-runtime-context.cjs');
  hook.arm({m,side,auth,dsn});
  require(path.join(r,'secure-server.cjs'));
+ if(side==='a'){
+  // One dedicated bounded reader, never on the traffic runner.
+  const monitorPool=new pg.Pool({...connection.params,max:1,connectionTimeoutMillis:1000,
+   statement_timeout:1300,query_timeout:1800,application_name:'lucky-sgsoak-health'});
+  monitorPool.on('error',()=>{});
+  const monitor=require('./soak-db-heartbeat.cjs').heartbeat({pool:monitorPool,run:m.run,intake:m.intake});
+  process.once('SIGTERM',()=>{monitor.close();void monitorPool.end().catch(()=>{});});
+ }
 }
 if(require.main===module)launch().then(x=>{if(x)console.log('SGSOAK_RUNNER_RESULT '+JSON.stringify(x));})
  .catch(()=>{console.error('SGSOAK_PRIVATE_START_OR_RUN_REFUSED');process.exitCode=1;});

@@ -97,8 +97,9 @@ async function runSoak(m,auth,fixture){
    if(one.game.over&&(one.game.winner!==actor||one.game.players[actor].pos!==100||
        one.game.players[actor].score-prev.game.players[actor].score!==10))throw Error('SOAK_WIN_DIVERGENCE');
    if(!one.game.over&&one.game.current!==(actor+1)%4)throw Error('SOAK_TURN_ORDER');
-   const at=elapsed();done('completed',at);
+   const at=elapsed();
    if(at<duration)report.add({kind:'roll',atMs:at,latencyMs:at-sent});
+   done('completed',at);
    r.last=one;
   }catch(e){done('failed',elapsed());throw e;}
  }
@@ -171,14 +172,14 @@ async function runSoak(m,auth,fixture){
   heartbeat=setInterval(()=>{
    try{
     sample();
-    if(!loopback&&withinWindow())console.log('SGSOAK_HEARTBEAT '+JSON.stringify({elapsedMs:Math.floor(elapsed()),activeRooms,reconnects,skips,sockets:clients.filter(c=>c.ws.readyState===WebSocket.OPEN).length}));
+    if(!loopback&&withinWindow())console.log('SGSOAK_HEARTBEAT '+JSON.stringify({run:m.run,elapsedMs:Math.floor(elapsed()),activeRooms,reconnects,skips,sockets:clients.filter(c=>c.ws.readyState===WebSocket.OPEN).length}));
    }catch{fail('SOAK_TELEMETRY');}
   },2000);
   // End new work at the configured duration, then drain in-flight actions.
   cutoff=setTimeout(()=>{ending=true;},duration);
   hard=setTimeout(()=>fail('SOAK_DRAIN_DEADLINE'),duration+12000);
   await Promise.all(initial.map(lifecycle));signal.throwIfAborted();
-  return {durationMs:duration,allReadyMs,attempts:clients.length,initialRooms:25,finishes,rematches,reconnects,skips,
+  return {run:m.run,durationMs:duration,allReadyMs,attempts:clients.length,initialRooms:25,finishes,rematches,reconnects,skips,
    coverage:traffic.snapshot(),latency:report.snapshot()};
  }finally{
   ending=true;clearInterval(heartbeat);clearTimeout(cutoff);clearTimeout(hard);
