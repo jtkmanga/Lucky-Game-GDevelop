@@ -2518,3 +2518,8 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 - ไม่ใช่ hosted benchmark: local SCRAM/harness แทน managed TLS. เพิ่ม **$0**, ไม่ Deploy/เปลี่ยน Railway, Supabase, UI v12, main, Production หรือเงินจริง. P0–P6 และรวม **79.20/87.35/55.37** คงเดิม. NEXT: สร้างและ pin branch artifact/run, ตรวจ budget/build กับ cutoff/remove, จึงขออนุมัติ scoped hosted 20/5 และตรวจ managed TLS ก่อนเล่น.
 
 - **Pin สำหรับรอบจริง:** branch `qa/p5-private-sg20-836ead3d` commit `b1831f8182e2871c60a051b80e58be1d55917815`, root `private-sg20-dist`, ตรวจ tree readback ครบ **40 blobs**; ยังไม่เชื่อม/deploy. [ขอบเขตเสนอและแผนตรวจรับ](qa/p5-private-sg20-d15/HOSTED_HANDOFF_TH.md). รออนุมัติเฉพาะ 20/5 private ใหม่ **$0.25**, 3 instances capped, Supabase Staging namespaces แยก, no UI/real player/payment/Production. ไม่เปิดหากยังยืนยัน budget/build/headroom/managed gate หรือทางล้างคืนไม่ได้. ค่าใช้จ่ายจริงรอบเตรียม $0 และ readiness ไม่เปลี่ยน.
+
+### D15 — ยืนยันลำดับเปิด listener ก่อน runner (29 พ.ย. 2026 เวลาไทย)
+
+- [ขั้นตอน A/B → runner](qa/p5-private-sg20-d15/HOSTED_HANDOFF_TH.md#ลำดับเปิด-ab-ก่อน-runner-29-พย-2026-เวลาไทย): Railway commit staged changes ทั้ง environment จึงแยก patch A/B และ runner; อ่าน readiness จาก exact A/B หลัง TLS/startup และกันเวลา build/play/cleanup ก่อนเปิด one-shot. Fixture กรณี B ไม่พร้อม: **20 attempts / 0 joins / ปิด socket ทั้งหมด**. ไม่ใช่ smoke/latency บน Singapore และไม่ต้องทดสอบสิ่งที่ผ่านแล้วซ้ำ.
+- เพิ่ม **$0**, ไม่มี deployment, ไม่มีการเปลี่ยน Railway, Supabase, Production, UI v12 หรือเงินจริง. ตรึง SHA เดิม `b1831f81`; P0–P6 และรวม **79.20/87.35/55.37** เท่าเดิม. รออนุมัติ scoped **$0.25** และผ่าน budget/managed TLS/cutoff ก่อนเปิดจริง.
