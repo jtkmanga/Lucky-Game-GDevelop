@@ -1,0 +1,41 @@
+{
+  "pass": 9,
+  "additionalUsd": 0,
+  "providerReadOnly": {
+    "baselineGitBacked": [
+      {
+        "status": "SUCCESS",
+        "sha": "56e41aa8b6d70fc024e59d97bcad47de6a558f88",
+        "hasDeploymentId": true,
+        "hasEnvironment": true,
+        "hasService": true,
+        "reason": "rollback",
+        "hasCreatedAt": true,
+        "privateUrl": true
+      },
+      {
+        "status": "REMOVED",
+        "sha": "ac871876e45b3885de3ee8f6719e414c5073c5b8",
+        "hasDeploymentId": true,
+        "hasEnvironment": true,
+        "hasService": true,
+        "reason": "deploy",
+        "hasCreatedAt": true,
+        "privateUrl": true
+      },
+      {
+        "status": "REMOVED",
+        "sha": "56e41aa8b6d70fc024e59d97bcad47de6a558f88",
+        "hasDeploymentId": true,
+        "hasEnvironment": true,
+        "hasService": true,
+        "reason": "rollback",
+        "hasCreatedAt": true,
+        "privateUrl": true
+      }
+    ],
+    "stoppedProbeCount": 2
+  },
+  "liveAckLossNotTested": true,
+  "output": "✔ only stable exact sealed deployment is recovered (3.473737ms)\n✔ will not adopt old, extra, public, auto-triggered, or changed deployments (0.948376ms)\n✔ without fresh run baseline or an actual recorded apply there is no authority (0.509111ms)\n✔ journal survives reopen and runner starts only after both exact listener checks (6.592316ms)\n✔ unsafe restart policy blocks before any apply; unknown public scope also blocks (1.632491ms)\n✔ second listener never healthy: cleans two known IDs without creating runner (13.041958ms)\n✔ apply acknowledgement lost: cleans known worker, never restages or guesses new ID (131.073909ms)\n✔ reopened journal can stop a fully identified run without traffic runner cooperation (11.394894ms)\n✔ sealed complete readbacks recover an ACK-lost deployment and persist before stop (18.208246ms)\nℹ tests 9\nℹ suites 0\nℹ pass 9\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 291.155483"
+}

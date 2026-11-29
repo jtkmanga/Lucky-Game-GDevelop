@@ -60,3 +60,20 @@ test('reopened journal can stop a fully identified run without traffic runner co
  const store=diskJournal(f.path),r=await recover({...f,store,journal:store.load()});
  a.equal(r.cleanup.status,'VERIFIED_REMOVED');a.equal(r.cleanup.issued,3);
 });
+test('sealed complete readbacks recover an ACK-lost deployment and persist before stop',async t=>{
+ const f=fixture(t),apply=f.io.apply,act=f.io.act;
+ f.io.apply=x=>{
+  const r=apply(x),slot=f.store.load().slots[x.role];
+  Object.assign(f.rows.at(-1),{reason:'deploy',url:null,createdAt:new Date(slot.issuedAt).toISOString()});
+  if(x.role==='b')throw Error('apply completed but ACK lost');
+  return r;
+ };
+ f.io.readBinding=async()=>{
+  await new Promise(resolve=>setTimeout(resolve,3));
+  return {...f.io.read(),observedAt:Date.now()};
+ };
+ f.io.act=x=>{a.equal(f.store.load().slots[x.role].deployment,x.id);return act(x);};
+ const r=await rollout(f);
+ a.deepEqual(r.recovered,['b']);a.equal(r.cleanup.status,'VERIFIED_REMOVED');
+ a.deepEqual(f.seen,['a','b']);a.ok(f.rows.every(x=>x.status==='REMOVED'));
+});

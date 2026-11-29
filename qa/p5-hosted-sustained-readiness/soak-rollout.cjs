@@ -1,5 +1,6 @@
 'use strict';
 const {reconcile}=require('./soak-reconcile.cjs');
+const {recoverLost}=require('./soak-bind-lost.cjs');
 const {openSync,closeSync,writeFileSync,readFileSync,renameSync,fsyncSync,unlinkSync}=require('node:fs');
 const {dirname}=require('node:path'),{randomUUID}=require('node:crypto');
 const id=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -48,10 +49,26 @@ async function recover({journal,store,io,cleanupOptions={},requestMs=5000}){
  // The source seal must be proven by io.read; an ACK here is not proof.
  let sealedAck=false;
  try{sealedAck=(await call(requestMs,signal=>io.freeze({journal:structuredClone(journal),signal})))===true;}catch{}
+ // Only an authenticated complete listing on the scoped provider adapter
+ // may opt in. Missing, late or contradictory evidence keeps the old guard.
+ let recovered=[];
+ if(typeof io.readBinding==='function'){
+  try{
+   const read=signal=>io.readBinding({project:journal.project,environment:journal.environment,signal});
+   const first=await call(requestMs,read),second=await call(requestMs,read);
+   const matches=recoverLost(journal,first,second);
+   if(matches.length){
+    const next=structuredClone(journal);
+    for(const b of matches)next.slots[b.role].deployment=b.id;
+    store.save(next); // persist exact ID before any destructive call
+    journal=next;recovered=matches.map(b=>b.role);
+   }
+  }catch{}
+ }
  const cleanup=await reconcile({journal,io,requestMs,...cleanupOptions});
  let journalSaved=true;
  try{store.save({...journal,phase:cleanup.status});}catch{journalSaved=false;}
- return {sealedAck,cleanup,journalSaved};
+ return {sealedAck,cleanup,journalSaved,recovered};
 }
 async function rollout({manifest,store,io,requestMs=5000,cleanupOptions={}}){
  validate(manifest);
@@ -69,7 +86,8 @@ async function rollout({manifest,store,io,requestMs=5000,cleanupOptions={}}){
    return {phase:'BLOCKED_PREFLIGHT'};
   }
   for(const k of roles){
-   journal.phase='apply-'+k;journal.slots[k].attempted=true;
+   journal.phase='apply-'+k;
+   Object.assign(journal.slots[k],{attempted:true,emptyProof:true,oneApply:true,issuedAt:Date.now()});
    store.save(structuredClone(journal));armed=true;
    const result=await call(requestMs,signal=>io.apply({manifest:structuredClone(m),role:k,signal}));
    if(!exact(m,result,k)||result.sha!==m.sha||!id.test(result.deployment??'')||
