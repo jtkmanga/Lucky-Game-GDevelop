@@ -45,7 +45,7 @@ const store=createRailwayStore(qa.dsn,
  pilot ? {roomId:pilot.roomId,cutoffMs:pilot.cutoffMs} : null,{hosted,joinPhase});
 const PORT=Number(process.env.PORT||8080);
 const WEB=path.resolve(__dirname,'public');
-const MAX_CONNECTIONS=10; // conservative until authorized capacity validation
+const MAX_CONNECTIONS=50; // isolated SG100 candidate only
 const TURN_MS=20000;
 const OWNER_ID=crypto.randomUUID(); // unique per Node process; never supplied by a player
 const sharedQueue=store.sharedQueue?.(OWNER_ID);

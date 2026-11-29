@@ -2,6 +2,7 @@
 // Supabase PostgreSQL private "lg_p5p_game" schema adapter for Railway Node.js.
 // No schema was applied; no database credentials here. Draft, untested.
 const {Pool}=require('pg');
+const scopedWriter=require('../../compiled-run.json').role;
 const {loadScope,verifyWriter,verifyWriterExpiry}=require('../railway/staging-free4-scope.cjs');
 const {allocator,enableSharedQueue}=require('../railway/shared-free-queue.cjs');
 const {enableRollMailbox,rollMailbox}=require('../railway/roll-mailbox.cjs');
@@ -81,8 +82,8 @@ function createRailwayStore(connectionString,config=null,{atomicVip=false,hosted
    // no fallback to postgres even when schema checks would otherwise pass.
    const identity=await pool.query("SELECT current_user AS role_name, session_user AS session_name, has_schema_privilege(current_user,'lg_p5p_game','USAGE') AS schema_ok, has_table_privilege(current_user,'lg_p5p_game.orders','SELECT') AS orders_read");
    const row=identity.rows[0];
-   if(!row||row.role_name!=='lg_p5p_836ead3d0b494cec877e34b7'||
-      row.session_name!=='lg_p5p_836ead3d0b494cec877e34b7'||
+   if(!row||row.role_name!==scopedWriter||
+      row.session_name!==scopedWriter||
       row.schema_ok!==true||row.orders_read!==false)
      throw Error('Restricted PostgreSQL identity or grants invalid; refuse startup');
    const r=await pool.query("SELECT to_regclass('lg_p5p_game.players') AS players,to_regclass('lg_p5p_game.vip_entitlements') AS vip,to_regclass('lg_p5p_game.rooms') AS rooms,to_regclass('lg_p5p_game.score_events') AS score");

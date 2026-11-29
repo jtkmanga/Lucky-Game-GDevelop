@@ -21,10 +21,10 @@ const SQL=`SELECT m.run_id::text,m.project_ref,m.writer::text,m.roster_hash,m.pl
  FROM lg_p5p_scope.marker m JOIN pg_roles r ON r.rolname=m.writer`;
 function expected(p){
  if(!p||!UUID.test(p.run??'')||p.ref!==REF||!Array.isArray(p.roster)||
-    p.roster.length!==20||p.roster.some(x=>!UUID.test(x))||new Set(p.roster).size!==20||
+    p.roster.length!==100||p.roster.some(x=>!UUID.test(x))||new Set(p.roster).size!==100||
     !Number.isSafeInteger(p.intake)||!Number.isSafeInteger(p.expiry)||
     !Number.isSafeInteger(p.timer)||p.timer<200||p.timer>10000||
-    p.expiry-p.intake<p.timer+800)throw Error('SG20_STARTUP_PLAN_REJECTED');
+    p.expiry-p.intake<p.timer+800)throw Error('SG100_STARTUP_PLAN_REJECTED');
  return Object.freeze({run:p.run,ref:p.ref,role:'lg_p5p_'+p.run.replaceAll('-','').slice(0,24),
   digest:createHash('sha256').update(p.roster.toSorted().join(',')).digest('hex'),
   intake:p.intake,expiry:p.expiry,timer:p.timer});
@@ -33,19 +33,19 @@ function verify(p,rows,before,after){
  const r=Array.isArray(rows)&&rows.length===1?rows[0]:null;
  const ms=typeof r?.db_now_ms==='string'&&/^\d{13}$/.test(r.db_now_ms)?Number(r.db_now_ms):NaN;
  if(!r||r.run_id!==p.run||r.project_ref!==p.ref||r.writer!==p.role||r.roster_hash!==p.digest||
-    r.player_limit!==20||r.room_limit!==5||r.intake_ms!==String(p.intake)||r.expiry_ms!==String(p.expiry)||
+    r.player_limit!==100||r.room_limit!==25||r.intake_ms!==String(p.intake)||r.expiry_ms!==String(p.expiry)||
     ['expiry_matches_role','restricted','exact_session','standalone','legacy_denied','marker_readonly','no_scores'].some(k=>r[k]!==true)||
     !Number.isInteger(r.pg_number)||r.pg_number<170000||r.prepared!==0||r.timer_ms!==p.timer||
     !['database user','user'].includes(r.timer_source)||!Number.isSafeInteger(before)||
     !Number.isSafeInteger(after)||after<before||after-before>3000||
     !Number.isSafeInteger(ms)||ms<before-3000||ms>after+3000||Math.max(ms,after)>=p.intake)
-  throw Error('SG20_STARTUP_READBACK_REJECTED');
- return {scopeVerified:true,players:20,rooms:5};
+  throw Error('SG100_STARTUP_READBACK_REJECTED');
+ return {scopeVerified:true,players:100,rooms:25};
 }
 async function proveStartup(client,raw,clock=Date.now){
  const p=expected(raw),before=clock();
  let row;
- try{row=(await client.query(SQL)).rows;}catch{throw Error('SG20_STARTUP_QUERY_FAILED');}
+ try{row=(await client.query(SQL)).rows;}catch{throw Error('SG100_STARTUP_QUERY_FAILED');}
  return verify(p,row,before,clock());
 }
 module.exports={proveStartup,expected,verify,SQL};

@@ -1,5 +1,5 @@
 'use strict';
-// Pure gate for the prospective private 20/5 package. No network, secret
+// Pure gate for the prospective private 100/25 package. No network, secret
 // discovery, credential creation, privilege changes or fallback endpoint.
 const DB='tpwmcozkzlvolehozzri';
 const HOST='aws-0-ap-southeast-1.pooler.supabase.com';
