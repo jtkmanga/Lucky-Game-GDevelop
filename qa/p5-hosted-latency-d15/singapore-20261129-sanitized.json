@@ -1,0 +1,86 @@
+{
+  "sha": "ac871876e45b3885de3ee8f6719e414c5073c5b8",
+  "clients": [
+    {
+      "seat": 2,
+      "join": [
+        20,
+        113
+      ],
+      "preparing": null,
+      "state": [
+        2976,
+        3084
+      ]
+    },
+    {
+      "seat": 0,
+      "join": [
+        20,
+        114
+      ],
+      "preparing": null,
+      "state": [
+        2907,
+        2997
+      ]
+    },
+    {
+      "seat": 3,
+      "join": [
+        20,
+        1087
+      ],
+      "preparing": null,
+      "state": [
+        2976,
+        3066
+      ]
+    },
+    {
+      "seat": 1,
+      "join": [
+        20,
+        115
+      ],
+      "preparing": null,
+      "state": [
+        2907,
+        3002
+      ]
+    }
+  ],
+  "deliveries": [
+    {
+      "listener": "A",
+      "seat": 0,
+      "revision": 0,
+      "event": "start"
+    },
+    {
+      "listener": "A",
+      "seat": 1,
+      "revision": 0,
+      "event": "start"
+    },
+    {
+      "listener": "B",
+      "seat": 2,
+      "revision": 0,
+      "event": "start"
+    },
+    {
+      "listener": "B",
+      "seat": 3,
+      "revision": 0,
+      "event": "start"
+    }
+  ],
+  "logWindowComplete": true,
+  "lockTimeouts": 0,
+  "authFailures": 0,
+  "roomStateAgrees": true,
+  "receiptCheck": true,
+  "cleanupVerified": true,
+  "withinApprovedWindow": true
+}
