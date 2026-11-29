@@ -1,0 +1,38 @@
+--- a/backend/admin/pg-room-counts.cjs
++++ b/backend/admin/pg-room-counts.cjs
+@@ -9,8 +9,34 @@
+ // schema USAGE and SELECT(mode,status) on rooms, with complete RLS visibility.
+ // Its role must lack room writes and grant management. Bound execution time
+ // on that role: result cardinality is bounded, but exact counts scan rows.
++// For this dedicated global reader, an empty result is meaningful only under
++// the exact unconditional policy contract. Match the effective SELECT policies,
++// including policies inherited by the execution role and those for PUBLIC.
+ const ROOM_COUNTS_SQL = `
+-  SELECT CASE WHEN game.can_read_room_counts($1::uuid) IS TRUE THEN (
++  WITH room_select_policies AS MATERIALIZED (
++    SELECT pol.polname, pol.polcmd, pol.polpermissive,
++           pg_catalog.pg_get_expr(pol.polqual, pol.polrelid) AS qualifier,
++           pol.polroles = ARRAY[(SELECT oid FROM pg_catalog.pg_roles
++                                  WHERE rolname='lucky_count_reader')] AS exact_role
++    FROM pg_catalog.pg_policy AS pol
++    WHERE pol.polrelid = 'game.rooms'::pg_catalog.regclass
++      AND pol.polcmd IN ('r','*')
++      AND EXISTS (
++        SELECT 1 FROM pg_catalog.unnest(pol.polroles) AS applies(role_oid)
++        WHERE CASE WHEN applies.role_oid=0 THEN true
++                   ELSE pg_catalog.pg_has_role(current_user, applies.role_oid, 'USAGE') END
++      )
++  )
++  SELECT CASE
++    WHEN game.can_read_room_counts($1::uuid) IS NOT TRUE THEN NULL
++    WHEN current_user <> 'lucky_count_reader'
++      OR NOT pg_catalog.row_security_active('game.rooms'::pg_catalog.regclass)
++      OR NOT (SELECT count(*)=1 AND COALESCE(bool_and(
++                polname='read_count_groups' AND polcmd='r' AND polpermissive
++                AND qualifier='true' AND exact_role), false)
++              FROM room_select_policies)
++      THEN jsonb_build_object('visibility', 'unavailable')
++    ELSE (
+     SELECT COALESCE(jsonb_agg(to_jsonb(counts) ORDER BY mode, status), '[]'::jsonb)
+     FROM (
+       SELECT mode, status, count(mode)::text AS count

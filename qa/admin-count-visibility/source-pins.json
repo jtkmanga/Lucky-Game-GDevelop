@@ -1,0 +1,12 @@
+{
+  "backend/admin/pooled-room-counts.cjs": "902b24c42bd319491be05fbed04ad3427a8035cc",
+  "backend/admin/pg-room-counts.cjs": "7bb72ceb85424a4b640a0018c216bdfc810d1534",
+  "backend/admin/room-counts.cjs": "04d38d57e8df9ed9a37bf3fefb8eb2275cdd8986",
+  "backend/admin/proposals/room-count-roles.sql": "d12d1c824c9191b90dff1c4a8d981a1ee42fb919",
+  "backend/admin/proposals/room-count-operator.sql": "dbf6851bc801c170208d125a6d698353f36fe182",
+  "backend/supabase/001_game_private_schema.sql": "b7439dfb87b1ed4d90d0d9d2a63a5749ee5070f6",
+  "backend/supabase/002_room_lease_draft.sql": "1e0f66daf316c839ba7c92acf83bd8602802fedf",
+  "backend/supabase/004_railway_runtime_access_PROPOSAL.sql": "1a50dd0da9b2ac2e8a2399d5cbac77dab2c141b7",
+  "backend/supabase/005_restricted_login_no_password.sql": "baa14f19ae0b2d912b6ccd96d432fdcc5787c9a7",
+  "backend/supabase/003_turn_receipts_draft.sql": "bf63b6ec4c7ed916833d8a886c59bf8d199ea0af"
+}
