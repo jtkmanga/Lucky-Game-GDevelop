@@ -1,0 +1,72 @@
+{
+  "build": {
+    "sha": "6e690d4df47920535e0f8791bd6286f691ceba9b",
+    "branch": "qa/p5-private-sgn8-fa924ba3-build",
+    "packageTree": "214434ba415e49c00cfe9f21af98d146d6f3f379"
+  },
+  "native": {
+    "players": 8,
+    "listeners": 2,
+    "finishedMatches": 2,
+    "rematches": 2,
+    "rollsByMatch": [
+      102,
+      98
+    ],
+    "rematchMs": [
+      304,
+      312
+    ],
+    "durationMs": 26948,
+    "stateFrames": 808,
+    "rollRoomMs": {
+      "n": 202,
+      "p95": 134,
+      "p99": 156,
+      "max": 245
+    },
+    "diceHistogram": [
+      30,
+      36,
+      34,
+      33,
+      35,
+      34
+    ],
+    "durable": {
+      "finished": 2,
+      "wins": 2,
+      "boxes": 1,
+      "rolls": 202,
+      "old_bindings": 0,
+      "pending": 0
+    },
+    "zero": {
+      "schemas": 0,
+      "roles": 0,
+      "sessions": 0
+    }
+  },
+  "scope": {
+    "rounds": 1,
+    "simulatedPlayers": 8,
+    "activeRooms": 2,
+    "maxRoomsLifetime": 4,
+    "temporaryServices": 3,
+    "replicas": 1,
+    "vCPUPerService": 1,
+    "GBPerService": 0.5,
+    "maxWallMinutesIncludingCleanup": 8,
+    "hardStopInitiationMinute": 5,
+    "runnerMaxSeconds": 120,
+    "maxReceipts": 322,
+    "requestedCapUsd": 0.05,
+    "estimatedContainerCeilingUsd": 0.018884,
+    "estimatedVmCeilingUsd": 0.046652,
+    "railwayRegion": "Singapore",
+    "private": true,
+    "sourceApproved": false
+  },
+  "hosted": false,
+  "additionalUsd": 0
+}
