@@ -1,0 +1,59 @@
+{
+  "pkg": {
+    "sha": "feb4c891de4449dcec085d800d028f33b7a8c2a9",
+    "branch": "qa/p5-private-sgsoak-7a84cef9-draft",
+    "packageTree": "c9f714584d5ba16f08e739c8b0e3fd04411aae4a"
+  },
+  "native": {
+    "listeners": 2,
+    "durationMs": 32000,
+    "allReadyMs": 2005,
+    "attempts": 100,
+    "firstWindow": {
+      "index": 0,
+      "scheduled": 146,
+      "completed": 146,
+      "failed": 0,
+      "samples": 17,
+      "plannedReconnectSamples": 1,
+      "minOpenSockets": 99,
+      "minActiveRooms": 25,
+      "minUnplannedOpenSockets": 100,
+      "inFlight": 0
+    },
+    "roll": {
+      "n": 146,
+      "p95UpperMs": 400,
+      "p99UpperMs": 400,
+      "maxMs": 316
+    },
+    "resume": {
+      "n": 1,
+      "p95UpperMs": 25,
+      "p99UpperMs": 25,
+      "maxMs": 17
+    },
+    "skip": {
+      "n": 1,
+      "p95UpperMs": 125,
+      "p99UpperMs": 125,
+      "maxMs": 125
+    },
+    "durable": {
+      "active": 25,
+      "rolls": 146,
+      "skips": 1,
+      "budget_used": 147,
+      "scores": 0,
+      "pending": 0
+    },
+    "zero": {
+      "schemas": 0,
+      "roles": 0,
+      "sessions": 0
+    }
+  },
+  "ticketTests": 1,
+  "addedUsd": 0,
+  "hosted": false
+}
