@@ -1,0 +1,111 @@
+{
+  "revision": "c9362944f6836e523a3a141b0e731ced5ca07e50",
+  "packageTree": "2960c73d14096061cb4ba44b4808f29acecc72f6",
+  "baseHosted20": "d95cbb2435f2a969f93096b3fad37e58d0869401",
+  "environment": "isolated loopback PostgreSQL 17.12, two Node.js 24.22.3 processes",
+  "dependencies": {
+    "pg": "8.23.1",
+    "ws": "8.22.2"
+  },
+  "testCounts": {
+    "contract": 5,
+    "native": 1
+  },
+  "native": {
+    "attempts": 100,
+    "opened": 100,
+    "rooms": 25,
+    "initialFrames": 100,
+    "rollFrames": 400,
+    "readyMs": 2115,
+    "firstRoomReadyMs": 308,
+    "roomReadySpreadMs": 1808,
+    "firstTurnSlackMs": 18038,
+    "maxWaveDispatchSkewMs": 1,
+    "openedBySide": {
+      "a": 50,
+      "b": 50
+    },
+    "roomTopology": {
+      "4+0": 2,
+      "3+1": 16,
+      "2+2": 7
+    },
+    "rollRoomLatency": {
+      "n": 100,
+      "p95Ms": 355,
+      "p99Ms": 355,
+      "maxMs": 355
+    },
+    "receipts": 100,
+    "overCapRejected": 2,
+    "workersStopped": 2,
+    "zero": {
+      "schemas": 0,
+      "roles": 0,
+      "sessions": 0
+    }
+  },
+  "hosted100Executed": false,
+  "additionalSpendUsd": 0,
+  "percentages": {
+    "fields": [
+      "code",
+      "test",
+      "launch"
+    ],
+    "P0_P6": [
+      [
+        100,
+        100,
+        null
+      ],
+      [
+        90,
+        95,
+        80
+      ],
+      [
+        90,
+        98,
+        65
+      ],
+      [
+        88,
+        98,
+        46
+      ],
+      [
+        76,
+        95,
+        77
+      ],
+      [
+        99,
+        99,
+        30
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "aggregate": [
+      79.2,
+      87.35,
+      55.37
+    ]
+  },
+  "proposedNotAuthorized": {
+    "runCount": 1,
+    "region": "Singapore",
+    "replicasPerService": 1,
+    "services": 3,
+    "maxInstancesMinutesEach": 15,
+    "operationalCapUsd": 0.1,
+    "estContainerUsd": 0.0310325,
+    "estConservativeUsd": 0.0830975,
+    "priceSource": "https://docs.railway.com/pricing/plans"
+  }
+}

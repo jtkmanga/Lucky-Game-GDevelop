@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [Railway Singapore Private 20/5 ผ่าน](qa/p5-private-sg20-d15/HOSTED_PASS_TH.md) รุ่น `d95cbb24`: 20 ผู้เล่นจำลอง, 5 ห้อง, 20 committed receipts, 80 states; join 1,244ms, roll p95 396ms; ปิดครบ 3 deployments และ Supabase QA 0/0/0. [เริ่มเตรียม gate 100/25 offline](qa/p5-hosted-100-readiness/README_TH.md) ไม่ขยาย hosted หรืองบอัตโนมัติ. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**.
+**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [QA 100 ผู้เล่น / 25 ห้องผ่านในเครื่อง](qa/p5-hosted-100-readiness/NATIVE_100_TH.md) รุ่น `c9362944`: 100/100 sockets, 100 initial states, 400 post-roll states, 100 receipts, p95/p99 355/355ms; เพิ่ม $0. **ยังไม่ได้รัน 100 บน Railway**; รอบ Singapore 20/5 ที่ผ่านคงเดิม. ขั้นถัดไป: อนุมัติ scope/เพดาน $0.10 สำหรับ hosted 100/25 หนึ่งรอบ. รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `acdfb803-64a3-42b9-8287-c52ebd640a55` exact `56e41aa8`, online Virginia 1/1; Singapore candidate `d8532028-dbbc-4897-a4d0-647ead17788b` REMOVED. Desired metadata ยัง QA/Singapore 2 replicas; flags off, scoped vars blank, skipDeploys, no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** [เตรียม candidate สำหรับ 100/25](qa/p5-hosted-100-readiness/README_TH.md) โดยใช้ผล 20/5 ที่ผ่านแล้ว; ไม่ rerun 20, ไม่เปิด hosted เพิ่มจนมี scope/งบใหม่.
+- **งานถัดไป:** รัน [Private Singapore 100/25](qa/p5-hosted-100-readiness/NATIVE_100_TH.md) หนึ่งรอบหลังได้อนุมัติงบและผ่าน provider preflight; ไม่ rerun 20/5.
 
 ---
 
@@ -2570,3 +2570,8 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 
 - [Hosted evidence](qa/p5-private-sg20-d15/HOSTED_PASS_TH.md): 20/5, 80 states, 20 receipts, 0 scores/queue; 1,244ms join และ p95 396ms/20 room-turns. Dashboard รวม $0.0002 ณ เวลาวัด; model เผื่อ $0.01777. 3/3 removed และ scope DB ล้างครบ. ไม่เปิดสาธารณะ ไม่แตะ Production/UI v12/เงินจริง.
 - P0–P6 (โค้ด/ทดสอบ/พร้อมจริง): **100/100/n/a, 90/95/80, 90/98/65, 88/98/46, 76/95/77, 99/99/30, 0/0/0**; รวม **79.20/87.35/55.37**. ปิดย่อย 20/5 แล้ว แต่ยังไม่เปลี่ยนเกณฑ์พร้อมเปิดจริง P5 (ต้องมีผล level 100 และ sustained); ไม่ตีความเป็น 100 CCU. เริ่ม [100 gate source audit](qa/p5-hosted-100-readiness/README_TH.md) แล้ว พบข้อจำกัด 10 ต่อ listener / 20 roster / 5 ห้องในรุ่นเดิม.
+
+
+### D15 — Private Singapore 100/25: candidate ผ่าน native ยังไม่ Hosted
+
+- [ผลทดสอบและขอบเขต](qa/p5-hosted-100-readiness/NATIVE_100_TH.md), exact `c9362944f6836e523a3a141b0e731ced5ca07e50`: 100/100, 25 ห้อง, 100 receipts, 400 states หลังทอย, 5/5 contract + 1/1 native PG17, local p95/p99 355/355ms. ค่าใช้จ่ายเพิ่ม $0, ไม่มีการแก้ external state. P0–P6 คงเดิม; รวม **79.20/87.35/55.37**. งานถัดไป: hosted 100/25 หนึ่งรอบ เมื่อ scope/งบใหม่ $0.10 ได้อนุมัติ.
