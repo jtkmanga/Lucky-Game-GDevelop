@@ -1,0 +1,531 @@
+{
+  "postgres": "17.12",
+  "cloudCostUSD": 0,
+  "rawRuns": [
+    {
+      "datasetRooms": 320,
+      "fixtureReceipts": 15360,
+      "observers": 64,
+      "cases": {
+        "packed16x4/contiguous": {
+          "baseline": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1034,
+            "executionMs": 1.515,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1034,
+            "executionMs": 1.307,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 0
+        },
+        "packed16x4/preBoxGap": {
+          "baseline": {
+            "loops": 64,
+            "filteredPerLoop": 32,
+            "returnedPerLoop": 0,
+            "historyBuffers": 2184,
+            "totalBuffers": 3218,
+            "executionMs": 1.877,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1034,
+            "executionMs": 1.274,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 0
+        },
+        "packed16x4/postBoxGap": {
+          "baseline": {
+            "loops": 64,
+            "filteredPerLoop": 15,
+            "returnedPerLoop": 0,
+            "historyBuffers": 1088,
+            "totalBuffers": 2122,
+            "executionMs": 1.53,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1034,
+            "executionMs": 1.148,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 0
+        },
+        "packed16x4/mixedTrueGap": {
+          "baseline": {
+            "loops": 64,
+            "filteredPerLoop": 16,
+            "returnedPerLoop": 0,
+            "historyBuffers": 1156,
+            "totalBuffers": 2190,
+            "executionMs": 1.503,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 4,
+            "filteredPerLoop": 32,
+            "returnedPerLoop": 0,
+            "historyBuffers": 136,
+            "totalBuffers": 1170,
+            "executionMs": 1.207,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 1
+        },
+        "spread64x1/contiguous": {
+          "baseline": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1034,
+            "executionMs": 1.033,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1034,
+            "executionMs": 1.043,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 0
+        },
+        "spread64x1/preBoxGap": {
+          "baseline": {
+            "loops": 64,
+            "filteredPerLoop": 32,
+            "returnedPerLoop": 0,
+            "historyBuffers": 2178,
+            "totalBuffers": 3212,
+            "executionMs": 2.449,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1034,
+            "executionMs": 1.082,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 0
+        },
+        "spread64x1/postBoxGap": {
+          "baseline": {
+            "loops": 64,
+            "filteredPerLoop": 15,
+            "returnedPerLoop": 0,
+            "historyBuffers": 1088,
+            "totalBuffers": 2122,
+            "executionMs": 1.595,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1034,
+            "executionMs": 1.026,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 0
+        },
+        "spread64x1/mixedTrueGap": {
+          "baseline": {
+            "loops": 64,
+            "filteredPerLoop": 15,
+            "returnedPerLoop": 0,
+            "historyBuffers": 1105,
+            "totalBuffers": 2139,
+            "executionMs": 1.555,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 1,
+            "filteredPerLoop": 31,
+            "returnedPerLoop": 1,
+            "historyBuffers": 34,
+            "totalBuffers": 1068,
+            "executionMs": 1.057,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 1
+        }
+      }
+    },
+    {
+      "datasetRooms": 320,
+      "fixtureReceipts": 15360,
+      "observers": 64,
+      "cases": {
+        "packed16x4/contiguous": {
+          "baseline": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1035,
+            "executionMs": 1.697,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1035,
+            "executionMs": 1.31,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 0
+        },
+        "packed16x4/preBoxGap": {
+          "baseline": {
+            "loops": 64,
+            "filteredPerLoop": 32,
+            "returnedPerLoop": 0,
+            "historyBuffers": 2184,
+            "totalBuffers": 3219,
+            "executionMs": 2.039,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1035,
+            "executionMs": 1.253,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 0
+        },
+        "packed16x4/postBoxGap": {
+          "baseline": {
+            "loops": 64,
+            "filteredPerLoop": 15,
+            "returnedPerLoop": 0,
+            "historyBuffers": 1088,
+            "totalBuffers": 2123,
+            "executionMs": 1.461,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1035,
+            "executionMs": 1.152,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 0
+        },
+        "packed16x4/mixedTrueGap": {
+          "baseline": {
+            "loops": 64,
+            "filteredPerLoop": 16,
+            "returnedPerLoop": 0,
+            "historyBuffers": 1156,
+            "totalBuffers": 2191,
+            "executionMs": 1.49,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 4,
+            "filteredPerLoop": 32,
+            "returnedPerLoop": 0,
+            "historyBuffers": 136,
+            "totalBuffers": 1171,
+            "executionMs": 1.266,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 1
+        },
+        "spread64x1/contiguous": {
+          "baseline": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1035,
+            "executionMs": 1.029,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1035,
+            "executionMs": 1.033,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 0
+        },
+        "spread64x1/preBoxGap": {
+          "baseline": {
+            "loops": 64,
+            "filteredPerLoop": 32,
+            "returnedPerLoop": 0,
+            "historyBuffers": 2178,
+            "totalBuffers": 3213,
+            "executionMs": 2.507,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1035,
+            "executionMs": 1.144,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 0
+        },
+        "spread64x1/postBoxGap": {
+          "baseline": {
+            "loops": 64,
+            "filteredPerLoop": 15,
+            "returnedPerLoop": 0,
+            "historyBuffers": 1088,
+            "totalBuffers": 2123,
+            "executionMs": 1.533,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1035,
+            "executionMs": 1.133,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 0
+        },
+        "spread64x1/mixedTrueGap": {
+          "baseline": {
+            "loops": 64,
+            "filteredPerLoop": 15,
+            "returnedPerLoop": 0,
+            "historyBuffers": 1105,
+            "totalBuffers": 2140,
+            "executionMs": 1.727,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 1,
+            "filteredPerLoop": 31,
+            "returnedPerLoop": 1,
+            "historyBuffers": 34,
+            "totalBuffers": 1069,
+            "executionMs": 1.132,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 1
+        }
+      }
+    },
+    {
+      "datasetRooms": 320,
+      "fixtureReceipts": 15360,
+      "observers": 64,
+      "cases": {
+        "packed16x4/contiguous": {
+          "baseline": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1035,
+            "executionMs": 1.417,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1035,
+            "executionMs": 1.185,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 0
+        },
+        "packed16x4/preBoxGap": {
+          "baseline": {
+            "loops": 64,
+            "filteredPerLoop": 32,
+            "returnedPerLoop": 0,
+            "historyBuffers": 2184,
+            "totalBuffers": 3219,
+            "executionMs": 1.875,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1035,
+            "executionMs": 1.119,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 0
+        },
+        "packed16x4/postBoxGap": {
+          "baseline": {
+            "loops": 64,
+            "filteredPerLoop": 15,
+            "returnedPerLoop": 0,
+            "historyBuffers": 1088,
+            "totalBuffers": 2123,
+            "executionMs": 1.464,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1035,
+            "executionMs": 1.24,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 0
+        },
+        "packed16x4/mixedTrueGap": {
+          "baseline": {
+            "loops": 64,
+            "filteredPerLoop": 16,
+            "returnedPerLoop": 0,
+            "historyBuffers": 1156,
+            "totalBuffers": 2191,
+            "executionMs": 1.381,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 4,
+            "filteredPerLoop": 32,
+            "returnedPerLoop": 0,
+            "historyBuffers": 136,
+            "totalBuffers": 1171,
+            "executionMs": 1.127,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 1
+        },
+        "spread64x1/contiguous": {
+          "baseline": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1035,
+            "executionMs": 1.036,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1035,
+            "executionMs": 1.026,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 0
+        },
+        "spread64x1/preBoxGap": {
+          "baseline": {
+            "loops": 64,
+            "filteredPerLoop": 32,
+            "returnedPerLoop": 0,
+            "historyBuffers": 2178,
+            "totalBuffers": 3213,
+            "executionMs": 2.418,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1035,
+            "executionMs": 1.058,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 0
+        },
+        "spread64x1/postBoxGap": {
+          "baseline": {
+            "loops": 64,
+            "filteredPerLoop": 15,
+            "returnedPerLoop": 0,
+            "historyBuffers": 1088,
+            "totalBuffers": 2123,
+            "executionMs": 1.544,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 0,
+            "filteredPerLoop": 0,
+            "returnedPerLoop": 0,
+            "historyBuffers": 0,
+            "totalBuffers": 1035,
+            "executionMs": 1.064,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 0
+        },
+        "spread64x1/mixedTrueGap": {
+          "baseline": {
+            "loops": 64,
+            "filteredPerLoop": 15,
+            "returnedPerLoop": 0,
+            "historyBuffers": 1105,
+            "totalBuffers": 2140,
+            "executionMs": 1.586,
+            "scan": "Bitmap Heap Scan"
+          },
+          "gated": {
+            "loops": 1,
+            "filteredPerLoop": 31,
+            "returnedPerLoop": 1,
+            "historyBuffers": 34,
+            "totalBuffers": 1069,
+            "executionMs": 1.147,
+            "scan": "Bitmap Heap Scan"
+          },
+          "notices": 1
+        }
+      }
+    }
+  ]
+}

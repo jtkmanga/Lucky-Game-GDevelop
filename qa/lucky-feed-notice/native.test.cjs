@@ -127,8 +127,15 @@ test('native two-observer gap retains one committed Lucky notice and latest boar
   const renderer=await fs.readFile(process.env.LUCKY_FEED_V12_HTML,'utf8');
   const prepared=require('./wire-ui.cjs').wire(renderer);
   const from=async(dir)=>({roomFeed:require(path.join(dir,feedPath)).makeRoomFeedReader(pool,{recover:true}),
+   makeFeed:require(path.join(dir,feedPath)).makeRoomFeedReader,
    source:await fs.readFile(path.join(dir,serverPath),'utf8')});
-  const patched=await from(overlay),original=await from(pin);
+  const baseline=await from(overlay),original=await from(pin);
+  const gatedRoot=path.join(root,'gated');
+  await fs.mkdir(path.join(gatedRoot,nodeDir),{recursive:true});
+  for(const name of [feedPath,serverPath])await fs.copyFile(path.join(overlay,name),path.join(gatedRoot,name));
+  const gate=spawnSync('git',['apply',path.join(__dirname,'gift-eligibility.patch')],{cwd:gatedRoot,env,encoding:'utf8',timeout:5000});
+  assert.ifError(gate.error);assert.equal(gate.status,0,gate.stderr);
+  const patched=await from(gatedRoot);
   function listener({roomFeed,source},rid,uid){
    const frames=[],observers=new Map();
    const ws={readyState:1,bufferedAmount:0,close(){this.readyState=3;}};
@@ -239,5 +246,11 @@ test('native two-observer gap retains one committed Lucky notice and latest boar
   }
   await scenario(1,false);
   await scenario(2,true);
+  if(process.env.LUCKY_FEED_BATCH_PLAN==='1'){
+   const {measureBatchPlan}=require('./batch-plan.cjs');
+   const evidence=await measureBatchPlan({pool,Rules,uuid,names,
+    baseline:baseline.makeFeed,opt:patched.makeFeed});
+   t.diagnostic('LUCKY_FEED_PLAN '+JSON.stringify(evidence));
+  }
   t.diagnostic('2 native scenarios; missed revision after ordinary poll and across lease change; single award/notice only to intended seat; direct roll dedup; no fresh replay; 32-revision edge; 40-entry snapshot');
  });

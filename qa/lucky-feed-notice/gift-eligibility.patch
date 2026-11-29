@@ -1,0 +1,39 @@
+--- a/backend/railway/remote-room-feed.cjs
++++ b/backend/railway/remote-room-feed.cjs
+@@ -22,6 +22,7 @@
+       FROM lg_p5p_game.turn_receipts h
+       CROSS JOIN LATERAL jsonb_array_elements(h.award_events) AS a(fact)
+       WHERE q.since IS NOT NULL AND r.revision-q.since>1
++        AND r.game_state->'giftUsed'='true'::jsonb
+         AND h.room_id=r.room_id AND h.revision BETWEEN GREATEST(q.since+1,r.revision-31) AND r.revision
+         AND h.event_type='roll' AND h.actor_index=s.n-1
+         AND a.fact->>'kind'='lucky_box' AND a.fact->>'uid'=q.uid::text
+--- a/backend/railway/secure-server.cjs
++++ b/backend/railway/secure-server.cjs
+@@ -378,7 +378,7 @@
+  try{
+  const initial=await store.readRemoteRoomFeed.one(uid,roomId);
+  if(!initial||initial.status!=='playing'||ws.readyState!==WebSocket.OPEN||shuttingDown||!stillCurrent())return false;
+- let stopped=false, revision=-1n, epoch=0n, errors=0;
++ let stopped=false, revision=-1n, epoch=0n, errors=0, boxWasUnused=false;
+  const current=()=>!stopped&&observers.get(uid)===entry&&ws.readyState===WebSocket.OPEN&&!shuttingDown;
+  const stop=()=>{
+   stopped=true;release();
+@@ -407,7 +407,7 @@
+   if(ws.bufferedAmount>=262144)throw Error('observer backpressure');
+   send(ws,{type:'state',roomId,revision:Number(rev),seat:r.seat,game,deadline:r.deadline_ms===null?null:Number(r.deadline_ms),event,
+    ...(notify?{committedLucky:{revision:noticeRevision,points:lucky.points}}:{})});
+-  revision=rev;epoch=e;
++  revision=rev;epoch=e;boxWasUnused=game.giftUsed===false;
+  };
+  const fail=()=>{
+   if(!current())return stop();
+@@ -429,7 +429,7 @@
+  };
+  const entry={ws,uid,roomId,forming:Boolean(sharedQueue&&initial.revision==='0'&&initial.deadline_ms===null),
+   probeFrom:Infinity,probeUntil:0,stop,fail,deliver,current,recoveryFailures:0,
+-  since:()=>revision<0n?null:String(revision),
++  since:()=>revision>=0n&&boxWasUnused?String(revision):null,
+   roll:()=>requestRelayRoll(ws,String(epoch),String(revision))};
+  if(store.rollMailbox&& !await bindRollSocket(ws,uid,roomId,()=>!shuttingDown&&stillCurrent(),generation))return false;
+  if(ws.readyState!==WebSocket.OPEN||shuttingDown||!stillCurrent())return false;
