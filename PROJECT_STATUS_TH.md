@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `acdfb803-64a3-42b9-8287-c52ebd640a55` exact `56e41aa8`, online Virginia 1/1; Singapore candidate `d8532028-dbbc-4897-a4d0-647ead17788b` REMOVED. Desired metadata ยัง QA/Singapore 2 replicas; flags off, scoped vars blank, skipDeploys, no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** เก็บรหัสสาเหตุ runner แบบปลอดข้อมูล/ทดสอบ rematch แบบเจาะจง; Supabase QA ชั่วคราว NOLOGIN/0 sessions รอยืนยันลบ. ไม่ deploy ซ้ำด้วยวงเงินเดิม.
+- **งานถัดไป:** แก้การส่ง rematch เร็วเกิน 100ms ที่ทำซ้ำได้ในเครื่อง และตรวจรุ่นแก้ด้วยเคสเดียวกัน; ปิด Supabase QA ชั่วคราวแล้ว 0 schemas / 0 roles / 0 sessions. ไม่ deploy ซ้ำด้วยวงเงินเดิม.
 
 ---
 

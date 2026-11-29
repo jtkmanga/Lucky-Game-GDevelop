@@ -247,16 +247,21 @@
     "deployments": "REMOVED 3/3, two complete identity-checked reads",
     "verifiedUtc": "2026-11-29T14:34:50.796Z",
     "environment": "deleted, baseline unchanged",
-    "token": "revoked in Railway dashboard",
+    "token": "deleted and projectToken API rejected revoked credential",
     "dbLogin": false,
     "dbSessions": 0,
-    "dbSchemas": 5,
-    "dbRoles": 2,
-    "dbDrop": "requires Supabase confirmation; previous card expired"
+    "dbSchemas": 0,
+    "dbRoles": 0,
+    "dbDrop": "confirmed via Supabase approval"
   },
   "progress": {
     "code": 79.2,
     "test": 87.35,
     "launch": 55.37
+  },
+  "localDiagnosis": {
+    "reproduced": "SOAK_STATE_TIMEOUT during rematch; diagnosed one join dropped at 42ms by 100ms pacing",
+    "hostedSpecificCause": "unproven: deployed diagnostics were generic",
+    "candidate": "single pacing wait plus sanitized failure phase and partial latency"
   }
 }
