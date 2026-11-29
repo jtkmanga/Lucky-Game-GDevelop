@@ -1,0 +1,54 @@
+--- a/backend/railway/secure-server.cjs
++++ b/backend/railway/secure-server.cjs
+@@ -188,13 +188,21 @@
+    ws.send(JSON.stringify(obj));
+ };
+ function capacity(mode){return mode==='vip'?2:4;}
++// V12 renders only the latest 12 events. Leave headroom without carrying
++// the entire log in every room snapshot; receipts remain append-only.
++function recentDisplayState(game){
++ const events=game.events;
++ if(!Array.isArray(events))throw Error('INVALID_DISPLAY_EVENTS');
++ return events.length>40 ? {...game,events:events.slice(-40)} : game;
++}
+ function verifiedRoomSnapshot(room){
+  if(!room||room.halted)throw Error('ROOM_UNAVAILABLE');
+  const board=Rules.assertRoomBoard(room.game);
+- if(Object.hasOwn(room.game,'board'))return room.game;
++ const view=recentDisplayState(room.game);
++ if(Object.hasOwn(view,'board'))return view;
+  // Legacy map-one rows predate versioned board snapshots. Supply the
+  // validated original layout to online clients without rewriting the row.
+- return {...room.game,board:{version:1,id:board.id,snakes:board.snakes,ladders:board.ladders}};
++ return {...view,board:{version:1,id:board.id,snakes:board.snakes,ladders:board.ladders}};
+ }
+ function transmit(room,event){
+  let game;
+@@ -426,7 +434,6 @@
+   }
+   const nextDeadline=next.over?null:Date.now()+TURN_MS;
+   expectedRevision=room.revision;
+-  expectedGame=next;
+   expectedAwards=awards;
+   const receipt={
+    type:roll===null?'timeout':'roll',actorIndex:actor,
+@@ -435,15 +442,17 @@
+   // Reject a corrupted/mismatched receipt BEFORE any PostgreSQL mutation.
+   // This also prevents an invalid state from being broadcast to the room.
+   requireRuleTransition(old,next,receipt,awards);
++  const checkpoint=recentDisplayState(next);
++  expectedGame=checkpoint;
+   const revision=await store.commitFencedTurn({
+     roomId:room.id,ownerId:OWNER_ID,leaseEpoch:room.leaseEpoch,
+-    expectedRevision,game:next,deadlineMs:nextDeadline,awards,receipt
++    expectedRevision,game:checkpoint,deadlineMs:nextDeadline,awards,receipt
+   });
+   // A concurrent heartbeat failure may halt this worker while COMMIT is in
+   // flight. Never broadcast or schedule from a locally halted coordinator;
+   // persisted state will be reconciled by a future valid lease owner.
+   if(room.halted)return;
+-  room.game=next;room.deadline=nextDeadline;room.revision=revision;
++  room.game=checkpoint;room.deadline=nextDeadline;room.revision=revision;
+   if(next.over)clearTimeout(room.cutoffTimer);
+   if(next.over&&room.leaseTimer)clearTimeout(room.leaseTimer);
+   schedule(room);transmit(room,event);

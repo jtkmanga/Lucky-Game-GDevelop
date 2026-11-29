@@ -1,0 +1,18 @@
+{
+  "backend/supabase/002_room_lease_draft.sql": "1e0f66daf316c839ba7c92acf83bd8602802fedf",
+  "backend/supabase/004_railway_runtime_access_PROPOSAL.sql": "1a50dd0da9b2ac2e8a2399d5cbac77dab2c141b7",
+  "backend/supabase/003_turn_receipts_draft.sql": "bf63b6ec4c7ed916833d8a886c59bf8d199ea0af",
+  "backend/supabase/005_restricted_login_no_password.sql": "baa14f19ae0b2d912b6ccd96d432fdcc5787c9a7",
+  "backend/supabase/001_game_private_schema.sql": "b7439dfb87b1ed4d90d0d9d2a63a5749ee5070f6",
+  "backend/railway/secure-server.cjs": "1d2e3bfb4b1b486c8584d70ade1389ac9341e4e4",
+  "backend/railway/rules.js": "e5436edac8fe597b726a166e7fcd08df09a73bd8",
+  "backend/railway/multi-board-rules.cjs": "c68f9c164501c2431a388c8ae661596640d9411c",
+  "backend/railway/board-maps.cjs": "ab28689023f34192e8291dc54a3a2c6fea5f80c9",
+  "backend/railway/board-definitions.json": "76175a8c291e3315a0bf857755973b640cead70d",
+  "backend/railway/rule-transition-guard.cjs": "c07cedebf9e273a17a50de3613d9d78ab5d2d936",
+  "backend/auth/room-access.cjs": "6bc6e967d8457ca06766de5b68f7dbc20402286d",
+  "backend/supabase/game-store.cjs": "67172b51b20eaef3aa985999c408c5e024eb73cf",
+  "backend/supabase/room-lease-store.cjs": "c52759f1421ff2aa68fc42e3c2dbadfd72b67c6f",
+  "backend/supabase/room-reconciliation.cjs": "9524cd9048444d0f87fe9e7d4c791ed9cec118c9",
+  "backend/supabase/manual-room-recovery.cjs": "398683553a65d0e01c02fa5720deb8a22326d88b"
+}
