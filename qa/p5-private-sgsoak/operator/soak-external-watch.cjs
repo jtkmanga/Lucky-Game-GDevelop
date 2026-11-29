@@ -37,7 +37,7 @@ function watcher({run,armedAt,deadline}){
     if(!prefix)continue;
     const one=newest([item],prefix,run,now);
     if(!one||!nat(one.value.seq)||one.value.seq===0)throw Error('invalid database sequence');
-    events.push({seq:one.value.seq,at:one.at,error:prefix==='SGSOAK_DB_HEALTH_ERROR '});
+    events.push({value:one.value,seq:one.value.seq,at:one.at,error:prefix==='SGSOAK_DB_HEALTH_ERROR '});
    }
    events.sort((a,b)=>a.seq-b.seq||a.at-b.at);
   }catch{return reason='STOP_INVALID_LOGS';}
@@ -52,23 +52,22 @@ function watcher({run,armedAt,deadline}){
    }else{
     if(pendingDbError!==null&&ev.at-pendingDbError>=12000)return reason='STOP_DB_READBACK_ERROR';
     pendingDbError=null;lastDbHealthyAt=ev.at;
+    const x=ev.value;
+    if(![x.rooms,x.roomsCreated,x.revisionSum,x.receipts,x.playableRooms,x.formingRooms,x.overdueRooms,x.maxOverdueMs].every(nat)||
+      x.rooms>25||x.roomsCreated>500||x.rooms>x.roomsCreated||x.overdueRooms>x.playableRooms||
+      x.playableRooms+x.formingRooms!==x.rooms||
+      (x.overdueRooms?x.maxOverdueMs<=2500:x.maxOverdueMs!==0)||x.revisionSum!==x.receipts||x.receipts<lastReceipts)
+     return reason='STOP_BAD_DURABLE_STATE';
+    if(x.receipts>=18000)return reason='STOP_RECEIPT_CAP';
+    overdueStreak=x.overdueRooms?overdueStreak+1:0;
+    if(overdueStreak>=3)return reason='STOP_OVERDUE_ROOM';
+    if(x.receipts>lastReceipts){lastReceipts=x.receipts;progressAt=ev.at;}
+    seq=ev.seq;
    }
   }
   if(pendingDbError!==null&&now-pendingDbError>=12000)return reason='STOP_DB_READBACK_ERROR';
   if(db){
-   const x=db.value;
-   if(![x.seq,x.rooms,x.roomsCreated,x.revisionSum,x.receipts,x.playableRooms,x.formingRooms,x.overdueRooms,x.maxOverdueMs].every(nat)||
-      x.seq<seq||x.rooms>25||x.roomsCreated>500||x.rooms>x.roomsCreated||x.overdueRooms>x.playableRooms||
-      x.playableRooms+x.formingRooms!==x.rooms||
-      (x.overdueRooms?x.maxOverdueMs<=2500:x.maxOverdueMs!==0)||x.revisionSum!==x.receipts||x.receipts<lastReceipts)
-    return reason='STOP_BAD_DURABLE_STATE';
-   if(x.receipts>=18000)return reason='STOP_RECEIPT_CAP';
-   if(x.seq>seq){
-    overdueStreak=x.overdueRooms?overdueStreak+1:0;
-    if(x.receipts>lastReceipts){lastReceipts=x.receipts;progressAt=db.at;}
-    seq=x.seq;
-   }
-   if(overdueStreak>=3)return reason='STOP_OVERDUE_ROOM';
+   if(db.value.seq<seq)return reason='STOP_BAD_DURABLE_STATE';
    if(now-db.at>40000)return reason='STOP_STALE_DB';
   }else if(now-armedAt>40000)return reason='STOP_MISSING_DB';
   if(beat){

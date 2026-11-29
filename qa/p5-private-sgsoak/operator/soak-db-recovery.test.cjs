@@ -33,3 +33,19 @@ test('coalesced batches cannot hide two consecutive failures',()=>{
  a.equal(w(sample(5200,good)),'MONITOR');
  a.equal(w(sample(16000,health(15400,684,15873),e(14128,683),good,e(9128,682))),'STOP_DB_READBACK_ERROR');
 });
+test('overdue decisions do not depend on how samples are batched',()=>{
+ const rows=[health(1000,681,15860,1),health(6000,682,15865,1),health(11000,683,15870,1),health(16000,684,15880)];
+ const separate=build();
+ a.equal(separate(sample(1500,rows[0])),'MONITOR');
+ a.equal(separate(sample(6500,rows[1])),'MONITOR');
+ a.equal(separate(sample(11500,rows[2])),'STOP_OVERDUE_ROOM');
+ a.equal(build()(sample(16500,...rows.toReversed())),'STOP_OVERDUE_ROOM');
+});
+test('newest healthy sample cannot erase durable mismatch or receipt cap',()=>{
+ const wrong=health(1000,681,15860);
+ const payload=JSON.parse(wrong.message.slice('SGSOAK_DB_HEALTH '.length));
+ payload.revisionSum--;
+ wrong.message='SGSOAK_DB_HEALTH '+JSON.stringify(payload);
+ a.equal(build()(sample(6500,wrong,health(6000,682,15865))),'STOP_BAD_DURABLE_STATE');
+ a.equal(build()(sample(6500,health(1000,681,18000),health(6000,682,15865))),'STOP_RECEIPT_CAP');
+});
