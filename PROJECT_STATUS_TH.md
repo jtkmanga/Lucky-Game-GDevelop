@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [Native Free4 เล่นเต็มเกมสุ่มและจับคู่ใหม่ผ่าน](qa/p5-hosted-sustained-readiness/NATURAL_NATIVE_TH.md): 2 เกมจบ, 2 rematches, 145 receipts, p95 134 ms local, เพิ่ม $0. ผล hosted ล่าสุดยังเป็น [Railway Singapore 100/25 ระยะสั้น](qa/p5-hosted-100-readiness/HOSTED_PASS_TH.md). รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**; 1h/10K ยังไม่รัน.
+**Checkpoint ล่าสุด 29 พ.ย. 2026 (D15, เวลาไทย):** [ทดสอบ cleanup ตอนเปิดไม่ครบ/ACK หายผ่าน 6/6 แบบจำลอง](qa/p5-hosted-sustained-readiness/PARTIAL_CLEANUP_TH.md), เพิ่ม $0. ผล hosted ล่าสุดยังเป็น [Railway Singapore 100/25 ระยะสั้น](qa/p5-hosted-100-readiness/HOSTED_PASS_TH.md). รวม **79% โค้ด / 87% ทดสอบ / 55% พร้อมจริง**; 1h/10K ยังไม่รัน.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
@@ -14,7 +14,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `acdfb803-64a3-42b9-8287-c52ebd640a55` exact `56e41aa8`, online Virginia 1/1; Singapore candidate `d8532028-dbbc-4897-a4d0-647ead17788b` REMOVED. Desired metadata ยัง QA/Singapore 2 replicas; flags off, scoped vars blank, skipDeploys, no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** ประกอบ runner 1h และ provider watchdog จาก [native เกมเต็ม](qa/p5-hosted-sustained-readiness/NATURAL_NATIVE_TH.md) ก่อนขอ scope/งบ hosted ใหม่.
+- **งานถัดไป:** ต่อ journal, restart readback และ [partial cleanup](qa/p5-hosted-sustained-readiness/PARTIAL_CLEANUP_TH.md) กับตัวรัน 1h ก่อนขอ scope/งบใหม่.
 
 ---
 
@@ -2608,3 +2608,8 @@ cd /workspaces/Lucky-Game-GDevelop && git pull --ff-only origin main && node --t
 ### D15 — Native natural play 1/1 และแบบจำลอง provider stop 3/3
 
 - [หลักฐาน](qa/p5-hosted-sustained-readiness/NATURAL_NATIVE_TH.md): เล่นจากช่อง 0 จบ 2 เกม, rematch 2 ครั้ง, 145 rolls, p95 134ms local; $0 เพิ่ม, ไม่มี hosted deploy. P0–P6 รวม 79.20/87.35/55.37 คงเดิม.
+
+
+### D15 — Partial deploy cleanup 6/6 (จำลอง)
+
+- [ผล](qa/p5-hosted-sustained-readiness/PARTIAL_CLEANUP_TH.md): คุม partial deploy, ACK มาช้า, scope ผิด, record หาย, hard timeout; ต้องยืนยัน readback 2 ครั้ง เพิ่ม $0. P0–P6 รวม 79.20/87.35/55.37 คงเดิม ไม่เปิด Railway รอบใหม่.

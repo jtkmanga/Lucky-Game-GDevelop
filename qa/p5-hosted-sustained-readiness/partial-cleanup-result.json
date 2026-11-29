@@ -1,0 +1,8 @@
+{
+  "pass": 6,
+  "fail": 0,
+  "scope": "local simulated provider adapter",
+  "deployed": false,
+  "additionalUsd": 0,
+  "output": "✔ partial rollout cancels build and removes running worker; uncreated runner untouched (16.583914ms)\n✔ late timeout with mutation committed is recovered by fresh readbacks, not duplicating the stop (34.798173ms)\n✔ late readback and an intervening failed read cannot be mistaken for two confirmations (21.635008ms)\n✔ wrong scope or a newly appeared row never targets that row; exact known worker still eligible (0.477153ms)\n✔ an unsealed missing slot and unconfirmed ACK expire as unconfirmed, never as success (44.339196ms)\n✔ a known deployment absent from listing is not removed without its terminal status (0.420887ms)\nℹ tests 6\nℹ suites 0\nℹ pass 6\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 231.970432"
+}
