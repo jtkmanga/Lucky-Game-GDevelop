@@ -2,6 +2,8 @@
 
 **Checkpoint ล่าสุด 30 พ.ย. 2026 (D15, เวลาไทย):** [Railway `67f8d64c` เล่นครบ 60 นาที (100/25); รอปิด Supabase QA](qa/p5-hosted-sustained-readiness/SOAK_67F8D64C_60MIN_TH.md), 225 rematch, 17,351 receipts, $0.0234 รอบนี้ / $0.0693 รวม. ปิดเครื่อง 3/3. ยังไม่ทดสอบ 10K; ความพร้อมเปิดจริงยังไม่ประเมินใหม่จนปิด cleanup.
 
+**เตรียม 1,000 คน (ออฟไลน์):** [แผนจัดคิวทดสอบ reconnect](qa/p5-hosted-sustained-readiness/FAULT_SCHEDULE_1K_TH.md) และ [วัดเวลาตั้งแต่จบถึงแมตช์ใหม่](qa/p5-hosted-sustained-readiness/REMATCH_TIMING_1K_TH.md). ไม่ได้รันบน Railway และไม่เปลี่ยนเปอร์เซ็นต์ความพร้อมเปิดจริง; ยังรอปิดข้อมูล QA รอบล่าสุดและอนุมัติขอบเขตทดสอบ 1,000 คน.
+
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
 **Snapshot date:** 2026-11-25 (Asia/Bangkok). **This file is the single authoritative living status.** Update it after every substantial GitHub change and after each independently verified external state change. Do not copy "100%" from older chats.
