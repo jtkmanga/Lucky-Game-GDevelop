@@ -1,0 +1,222 @@
+{
+  "scope": "disposable loopback PostgreSQL 17.12; durable seat only",
+  "cases": [
+    {
+      "scenario": "burst",
+      "db": {
+        "rooms": 25,
+        "seats": 100,
+        "waiting": 0,
+        "receipts": 0
+      },
+      "arrivalToDurableSeatMs": {
+        "count": 100,
+        "mean": 1102.913,
+        "p50": 1044.51,
+        "p95": 1976.992,
+        "max": 2079.395
+      },
+      "readyByElapsedMs": {
+        "500": 20,
+        "1000": 44,
+        "1500": 72,
+        "2000": 96,
+        "2500": 100,
+        "3000": 100
+      },
+      "allDurablyAssignedMs": 2079.395,
+      "timings": {
+        "register": {
+          "count": 100,
+          "checkout": {
+            "count": 100,
+            "mean": 0.042,
+            "p50": 0.032,
+            "p95": 0.098,
+            "max": 0.418
+          },
+          "lockQuery": {
+            "count": 100,
+            "mean": 0.516,
+            "p50": 0.114,
+            "p95": 2.4,
+            "max": 6.38
+          },
+          "lockAckToCommitAck": {
+            "count": 100,
+            "mean": 1.108,
+            "p50": 0.887,
+            "p95": 2.361,
+            "max": 6.45
+          }
+        },
+        "allocate": {
+          "count": 25,
+          "checkout": {
+            "count": 25,
+            "mean": 0.059,
+            "p50": 0.033,
+            "p95": 0.163,
+            "max": 0.209
+          },
+          "lockQuery": {
+            "count": 25,
+            "mean": 0.154,
+            "p50": 0.168,
+            "p95": 0.295,
+            "max": 0.378
+          },
+          "lockAckToCommitAck": {
+            "count": 25,
+            "mean": 4.518,
+            "p50": 3.52,
+            "p95": 8.017,
+            "max": 13.374
+          }
+        },
+        "deferred": {
+          "count": 13,
+          "checkout": {
+            "count": 13,
+            "mean": 0.052,
+            "p50": 0.042,
+            "p95": 0.217,
+            "max": 0.217
+          },
+          "lockQuery": {
+            "count": 13,
+            "mean": 0.153,
+            "p50": 0.126,
+            "p95": 0.357,
+            "max": 0.357
+          },
+          "lockAckToCommitAck": null
+        },
+        "empty": {
+          "count": 0,
+          "checkout": null,
+          "lockQuery": null,
+          "lockAckToCommitAck": null
+        }
+      }
+    },
+    {
+      "scenario": "cohorts",
+      "db": {
+        "rooms": 25,
+        "seats": 100,
+        "waiting": 0,
+        "receipts": 0
+      },
+      "arrivalToDurableSeatMs": {
+        "count": 100,
+        "mean": 224.216,
+        "p50": 236.331,
+        "p95": 380.064,
+        "max": 412.938
+      },
+      "readyByElapsedMs": {
+        "500": 20,
+        "1000": 40,
+        "1500": 60,
+        "2000": 80,
+        "2500": 100,
+        "3000": 100
+      },
+      "allDurablyAssignedMs": 2380.064,
+      "timings": {
+        "register": {
+          "count": 100,
+          "checkout": {
+            "count": 100,
+            "mean": 0.029,
+            "p50": 0.019,
+            "p95": 0.09,
+            "max": 0.207
+          },
+          "lockQuery": {
+            "count": 100,
+            "mean": 0.804,
+            "p50": 0.769,
+            "p95": 1.915,
+            "max": 3.624
+          },
+          "lockAckToCommitAck": {
+            "count": 100,
+            "mean": 1.041,
+            "p50": 0.878,
+            "p95": 2.261,
+            "max": 3.306
+          }
+        },
+        "allocate": {
+          "count": 25,
+          "checkout": {
+            "count": 25,
+            "mean": 0.049,
+            "p50": 0.031,
+            "p95": 0.104,
+            "max": 0.163
+          },
+          "lockQuery": {
+            "count": 25,
+            "mean": 0.164,
+            "p50": 0.114,
+            "p95": 0.248,
+            "max": 0.97
+          },
+          "lockAckToCommitAck": {
+            "count": 25,
+            "mean": 3.667,
+            "p50": 3.09,
+            "p95": 7.014,
+            "max": 7.129
+          }
+        },
+        "deferred": {
+          "count": 10,
+          "checkout": {
+            "count": 10,
+            "mean": 0.037,
+            "p50": 0.021,
+            "p95": 0.132,
+            "max": 0.132
+          },
+          "lockQuery": {
+            "count": 10,
+            "mean": 0.251,
+            "p50": 0.08,
+            "p95": 1.132,
+            "max": 1.132
+          },
+          "lockAckToCommitAck": null
+        },
+        "empty": {
+          "count": 8,
+          "checkout": {
+            "count": 8,
+            "mean": 0.115,
+            "p50": 0.035,
+            "p95": 0.565,
+            "max": 0.565
+          },
+          "lockQuery": {
+            "count": 8,
+            "mean": 0.263,
+            "p50": 0.207,
+            "p95": 0.852,
+            "max": 0.852
+          },
+          "lockAckToCommitAck": {
+            "count": 8,
+            "mean": 1.017,
+            "p50": 0.743,
+            "p95": 3.133,
+            "max": 3.133
+          }
+        }
+      }
+    }
+  ],
+  "scratchRemoved": true
+}
