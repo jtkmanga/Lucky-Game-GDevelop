@@ -19,9 +19,9 @@ function fifoCheckout(arrivals, concurrency, holdMs) {
   return { p95Ms: waits[Math.ceil(.95 * waits.length) - 1], maxMs: waits.at(-1) };
 }
 
-const topologies = [sessions(20, 3, 1, 1, 0), sessions(4, 2, 1, 1, 1),
+const topologies = [sessions(20, 3, 1, 1, 1), sessions(4, 2, 1, 1, 1),
   sessions(5, 2, 1, 1, 1), sessions(4, 3, 1, 1, 1)];
-assert.deepEqual(topologies.map(x => Object.values(x)), [[61, 64, 64], [9, 11, 12],
+assert.deepEqual(topologies.map(x => Object.values(x)), [[61, 64, 65], [9, 11, 12],
   [11, 13, 14], [13, 16, 17]]);
 const flat = Array.from({length: 120}, (_, i) => i * 25);
 const burst = flat.map(at => Math.floor(at / 250) * 250);
