@@ -1,7 +1,8 @@
 'use strict';
 const {test}=require('node:test'),a=require('node:assert/strict');
-const {skipLateness}=require('../private-sgsoak-dist/private-runner.cjs');
-const {failureSummary}=require('../private-sgsoak-dist/soak-failure.cjs');
+const root=require('node:path').resolve(process.env.LUCKY_REHEARSAL_RUNTIME??require('node:path').join(__dirname,'../../../private-sgsoak-dist'));
+const {skipLateness}=require(root+'/private-runner.cjs');
+const {failureSummary}=require(root+'/soak-failure.cjs');
 test('valid timeout compares only same-clock monotonic values, independent of packet epoch',()=>{
  const valid={dispatch:9123.125,received:29191.125,oldDeadlineOnOtherHost:1796000319820,runnerWallAtPacket:1796000319768};
  a.ok(valid.runnerWallAtPacket<valid.oldDeadlineOnOtherHost,'old wall check would reject');
