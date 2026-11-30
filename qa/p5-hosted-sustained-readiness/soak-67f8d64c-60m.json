@@ -1,0 +1,3919 @@
+{
+  "status": "PLAY_60M_PASS_CATALOG_CLEANUP_PENDING",
+  "acceptance": {
+    "status": "NOT_ACCEPTED",
+    "missing": [
+      "complete_cleanup_in_70m"
+    ],
+    "completedRolls": 17292,
+    "timeoutsBeyondPlanned": 34
+  },
+  "input": {
+    "run": "5e7f1e26-bf6b-48cc-b7f2-7cae9bf13cad",
+    "runner": {
+      "run": "5e7f1e26-bf6b-48cc-b7f2-7cae9bf13cad",
+      "durationMs": 3600000,
+      "allReadyMs": 3738,
+      "attempts": 100,
+      "initialRooms": 25,
+      "finishes": 225,
+      "rematches": 225,
+      "reconnects": 25,
+      "skips": 25,
+      "coverage": [
+        {
+          "index": 0,
+          "scheduled": 1426,
+          "completed": 1426,
+          "failed": 0,
+          "samples": 153,
+          "plannedReconnectSamples": 3,
+          "minOpenSockets": 99,
+          "minActiveRooms": 24,
+          "minUnplannedOpenSockets": 100,
+          "inFlight": 0
+        },
+        {
+          "index": 1,
+          "scheduled": 1440,
+          "completed": 1440,
+          "failed": 0,
+          "samples": 152,
+          "plannedReconnectSamples": 2,
+          "minOpenSockets": 99,
+          "minActiveRooms": 24,
+          "minUnplannedOpenSockets": 100,
+          "inFlight": 0
+        },
+        {
+          "index": 2,
+          "scheduled": 1437,
+          "completed": 1437,
+          "failed": 0,
+          "samples": 153,
+          "plannedReconnectSamples": 3,
+          "minOpenSockets": 99,
+          "minActiveRooms": 24,
+          "minUnplannedOpenSockets": 100,
+          "inFlight": 0
+        },
+        {
+          "index": 3,
+          "scheduled": 1443,
+          "completed": 1443,
+          "failed": 0,
+          "samples": 152,
+          "plannedReconnectSamples": 2,
+          "minOpenSockets": 99,
+          "minActiveRooms": 24,
+          "minUnplannedOpenSockets": 100,
+          "inFlight": 0
+        },
+        {
+          "index": 4,
+          "scheduled": 1437,
+          "completed": 1437,
+          "failed": 0,
+          "samples": 153,
+          "plannedReconnectSamples": 3,
+          "minOpenSockets": 99,
+          "minActiveRooms": 24,
+          "minUnplannedOpenSockets": 100,
+          "inFlight": 0
+        },
+        {
+          "index": 5,
+          "scheduled": 1441,
+          "completed": 1441,
+          "failed": 0,
+          "samples": 152,
+          "plannedReconnectSamples": 2,
+          "minOpenSockets": 99,
+          "minActiveRooms": 24,
+          "minUnplannedOpenSockets": 100,
+          "inFlight": 0
+        },
+        {
+          "index": 6,
+          "scheduled": 1443,
+          "completed": 1443,
+          "failed": 0,
+          "samples": 153,
+          "plannedReconnectSamples": 3,
+          "minOpenSockets": 99,
+          "minActiveRooms": 23,
+          "minUnplannedOpenSockets": 100,
+          "inFlight": 0
+        },
+        {
+          "index": 7,
+          "scheduled": 1440,
+          "completed": 1440,
+          "failed": 0,
+          "samples": 152,
+          "plannedReconnectSamples": 2,
+          "minOpenSockets": 99,
+          "minActiveRooms": 24,
+          "minUnplannedOpenSockets": 100,
+          "inFlight": 0
+        },
+        {
+          "index": 8,
+          "scheduled": 1444,
+          "completed": 1444,
+          "failed": 0,
+          "samples": 153,
+          "plannedReconnectSamples": 3,
+          "minOpenSockets": 99,
+          "minActiveRooms": 24,
+          "minUnplannedOpenSockets": 100,
+          "inFlight": 0
+        },
+        {
+          "index": 9,
+          "scheduled": 1444,
+          "completed": 1444,
+          "failed": 0,
+          "samples": 152,
+          "plannedReconnectSamples": 2,
+          "minOpenSockets": 99,
+          "minActiveRooms": 24,
+          "minUnplannedOpenSockets": 100,
+          "inFlight": 0
+        },
+        {
+          "index": 10,
+          "scheduled": 1454,
+          "completed": 1454,
+          "failed": 0,
+          "samples": 150,
+          "plannedReconnectSamples": 0,
+          "minOpenSockets": 100,
+          "minActiveRooms": 23,
+          "minUnplannedOpenSockets": 100,
+          "inFlight": 0
+        },
+        {
+          "index": 11,
+          "scheduled": 1443,
+          "completed": 1443,
+          "failed": 0,
+          "samples": 150,
+          "plannedReconnectSamples": 0,
+          "minOpenSockets": 100,
+          "minActiveRooms": 24,
+          "minUnplannedOpenSockets": 100,
+          "inFlight": 0
+        }
+      ],
+      "latency": {
+        "minutesPerWindow": 5,
+        "totals": {
+          "roll": 17292,
+          "rematch": 225,
+          "resume": 25,
+          "skip": 25
+        },
+        "windows": [
+          {
+            "index": 0,
+            "roll": {
+              "n": 1423,
+              "p95UpperMs": 400,
+              "p99UpperMs": 500,
+              "maxMs": 611
+            },
+            "rematch": {
+              "n": 5,
+              "p95UpperMs": 500,
+              "p99UpperMs": 500,
+              "maxMs": 490
+            },
+            "resume": {
+              "n": 3,
+              "p95UpperMs": 75,
+              "p99UpperMs": 75,
+              "maxMs": 66
+            },
+            "skip": {
+              "n": 2,
+              "p95UpperMs": 400,
+              "p99UpperMs": 400,
+              "maxMs": 311
+            }
+          },
+          {
+            "index": 1,
+            "roll": {
+              "n": 1442,
+              "p95UpperMs": 250,
+              "p99UpperMs": 500,
+              "maxMs": 732
+            },
+            "rematch": {
+              "n": 18,
+              "p95UpperMs": 750,
+              "p99UpperMs": 750,
+              "maxMs": 522
+            },
+            "resume": {
+              "n": 2,
+              "p95UpperMs": 75,
+              "p99UpperMs": 75,
+              "maxMs": 66
+            },
+            "skip": {
+              "n": 3,
+              "p95UpperMs": 300,
+              "p99UpperMs": 300,
+              "maxMs": 263
+            }
+          },
+          {
+            "index": 2,
+            "roll": {
+              "n": 1438,
+              "p95UpperMs": 250,
+              "p99UpperMs": 400,
+              "maxMs": 511
+            },
+            "rematch": {
+              "n": 21,
+              "p95UpperMs": 750,
+              "p99UpperMs": 750,
+              "maxMs": 567
+            },
+            "resume": {
+              "n": 3,
+              "p95UpperMs": 75,
+              "p99UpperMs": 75,
+              "maxMs": 57
+            },
+            "skip": {
+              "n": 2,
+              "p95UpperMs": 300,
+              "p99UpperMs": 300,
+              "maxMs": 261
+            }
+          },
+          {
+            "index": 3,
+            "roll": {
+              "n": 1443,
+              "p95UpperMs": 250,
+              "p99UpperMs": 400,
+              "maxMs": 456
+            },
+            "rematch": {
+              "n": 21,
+              "p95UpperMs": 750,
+              "p99UpperMs": 750,
+              "maxMs": 551
+            },
+            "resume": {
+              "n": 2,
+              "p95UpperMs": 75,
+              "p99UpperMs": 75,
+              "maxMs": 71
+            },
+            "skip": {
+              "n": 3,
+              "p95UpperMs": 300,
+              "p99UpperMs": 300,
+              "maxMs": 286
+            }
+          },
+          {
+            "index": 4,
+            "roll": {
+              "n": 1437,
+              "p95UpperMs": 250,
+              "p99UpperMs": 400,
+              "maxMs": 387
+            },
+            "rematch": {
+              "n": 17,
+              "p95UpperMs": 750,
+              "p99UpperMs": 750,
+              "maxMs": 507
+            },
+            "resume": {
+              "n": 3,
+              "p95UpperMs": 50,
+              "p99UpperMs": 50,
+              "maxMs": 38
+            },
+            "skip": {
+              "n": 2,
+              "p95UpperMs": 250,
+              "p99UpperMs": 250,
+              "maxMs": 220
+            }
+          },
+          {
+            "index": 5,
+            "roll": {
+              "n": 1440,
+              "p95UpperMs": 250,
+              "p99UpperMs": 400,
+              "maxMs": 457
+            },
+            "rematch": {
+              "n": 20,
+              "p95UpperMs": 500,
+              "p99UpperMs": 750,
+              "maxMs": 514
+            },
+            "resume": {
+              "n": 2,
+              "p95UpperMs": 75,
+              "p99UpperMs": 75,
+              "maxMs": 59
+            },
+            "skip": {
+              "n": 3,
+              "p95UpperMs": 400,
+              "p99UpperMs": 400,
+              "maxMs": 335
+            }
+          },
+          {
+            "index": 6,
+            "roll": {
+              "n": 1442,
+              "p95UpperMs": 250,
+              "p99UpperMs": 400,
+              "maxMs": 425
+            },
+            "rematch": {
+              "n": 22,
+              "p95UpperMs": 500,
+              "p99UpperMs": 750,
+              "maxMs": 510
+            },
+            "resume": {
+              "n": 3,
+              "p95UpperMs": 75,
+              "p99UpperMs": 75,
+              "maxMs": 64
+            },
+            "skip": {
+              "n": 2,
+              "p95UpperMs": 250,
+              "p99UpperMs": 250,
+              "maxMs": 249
+            }
+          },
+          {
+            "index": 7,
+            "roll": {
+              "n": 1442,
+              "p95UpperMs": 200,
+              "p99UpperMs": 400,
+              "maxMs": 448
+            },
+            "rematch": {
+              "n": 21,
+              "p95UpperMs": 750,
+              "p99UpperMs": 750,
+              "maxMs": 515
+            },
+            "resume": {
+              "n": 2,
+              "p95UpperMs": 75,
+              "p99UpperMs": 75,
+              "maxMs": 68
+            },
+            "skip": {
+              "n": 3,
+              "p95UpperMs": 400,
+              "p99UpperMs": 400,
+              "maxMs": 328
+            }
+          },
+          {
+            "index": 8,
+            "roll": {
+              "n": 1444,
+              "p95UpperMs": 250,
+              "p99UpperMs": 500,
+              "maxMs": 708
+            },
+            "rematch": {
+              "n": 24,
+              "p95UpperMs": 750,
+              "p99UpperMs": 750,
+              "maxMs": 569
+            },
+            "resume": {
+              "n": 3,
+              "p95UpperMs": 75,
+              "p99UpperMs": 75,
+              "maxMs": 55
+            },
+            "skip": {
+              "n": 2,
+              "p95UpperMs": 400,
+              "p99UpperMs": 400,
+              "maxMs": 311
+            }
+          },
+          {
+            "index": 9,
+            "roll": {
+              "n": 1442,
+              "p95UpperMs": 250,
+              "p99UpperMs": 300,
+              "maxMs": 445
+            },
+            "rematch": {
+              "n": 18,
+              "p95UpperMs": 750,
+              "p99UpperMs": 750,
+              "maxMs": 516
+            },
+            "resume": {
+              "n": 2,
+              "p95UpperMs": 50,
+              "p99UpperMs": 50,
+              "maxMs": 45
+            },
+            "skip": {
+              "n": 3,
+              "p95UpperMs": 150,
+              "p99UpperMs": 150,
+              "maxMs": 142
+            }
+          },
+          {
+            "index": 10,
+            "roll": {
+              "n": 1453,
+              "p95UpperMs": 250,
+              "p99UpperMs": 400,
+              "maxMs": 436
+            },
+            "rematch": {
+              "n": 21,
+              "p95UpperMs": 750,
+              "p99UpperMs": 750,
+              "maxMs": 526
+            },
+            "resume": {
+              "n": 0,
+              "p95UpperMs": null,
+              "p99UpperMs": null,
+              "maxMs": null
+            },
+            "skip": {
+              "n": 0,
+              "p95UpperMs": null,
+              "p99UpperMs": null,
+              "maxMs": null
+            }
+          },
+          {
+            "index": 11,
+            "roll": {
+              "n": 1446,
+              "p95UpperMs": 250,
+              "p99UpperMs": 500,
+              "maxMs": 476
+            },
+            "rematch": {
+              "n": 17,
+              "p95UpperMs": 500,
+              "p99UpperMs": 500,
+              "maxMs": 484
+            },
+            "resume": {
+              "n": 0,
+              "p95UpperMs": null,
+              "p99UpperMs": null,
+              "maxMs": null
+            },
+            "skip": {
+              "n": 0,
+              "p95UpperMs": null,
+              "p99UpperMs": null,
+              "maxMs": null
+            }
+          }
+        ]
+      }
+    },
+    "db": {
+      "run": "5e7f1e26-bf6b-48cc-b7f2-7cae9bf13cad",
+      "measuredAt": "2026-11-30 02:35:09.003027+00",
+      "roster": 100,
+      "roomsTotal": 250,
+      "roomsFinished": 225,
+      "revisionSum": 17351,
+      "receipts": 17351,
+      "rolls": 17292,
+      "timeouts": 59,
+      "timeoutsAfterTarget": 34,
+      "receiptBudgetUsed": 17351,
+      "wins": 225,
+      "winPoints": 2250
+    },
+    "cleanup": {
+      "removed": 3,
+      "verifiedReads": 2,
+      "tokenRevoked": true,
+      "qaEnvironmentRemoved": true,
+      "schemas": 5,
+      "roles": 2,
+      "sessions": 0,
+      "elapsedMs": 3810717,
+      "writerLocked": true,
+      "supabaseDrop": "approval expired; no DROP verified"
+    },
+    "serviceMetrics": {
+      "a": [
+        {
+          "measurement": "CPU_USAGE",
+          "sampleCount": 63,
+          "max": 0.036867050000000005,
+          "average": 0.02805402645502645,
+          "first": "2026-11-30T01:32:00.000Z",
+          "last": "2026-11-30T02:34:00.000Z",
+          "maxGapS": 60
+        },
+        {
+          "measurement": "MEMORY_USAGE_GB",
+          "sampleCount": 63,
+          "max": 0.132128769,
+          "average": 0.04801954752380953,
+          "first": "2026-11-30T01:32:00.000Z",
+          "last": "2026-11-30T02:34:00.000Z",
+          "maxGapS": 60
+        },
+        {
+          "measurement": "NETWORK_TX_GB",
+          "sampleCount": 63,
+          "max": 0.003692158,
+          "average": 0.0029328579206349204,
+          "first": "2026-11-30T01:32:00.000Z",
+          "last": "2026-11-30T02:34:00.000Z",
+          "maxGapS": 60
+        },
+        {
+          "measurement": "NETWORK_RX_GB",
+          "sampleCount": 63,
+          "max": 0.048619984,
+          "average": 0.026068918634920633,
+          "first": "2026-11-30T01:32:00.000Z",
+          "last": "2026-11-30T02:34:00.000Z",
+          "maxGapS": 60
+        }
+      ],
+      "b": [
+        {
+          "measurement": "CPU_USAGE",
+          "sampleCount": 63,
+          "max": 0.05815155,
+          "average": 0.02974553280423281,
+          "first": "2026-11-30T01:32:00.000Z",
+          "last": "2026-11-30T02:34:00.000Z",
+          "maxGapS": 60
+        },
+        {
+          "measurement": "MEMORY_USAGE_GB",
+          "sampleCount": 63,
+          "max": 0.132052309,
+          "average": 0.046943464412698414,
+          "first": "2026-11-30T01:32:00.000Z",
+          "last": "2026-11-30T02:34:00.000Z",
+          "maxGapS": 60
+        },
+        {
+          "measurement": "NETWORK_TX_GB",
+          "sampleCount": 63,
+          "max": 0.004332496,
+          "average": 0.0032886502063492074,
+          "first": "2026-11-30T01:32:00.000Z",
+          "last": "2026-11-30T02:34:00.000Z",
+          "maxGapS": 60
+        },
+        {
+          "measurement": "NETWORK_RX_GB",
+          "sampleCount": 63,
+          "max": 0.032653262,
+          "average": 0.016163382206349206,
+          "first": "2026-11-30T01:32:00.000Z",
+          "last": "2026-11-30T02:34:00.000Z",
+          "maxGapS": 60
+        }
+      ],
+      "runner": [
+        {
+          "measurement": "CPU_USAGE",
+          "sampleCount": 60,
+          "max": 0.020111366666666665,
+          "average": 0.011815143888888885,
+          "first": "2026-11-30T01:34:00.000Z",
+          "last": "2026-11-30T02:33:00.000Z",
+          "maxGapS": 60
+        },
+        {
+          "measurement": "MEMORY_USAGE_GB",
+          "sampleCount": 60,
+          "max": 0.1108335505,
+          "average": 0.03597959430555555,
+          "first": "2026-11-30T01:34:00.000Z",
+          "last": "2026-11-30T02:33:00.000Z",
+          "maxGapS": 60
+        },
+        {
+          "measurement": "NETWORK_TX_GB",
+          "sampleCount": 60,
+          "max": 0.00000198,
+          "average": 0.0000010065000000000009,
+          "first": "2026-11-30T01:34:00.000Z",
+          "last": "2026-11-30T02:33:00.000Z",
+          "maxGapS": 60
+        },
+        {
+          "measurement": "NETWORK_RX_GB",
+          "sampleCount": 60,
+          "max": 0.00000198,
+          "average": 0.0000010065000000000009,
+          "first": "2026-11-30T01:34:00.000Z",
+          "last": "2026-11-30T02:33:00.000Z",
+          "maxGapS": 60
+        }
+      ]
+    },
+    "usageUsd": 0.0693,
+    "approvedUsd": 0.5
+  },
+  "providerMetricsAt60Seconds": {
+    "sampledAt": "2026-11-30T02:35:38.441Z",
+    "start": "2026-11-30T01:31:48.157Z",
+    "end": "2026-11-30T02:35:31.456Z",
+    "series": {
+      "a": [
+        {
+          "measurement": "CPU_USAGE",
+          "tags": {
+            "serviceId": "b0d7c152-bd58-4bdc-8ce4-1762008b65e2"
+          },
+          "values": [
+            {
+              "ts": 1796002320,
+              "value": 0.0074706166666666666
+            },
+            {
+              "ts": 1796002380,
+              "value": 0.01601215
+            },
+            {
+              "ts": 1796002440,
+              "value": 0.036867050000000005
+            },
+            {
+              "ts": 1796002500,
+              "value": 0.02715035
+            },
+            {
+              "ts": 1796002560,
+              "value": 0.0295067
+            },
+            {
+              "ts": 1796002620,
+              "value": 0.02868675
+            },
+            {
+              "ts": 1796002680,
+              "value": 0.032358816666666665
+            },
+            {
+              "ts": 1796002740,
+              "value": 0.028799316666666665
+            },
+            {
+              "ts": 1796002800,
+              "value": 0.0366541
+            },
+            {
+              "ts": 1796002860,
+              "value": 0.0309796
+            },
+            {
+              "ts": 1796002920,
+              "value": 0.035359800000000004
+            },
+            {
+              "ts": 1796002980,
+              "value": 0.032277
+            },
+            {
+              "ts": 1796003040,
+              "value": 0.031144150000000002
+            },
+            {
+              "ts": 1796003100,
+              "value": 0.03156871666666667
+            },
+            {
+              "ts": 1796003160,
+              "value": 0.03284325
+            },
+            {
+              "ts": 1796003220,
+              "value": 0.03234841666666667
+            },
+            {
+              "ts": 1796003280,
+              "value": 0.030765916666666667
+            },
+            {
+              "ts": 1796003340,
+              "value": 0.0275127
+            },
+            {
+              "ts": 1796003400,
+              "value": 0.028072183333333334
+            },
+            {
+              "ts": 1796003460,
+              "value": 0.03253508333333333
+            },
+            {
+              "ts": 1796003520,
+              "value": 0.027498333333333333
+            },
+            {
+              "ts": 1796003580,
+              "value": 0.030147933333333335
+            },
+            {
+              "ts": 1796003640,
+              "value": 0.027600466666666667
+            },
+            {
+              "ts": 1796003700,
+              "value": 0.029260650000000003
+            },
+            {
+              "ts": 1796003760,
+              "value": 0.030529416666666667
+            },
+            {
+              "ts": 1796003820,
+              "value": 0.031559366666666665
+            },
+            {
+              "ts": 1796003880,
+              "value": 0.03188883333333333
+            },
+            {
+              "ts": 1796003940,
+              "value": 0.03022496666666667
+            },
+            {
+              "ts": 1796004000,
+              "value": 0.029966200000000002
+            },
+            {
+              "ts": 1796004060,
+              "value": 0.030263633333333335
+            },
+            {
+              "ts": 1796004120,
+              "value": 0.03429445
+            },
+            {
+              "ts": 1796004180,
+              "value": 0.033025116666666667
+            },
+            {
+              "ts": 1796004240,
+              "value": 0.032081283333333335
+            },
+            {
+              "ts": 1796004300,
+              "value": 0.03214711666666666
+            },
+            {
+              "ts": 1796004360,
+              "value": 0.02773915
+            },
+            {
+              "ts": 1796004420,
+              "value": 0.02665905
+            },
+            {
+              "ts": 1796004480,
+              "value": 0.026886033333333333
+            },
+            {
+              "ts": 1796004540,
+              "value": 0.027893283333333335
+            },
+            {
+              "ts": 1796004600,
+              "value": 0.028333166666666666
+            },
+            {
+              "ts": 1796004660,
+              "value": 0.02805508333333333
+            },
+            {
+              "ts": 1796004720,
+              "value": 0.02811685
+            },
+            {
+              "ts": 1796004780,
+              "value": 0.02657995
+            },
+            {
+              "ts": 1796004840,
+              "value": 0.026784150000000003
+            },
+            {
+              "ts": 1796004900,
+              "value": 0.026297766666666667
+            },
+            {
+              "ts": 1796004960,
+              "value": 0.026707133333333334
+            },
+            {
+              "ts": 1796005020,
+              "value": 0.02744491666666667
+            },
+            {
+              "ts": 1796005080,
+              "value": 0.028374183333333334
+            },
+            {
+              "ts": 1796005140,
+              "value": 0.026435666666666666
+            },
+            {
+              "ts": 1796005200,
+              "value": 0.027370766666666668
+            },
+            {
+              "ts": 1796005260,
+              "value": 0.028264233333333333
+            },
+            {
+              "ts": 1796005320,
+              "value": 0.0263823
+            },
+            {
+              "ts": 1796005380,
+              "value": 0.027767116666666664
+            },
+            {
+              "ts": 1796005440,
+              "value": 0.02574005
+            },
+            {
+              "ts": 1796005500,
+              "value": 0.026633916666666667
+            },
+            {
+              "ts": 1796005560,
+              "value": 0.024214383333333336
+            },
+            {
+              "ts": 1796005620,
+              "value": 0.025273833333333332
+            },
+            {
+              "ts": 1796005680,
+              "value": 0.025761700000000002
+            },
+            {
+              "ts": 1796005740,
+              "value": 0.024884616666666665
+            },
+            {
+              "ts": 1796005800,
+              "value": 0.024352033333333332
+            },
+            {
+              "ts": 1796005860,
+              "value": 0.024130066666666665
+            },
+            {
+              "ts": 1796005920,
+              "value": 0.025862616666666664
+            },
+            {
+              "ts": 1796005980,
+              "value": 0.0257178
+            },
+            {
+              "ts": 1796006040,
+              "value": 0.0033414166666666666
+            }
+          ]
+        },
+        {
+          "measurement": "MEMORY_USAGE_GB",
+          "tags": {
+            "serviceId": "b0d7c152-bd58-4bdc-8ce4-1762008b65e2"
+          },
+          "values": [
+            {
+              "ts": 1796002320,
+              "value": 0.132128769
+            },
+            {
+              "ts": 1796002380,
+              "value": 0.0926791675
+            },
+            {
+              "ts": 1796002440,
+              "value": 0.0550307835
+            },
+            {
+              "ts": 1796002500,
+              "value": 0.0378344105
+            },
+            {
+              "ts": 1796002560,
+              "value": 0.0401261215
+            },
+            {
+              "ts": 1796002620,
+              "value": 0.0398810445
+            },
+            {
+              "ts": 1796002680,
+              "value": 0.043337727
+            },
+            {
+              "ts": 1796002740,
+              "value": 0.045732522
+            },
+            {
+              "ts": 1796002800,
+              "value": 0.042434218
+            },
+            {
+              "ts": 1796002860,
+              "value": 0.0397943465
+            },
+            {
+              "ts": 1796002920,
+              "value": 0.039579306
+            },
+            {
+              "ts": 1796002980,
+              "value": 0.040294741
+            },
+            {
+              "ts": 1796003040,
+              "value": 0.043395071
+            },
+            {
+              "ts": 1796003100,
+              "value": 0.042856789
+            },
+            {
+              "ts": 1796003160,
+              "value": 0.0451795615
+            },
+            {
+              "ts": 1796003220,
+              "value": 0.044578816
+            },
+            {
+              "ts": 1796003280,
+              "value": 0.044627285
+            },
+            {
+              "ts": 1796003340,
+              "value": 0.0442159785
+            },
+            {
+              "ts": 1796003400,
+              "value": 0.0416279885
+            },
+            {
+              "ts": 1796003460,
+              "value": 0.046916608
+            },
+            {
+              "ts": 1796003520,
+              "value": 0.0443118925
+            },
+            {
+              "ts": 1796003580,
+              "value": 0.043668821
+            },
+            {
+              "ts": 1796003640,
+              "value": 0.0473480525
+            },
+            {
+              "ts": 1796003700,
+              "value": 0.044052138
+            },
+            {
+              "ts": 1796003760,
+              "value": 0.042664618
+            },
+            {
+              "ts": 1796003820,
+              "value": 0.0425321775
+            },
+            {
+              "ts": 1796003880,
+              "value": 0.0428342605
+            },
+            {
+              "ts": 1796003940,
+              "value": 0.0421778765
+            },
+            {
+              "ts": 1796004000,
+              "value": 0.0443852795
+            },
+            {
+              "ts": 1796004060,
+              "value": 0.044947456
+            },
+            {
+              "ts": 1796004120,
+              "value": 0.046148266
+            },
+            {
+              "ts": 1796004180,
+              "value": 0.044900694
+            },
+            {
+              "ts": 1796004240,
+              "value": 0.0490571085
+            },
+            {
+              "ts": 1796004300,
+              "value": 0.0484157435
+            },
+            {
+              "ts": 1796004360,
+              "value": 0.0474746875
+            },
+            {
+              "ts": 1796004420,
+              "value": 0.045742762
+            },
+            {
+              "ts": 1796004480,
+              "value": 0.0502169595
+            },
+            {
+              "ts": 1796004540,
+              "value": 0.046558208
+            },
+            {
+              "ts": 1796004600,
+              "value": 0.047322794
+            },
+            {
+              "ts": 1796004660,
+              "value": 0.0455297705
+            },
+            {
+              "ts": 1796004720,
+              "value": 0.0454215675
+            },
+            {
+              "ts": 1796004780,
+              "value": 0.048277845
+            },
+            {
+              "ts": 1796004840,
+              "value": 0.0486761805
+            },
+            {
+              "ts": 1796004900,
+              "value": 0.050608469
+            },
+            {
+              "ts": 1796004960,
+              "value": 0.047531349
+            },
+            {
+              "ts": 1796005020,
+              "value": 0.0465810765
+            },
+            {
+              "ts": 1796005080,
+              "value": 0.0482225485
+            },
+            {
+              "ts": 1796005140,
+              "value": 0.0492021755
+            },
+            {
+              "ts": 1796005200,
+              "value": 0.0476866555
+            },
+            {
+              "ts": 1796005260,
+              "value": 0.04834577
+            },
+            {
+              "ts": 1796005320,
+              "value": 0.0469497165
+            },
+            {
+              "ts": 1796005380,
+              "value": 0.0481873925
+            },
+            {
+              "ts": 1796005440,
+              "value": 0.0502852255
+            },
+            {
+              "ts": 1796005500,
+              "value": 0.0478371835
+            },
+            {
+              "ts": 1796005560,
+              "value": 0.049073834
+            },
+            {
+              "ts": 1796005620,
+              "value": 0.048031402
+            },
+            {
+              "ts": 1796005680,
+              "value": 0.049886549
+            },
+            {
+              "ts": 1796005740,
+              "value": 0.0495394125
+            },
+            {
+              "ts": 1796005800,
+              "value": 0.04921617
+            },
+            {
+              "ts": 1796005860,
+              "value": 0.048234495
+            },
+            {
+              "ts": 1796005920,
+              "value": 0.048235519
+            },
+            {
+              "ts": 1796005980,
+              "value": 0.0491287885
+            },
+            {
+              "ts": 1796006040,
+              "value": 0.047531349
+            }
+          ]
+        },
+        {
+          "measurement": "NETWORK_TX_GB",
+          "tags": {
+            "serviceId": "b0d7c152-bd58-4bdc-8ce4-1762008b65e2"
+          },
+          "values": [
+            {
+              "ts": 1796002320,
+              "value": 0.000013333
+            },
+            {
+              "ts": 1796002380,
+              "value": 0.00074524
+            },
+            {
+              "ts": 1796002440,
+              "value": 0.002216482
+            },
+            {
+              "ts": 1796002500,
+              "value": 0.002546595
+            },
+            {
+              "ts": 1796002560,
+              "value": 0.002924762
+            },
+            {
+              "ts": 1796002620,
+              "value": 0.003149162
+            },
+            {
+              "ts": 1796002680,
+              "value": 0.003386859
+            },
+            {
+              "ts": 1796002740,
+              "value": 0.003398117
+            },
+            {
+              "ts": 1796002800,
+              "value": 0.003407428
+            },
+            {
+              "ts": 1796002860,
+              "value": 0.003260506
+            },
+            {
+              "ts": 1796002920,
+              "value": 0.003319229
+            },
+            {
+              "ts": 1796002980,
+              "value": 0.002987256
+            },
+            {
+              "ts": 1796003040,
+              "value": 0.002884458
+            },
+            {
+              "ts": 1796003100,
+              "value": 0.002529528
+            },
+            {
+              "ts": 1796003160,
+              "value": 0.002597033
+            },
+            {
+              "ts": 1796003220,
+              "value": 0.00287449
+            },
+            {
+              "ts": 1796003280,
+              "value": 0.002935255
+            },
+            {
+              "ts": 1796003340,
+              "value": 0.002989636
+            },
+            {
+              "ts": 1796003400,
+              "value": 0.003062399
+            },
+            {
+              "ts": 1796003460,
+              "value": 0.003250967
+            },
+            {
+              "ts": 1796003520,
+              "value": 0.002695742
+            },
+            {
+              "ts": 1796003580,
+              "value": 0.002828291
+            },
+            {
+              "ts": 1796003640,
+              "value": 0.00281734
+            },
+            {
+              "ts": 1796003700,
+              "value": 0.002897884
+            },
+            {
+              "ts": 1796003760,
+              "value": 0.00270572
+            },
+            {
+              "ts": 1796003820,
+              "value": 0.002559518
+            },
+            {
+              "ts": 1796003880,
+              "value": 0.002434118
+            },
+            {
+              "ts": 1796003940,
+              "value": 0.002635303
+            },
+            {
+              "ts": 1796004000,
+              "value": 0.002782912
+            },
+            {
+              "ts": 1796004060,
+              "value": 0.002894215
+            },
+            {
+              "ts": 1796004120,
+              "value": 0.002944111
+            },
+            {
+              "ts": 1796004180,
+              "value": 0.002714051
+            },
+            {
+              "ts": 1796004240,
+              "value": 0.002916973
+            },
+            {
+              "ts": 1796004300,
+              "value": 0.003011017
+            },
+            {
+              "ts": 1796004360,
+              "value": 0.003054381
+            },
+            {
+              "ts": 1796004420,
+              "value": 0.002946845
+            },
+            {
+              "ts": 1796004480,
+              "value": 0.003022063
+            },
+            {
+              "ts": 1796004540,
+              "value": 0.003146628
+            },
+            {
+              "ts": 1796004600,
+              "value": 0.003194069
+            },
+            {
+              "ts": 1796004660,
+              "value": 0.00320311
+            },
+            {
+              "ts": 1796004720,
+              "value": 0.0032568
+            },
+            {
+              "ts": 1796004780,
+              "value": 0.003222028
+            },
+            {
+              "ts": 1796004840,
+              "value": 0.003132551
+            },
+            {
+              "ts": 1796004900,
+              "value": 0.003286773
+            },
+            {
+              "ts": 1796004960,
+              "value": 0.003284873
+            },
+            {
+              "ts": 1796005020,
+              "value": 0.003237763
+            },
+            {
+              "ts": 1796005080,
+              "value": 0.003053266
+            },
+            {
+              "ts": 1796005140,
+              "value": 0.002969752
+            },
+            {
+              "ts": 1796005200,
+              "value": 0.0032137
+            },
+            {
+              "ts": 1796005260,
+              "value": 0.003243806
+            },
+            {
+              "ts": 1796005320,
+              "value": 0.003542695
+            },
+            {
+              "ts": 1796005380,
+              "value": 0.003329227
+            },
+            {
+              "ts": 1796005440,
+              "value": 0.003195742
+            },
+            {
+              "ts": 1796005500,
+              "value": 0.003196677
+            },
+            {
+              "ts": 1796005560,
+              "value": 0.00320254
+            },
+            {
+              "ts": 1796005620,
+              "value": 0.003253658
+            },
+            {
+              "ts": 1796005680,
+              "value": 0.003427703
+            },
+            {
+              "ts": 1796005740,
+              "value": 0.003574219
+            },
+            {
+              "ts": 1796005800,
+              "value": 0.003607468
+            },
+            {
+              "ts": 1796005860,
+              "value": 0.003692158
+            },
+            {
+              "ts": 1796005920,
+              "value": 0.00336646
+            },
+            {
+              "ts": 1796005980,
+              "value": 0.003326773
+            },
+            {
+              "ts": 1796006040,
+              "value": 0.000270391
+            }
+          ]
+        },
+        {
+          "measurement": "NETWORK_RX_GB",
+          "tags": {
+            "serviceId": "b0d7c152-bd58-4bdc-8ce4-1762008b65e2"
+          },
+          "values": [
+            {
+              "ts": 1796002320,
+              "value": 0.000019816
+            },
+            {
+              "ts": 1796002380,
+              "value": 0.001101956
+            },
+            {
+              "ts": 1796002440,
+              "value": 0.009522352
+            },
+            {
+              "ts": 1796002500,
+              "value": 0.015051686
+            },
+            {
+              "ts": 1796002560,
+              "value": 0.020469102
+            },
+            {
+              "ts": 1796002620,
+              "value": 0.024646373
+            },
+            {
+              "ts": 1796002680,
+              "value": 0.029050089
+            },
+            {
+              "ts": 1796002740,
+              "value": 0.033031301
+            },
+            {
+              "ts": 1796002800,
+              "value": 0.036864203
+            },
+            {
+              "ts": 1796002860,
+              "value": 0.034265751
+            },
+            {
+              "ts": 1796002920,
+              "value": 0.038044776
+            },
+            {
+              "ts": 1796002980,
+              "value": 0.036978637
+            },
+            {
+              "ts": 1796003040,
+              "value": 0.037714104
+            },
+            {
+              "ts": 1796003100,
+              "value": 0.041664637
+            },
+            {
+              "ts": 1796003160,
+              "value": 0.046630671
+            },
+            {
+              "ts": 1796003220,
+              "value": 0.040426773
+            },
+            {
+              "ts": 1796003280,
+              "value": 0.035169597
+            },
+            {
+              "ts": 1796003340,
+              "value": 0.027292871
+            },
+            {
+              "ts": 1796003400,
+              "value": 0.031114874
+            },
+            {
+              "ts": 1796003460,
+              "value": 0.034029572
+            },
+            {
+              "ts": 1796003520,
+              "value": 0.029941386
+            },
+            {
+              "ts": 1796003580,
+              "value": 0.030146642
+            },
+            {
+              "ts": 1796003640,
+              "value": 0.030506883
+            },
+            {
+              "ts": 1796003700,
+              "value": 0.034896632
+            },
+            {
+              "ts": 1796003760,
+              "value": 0.037948057
+            },
+            {
+              "ts": 1796003820,
+              "value": 0.042541539
+            },
+            {
+              "ts": 1796003880,
+              "value": 0.048619984
+            },
+            {
+              "ts": 1796003940,
+              "value": 0.039653005
+            },
+            {
+              "ts": 1796004000,
+              "value": 0.031862326
+            },
+            {
+              "ts": 1796004060,
+              "value": 0.037479498
+            },
+            {
+              "ts": 1796004120,
+              "value": 0.041913273
+            },
+            {
+              "ts": 1796004180,
+              "value": 0.042403444
+            },
+            {
+              "ts": 1796004240,
+              "value": 0.038039608
+            },
+            {
+              "ts": 1796004300,
+              "value": 0.030041743
+            },
+            {
+              "ts": 1796004360,
+              "value": 0.021678924
+            },
+            {
+              "ts": 1796004420,
+              "value": 0.020516329
+            },
+            {
+              "ts": 1796004480,
+              "value": 0.022816308
+            },
+            {
+              "ts": 1796004540,
+              "value": 0.026032278
+            },
+            {
+              "ts": 1796004600,
+              "value": 0.025884588
+            },
+            {
+              "ts": 1796004660,
+              "value": 0.022763655
+            },
+            {
+              "ts": 1796004720,
+              "value": 0.02350016
+            },
+            {
+              "ts": 1796004780,
+              "value": 0.02240443
+            },
+            {
+              "ts": 1796004840,
+              "value": 0.021768877
+            },
+            {
+              "ts": 1796004900,
+              "value": 0.01879377
+            },
+            {
+              "ts": 1796004960,
+              "value": 0.023202244
+            },
+            {
+              "ts": 1796005020,
+              "value": 0.025291724
+            },
+            {
+              "ts": 1796005080,
+              "value": 0.023765536
+            },
+            {
+              "ts": 1796005140,
+              "value": 0.025621594
+            },
+            {
+              "ts": 1796005200,
+              "value": 0.021484191
+            },
+            {
+              "ts": 1796005260,
+              "value": 0.020200043
+            },
+            {
+              "ts": 1796005320,
+              "value": 0.018223593
+            },
+            {
+              "ts": 1796005380,
+              "value": 0.019587733
+            },
+            {
+              "ts": 1796005440,
+              "value": 0.019247489
+            },
+            {
+              "ts": 1796005500,
+              "value": 0.017023269
+            },
+            {
+              "ts": 1796005560,
+              "value": 0.011468833
+            },
+            {
+              "ts": 1796005620,
+              "value": 0.01361237
+            },
+            {
+              "ts": 1796005680,
+              "value": 0.01477041
+            },
+            {
+              "ts": 1796005740,
+              "value": 0.012809978
+            },
+            {
+              "ts": 1796005800,
+              "value": 0.012032825
+            },
+            {
+              "ts": 1796005860,
+              "value": 0.01221006
+            },
+            {
+              "ts": 1796005920,
+              "value": 0.01660278
+            },
+            {
+              "ts": 1796005980,
+              "value": 0.019877285
+            },
+            {
+              "ts": 1796006040,
+              "value": 0.000067437
+            }
+          ]
+        }
+      ],
+      "b": [
+        {
+          "measurement": "CPU_USAGE",
+          "tags": {
+            "serviceId": "c4feed04-b465-4605-98dd-c9fe9a6bd497"
+          },
+          "values": [
+            {
+              "ts": 1796002320,
+              "value": 0.012452466666666667
+            },
+            {
+              "ts": 1796002380,
+              "value": 0.0179833
+            },
+            {
+              "ts": 1796002440,
+              "value": 0.0447815
+            },
+            {
+              "ts": 1796002500,
+              "value": 0.03291946666666667
+            },
+            {
+              "ts": 1796002560,
+              "value": 0.030693483333333334
+            },
+            {
+              "ts": 1796002620,
+              "value": 0.030371416666666668
+            },
+            {
+              "ts": 1796002680,
+              "value": 0.03337428333333333
+            },
+            {
+              "ts": 1796002740,
+              "value": 0.03107725
+            },
+            {
+              "ts": 1796002800,
+              "value": 0.03134546666666667
+            },
+            {
+              "ts": 1796002860,
+              "value": 0.03042835
+            },
+            {
+              "ts": 1796002920,
+              "value": 0.037963050000000005
+            },
+            {
+              "ts": 1796002980,
+              "value": 0.05815155
+            },
+            {
+              "ts": 1796003040,
+              "value": 0.038349666666666664
+            },
+            {
+              "ts": 1796003100,
+              "value": 0.0312872
+            },
+            {
+              "ts": 1796003160,
+              "value": 0.032535266666666667
+            },
+            {
+              "ts": 1796003220,
+              "value": 0.031799383333333334
+            },
+            {
+              "ts": 1796003280,
+              "value": 0.03055308333333333
+            },
+            {
+              "ts": 1796003340,
+              "value": 0.03250065
+            },
+            {
+              "ts": 1796003400,
+              "value": 0.03052815
+            },
+            {
+              "ts": 1796003460,
+              "value": 0.029852116666666664
+            },
+            {
+              "ts": 1796003520,
+              "value": 0.03184508333333333
+            },
+            {
+              "ts": 1796003580,
+              "value": 0.027983416666666667
+            },
+            {
+              "ts": 1796003640,
+              "value": 0.027904733333333334
+            },
+            {
+              "ts": 1796003700,
+              "value": 0.025834066666666666
+            },
+            {
+              "ts": 1796003760,
+              "value": 0.02661833333333333
+            },
+            {
+              "ts": 1796003820,
+              "value": 0.025026533333333333
+            },
+            {
+              "ts": 1796003880,
+              "value": 0.027131416666666668
+            },
+            {
+              "ts": 1796003940,
+              "value": 0.02714645
+            },
+            {
+              "ts": 1796004000,
+              "value": 0.027754283333333334
+            },
+            {
+              "ts": 1796004060,
+              "value": 0.030117933333333333
+            },
+            {
+              "ts": 1796004120,
+              "value": 0.028557183333333333
+            },
+            {
+              "ts": 1796004180,
+              "value": 0.027336483333333335
+            },
+            {
+              "ts": 1796004240,
+              "value": 0.03031828333333333
+            },
+            {
+              "ts": 1796004300,
+              "value": 0.027205833333333332
+            },
+            {
+              "ts": 1796004360,
+              "value": 0.028899566666666664
+            },
+            {
+              "ts": 1796004420,
+              "value": 0.027431166666666666
+            },
+            {
+              "ts": 1796004480,
+              "value": 0.029067366666666664
+            },
+            {
+              "ts": 1796004540,
+              "value": 0.030432433333333335
+            },
+            {
+              "ts": 1796004600,
+              "value": 0.02854685
+            },
+            {
+              "ts": 1796004660,
+              "value": 0.0303775
+            },
+            {
+              "ts": 1796004720,
+              "value": 0.028561983333333332
+            },
+            {
+              "ts": 1796004780,
+              "value": 0.029459
+            },
+            {
+              "ts": 1796004840,
+              "value": 0.02946365
+            },
+            {
+              "ts": 1796004900,
+              "value": 0.0300087
+            },
+            {
+              "ts": 1796004960,
+              "value": 0.03067116666666667
+            },
+            {
+              "ts": 1796005020,
+              "value": 0.028386716666666666
+            },
+            {
+              "ts": 1796005080,
+              "value": 0.0276464
+            },
+            {
+              "ts": 1796005140,
+              "value": 0.028986400000000002
+            },
+            {
+              "ts": 1796005200,
+              "value": 0.028368533333333334
+            },
+            {
+              "ts": 1796005260,
+              "value": 0.032238083333333334
+            },
+            {
+              "ts": 1796005320,
+              "value": 0.02898475
+            },
+            {
+              "ts": 1796005380,
+              "value": 0.028639933333333336
+            },
+            {
+              "ts": 1796005440,
+              "value": 0.029897683333333334
+            },
+            {
+              "ts": 1796005500,
+              "value": 0.028475966666666668
+            },
+            {
+              "ts": 1796005560,
+              "value": 0.029170766666666667
+            },
+            {
+              "ts": 1796005620,
+              "value": 0.029958066666666665
+            },
+            {
+              "ts": 1796005680,
+              "value": 0.028779866666666664
+            },
+            {
+              "ts": 1796005740,
+              "value": 0.030783383333333334
+            },
+            {
+              "ts": 1796005800,
+              "value": 0.031149216666666667
+            },
+            {
+              "ts": 1796005860,
+              "value": 0.031056983333333333
+            },
+            {
+              "ts": 1796005920,
+              "value": 0.03136671666666667
+            },
+            {
+              "ts": 1796005980,
+              "value": 0.030474416666666667
+            },
+            {
+              "ts": 1796006040,
+              "value": 0.006958166666666667
+            }
+          ]
+        },
+        {
+          "measurement": "MEMORY_USAGE_GB",
+          "tags": {
+            "serviceId": "c4feed04-b465-4605-98dd-c9fe9a6bd497"
+          },
+          "values": [
+            {
+              "ts": 1796002320,
+              "value": 0.132052309
+            },
+            {
+              "ts": 1796002380,
+              "value": 0.075779071
+            },
+            {
+              "ts": 1796002440,
+              "value": 0.0456471885
+            },
+            {
+              "ts": 1796002500,
+              "value": 0.0353075195
+            },
+            {
+              "ts": 1796002560,
+              "value": 0.0408780795
+            },
+            {
+              "ts": 1796002620,
+              "value": 0.038307839
+            },
+            {
+              "ts": 1796002680,
+              "value": 0.0408835405
+            },
+            {
+              "ts": 1796002740,
+              "value": 0.045264213
+            },
+            {
+              "ts": 1796002800,
+              "value": 0.047161343
+            },
+            {
+              "ts": 1796002860,
+              "value": 0.0411985915
+            },
+            {
+              "ts": 1796002920,
+              "value": 0.0394274125
+            },
+            {
+              "ts": 1796002980,
+              "value": 0.0452693325
+            },
+            {
+              "ts": 1796003040,
+              "value": 0.0425830395
+            },
+            {
+              "ts": 1796003100,
+              "value": 0.043880787
+            },
+            {
+              "ts": 1796003160,
+              "value": 0.0498572005
+            },
+            {
+              "ts": 1796003220,
+              "value": 0.049965739
+            },
+            {
+              "ts": 1796003280,
+              "value": 0.04819729
+            },
+            {
+              "ts": 1796003340,
+              "value": 0.047461717
+            },
+            {
+              "ts": 1796003400,
+              "value": 0.0461926395
+            },
+            {
+              "ts": 1796003460,
+              "value": 0.048542378
+            },
+            {
+              "ts": 1796003520,
+              "value": 0.049577301
+            },
+            {
+              "ts": 1796003580,
+              "value": 0.0446201165
+            },
+            {
+              "ts": 1796003640,
+              "value": 0.045438634
+            },
+            {
+              "ts": 1796003700,
+              "value": 0.042072746
+            },
+            {
+              "ts": 1796003760,
+              "value": 0.04497169
+            },
+            {
+              "ts": 1796003820,
+              "value": 0.044025514
+            },
+            {
+              "ts": 1796003880,
+              "value": 0.046685525
+            },
+            {
+              "ts": 1796003940,
+              "value": 0.0433172475
+            },
+            {
+              "ts": 1796004000,
+              "value": 0.045062485
+            },
+            {
+              "ts": 1796004060,
+              "value": 0.046162261
+            },
+            {
+              "ts": 1796004120,
+              "value": 0.0429271035
+            },
+            {
+              "ts": 1796004180,
+              "value": 0.0443764045
+            },
+            {
+              "ts": 1796004240,
+              "value": 0.0449440425
+            },
+            {
+              "ts": 1796004300,
+              "value": 0.043465045
+            },
+            {
+              "ts": 1796004360,
+              "value": 0.04356369
+            },
+            {
+              "ts": 1796004420,
+              "value": 0.046795434
+            },
+            {
+              "ts": 1796004480,
+              "value": 0.046442155
+            },
+            {
+              "ts": 1796004540,
+              "value": 0.0444999675
+            },
+            {
+              "ts": 1796004600,
+              "value": 0.043992063
+            },
+            {
+              "ts": 1796004660,
+              "value": 0.0469517645
+            },
+            {
+              "ts": 1796004720,
+              "value": 0.045170005
+            },
+            {
+              "ts": 1796004780,
+              "value": 0.046565034
+            },
+            {
+              "ts": 1796004840,
+              "value": 0.0447795195
+            },
+            {
+              "ts": 1796004900,
+              "value": 0.0460748795
+            },
+            {
+              "ts": 1796004960,
+              "value": 0.0477614075
+            },
+            {
+              "ts": 1796005020,
+              "value": 0.0458495995
+            },
+            {
+              "ts": 1796005080,
+              "value": 0.044775082
+            },
+            {
+              "ts": 1796005140,
+              "value": 0.0453058555
+            },
+            {
+              "ts": 1796005200,
+              "value": 0.045106517
+            },
+            {
+              "ts": 1796005260,
+              "value": 0.0459898875
+            },
+            {
+              "ts": 1796005320,
+              "value": 0.0450382505
+            },
+            {
+              "ts": 1796005380,
+              "value": 0.0469971625
+            },
+            {
+              "ts": 1796005440,
+              "value": 0.046573226
+            },
+            {
+              "ts": 1796005500,
+              "value": 0.0469923835
+            },
+            {
+              "ts": 1796005560,
+              "value": 0.0457506125
+            },
+            {
+              "ts": 1796005620,
+              "value": 0.046112426
+            },
+            {
+              "ts": 1796005680,
+              "value": 0.046135637
+            },
+            {
+              "ts": 1796005740,
+              "value": 0.0455099725
+            },
+            {
+              "ts": 1796005800,
+              "value": 0.0462155075
+            },
+            {
+              "ts": 1796005860,
+              "value": 0.045137578
+            },
+            {
+              "ts": 1796005920,
+              "value": 0.0465414805
+            },
+            {
+              "ts": 1796005980,
+              "value": 0.049458517
+            },
+            {
+              "ts": 1796006040,
+              "value": 0.039849298
+            }
+          ]
+        },
+        {
+          "measurement": "NETWORK_TX_GB",
+          "tags": {
+            "serviceId": "c4feed04-b465-4605-98dd-c9fe9a6bd497"
+          },
+          "values": [
+            {
+              "ts": 1796002320,
+              "value": 0.000012641
+            },
+            {
+              "ts": 1796002380,
+              "value": 0.000774824
+            },
+            {
+              "ts": 1796002440,
+              "value": 0.002262225
+            },
+            {
+              "ts": 1796002500,
+              "value": 0.002604722
+            },
+            {
+              "ts": 1796002560,
+              "value": 0.002948182
+            },
+            {
+              "ts": 1796002620,
+              "value": 0.003425384
+            },
+            {
+              "ts": 1796002680,
+              "value": 0.003444017
+            },
+            {
+              "ts": 1796002740,
+              "value": 0.003802517
+            },
+            {
+              "ts": 1796002800,
+              "value": 0.003766315
+            },
+            {
+              "ts": 1796002860,
+              "value": 0.003757714
+            },
+            {
+              "ts": 1796002920,
+              "value": 0.003982349
+            },
+            {
+              "ts": 1796002980,
+              "value": 0.004031119
+            },
+            {
+              "ts": 1796003040,
+              "value": 0.003966123
+            },
+            {
+              "ts": 1796003100,
+              "value": 0.004015612
+            },
+            {
+              "ts": 1796003160,
+              "value": 0.004301117
+            },
+            {
+              "ts": 1796003220,
+              "value": 0.004177785
+            },
+            {
+              "ts": 1796003280,
+              "value": 0.003999557
+            },
+            {
+              "ts": 1796003340,
+              "value": 0.003283691
+            },
+            {
+              "ts": 1796003400,
+              "value": 0.003476328
+            },
+            {
+              "ts": 1796003460,
+              "value": 0.003916046
+            },
+            {
+              "ts": 1796003520,
+              "value": 0.003421174
+            },
+            {
+              "ts": 1796003580,
+              "value": 0.003557044
+            },
+            {
+              "ts": 1796003640,
+              "value": 0.003390767
+            },
+            {
+              "ts": 1796003700,
+              "value": 0.003540408
+            },
+            {
+              "ts": 1796003760,
+              "value": 0.003628059
+            },
+            {
+              "ts": 1796003820,
+              "value": 0.003960042
+            },
+            {
+              "ts": 1796003880,
+              "value": 0.004332496
+            },
+            {
+              "ts": 1796003940,
+              "value": 0.00404419
+            },
+            {
+              "ts": 1796004000,
+              "value": 0.003626543
+            },
+            {
+              "ts": 1796004060,
+              "value": 0.004060828
+            },
+            {
+              "ts": 1796004120,
+              "value": 0.004188085
+            },
+            {
+              "ts": 1796004180,
+              "value": 0.004239104
+            },
+            {
+              "ts": 1796004240,
+              "value": 0.003978321
+            },
+            {
+              "ts": 1796004300,
+              "value": 0.003778065
+            },
+            {
+              "ts": 1796004360,
+              "value": 0.003302818
+            },
+            {
+              "ts": 1796004420,
+              "value": 0.002971473
+            },
+            {
+              "ts": 1796004480,
+              "value": 0.003171097
+            },
+            {
+              "ts": 1796004540,
+              "value": 0.003383169
+            },
+            {
+              "ts": 1796004600,
+              "value": 0.003304736
+            },
+            {
+              "ts": 1796004660,
+              "value": 0.003190397
+            },
+            {
+              "ts": 1796004720,
+              "value": 0.003147832
+            },
+            {
+              "ts": 1796004780,
+              "value": 0.00326851
+            },
+            {
+              "ts": 1796004840,
+              "value": 0.003378441
+            },
+            {
+              "ts": 1796004900,
+              "value": 0.003237862
+            },
+            {
+              "ts": 1796004960,
+              "value": 0.00347887
+            },
+            {
+              "ts": 1796005020,
+              "value": 0.003340211
+            },
+            {
+              "ts": 1796005080,
+              "value": 0.003087332
+            },
+            {
+              "ts": 1796005140,
+              "value": 0.003260277
+            },
+            {
+              "ts": 1796005200,
+              "value": 0.003169281
+            },
+            {
+              "ts": 1796005260,
+              "value": 0.003266334
+            },
+            {
+              "ts": 1796005320,
+              "value": 0.003093533
+            },
+            {
+              "ts": 1796005380,
+              "value": 0.003093896
+            },
+            {
+              "ts": 1796005440,
+              "value": 0.002944142
+            },
+            {
+              "ts": 1796005500,
+              "value": 0.003073697
+            },
+            {
+              "ts": 1796005560,
+              "value": 0.002719879
+            },
+            {
+              "ts": 1796005620,
+              "value": 0.002896925
+            },
+            {
+              "ts": 1796005680,
+              "value": 0.002882846
+            },
+            {
+              "ts": 1796005740,
+              "value": 0.002761059
+            },
+            {
+              "ts": 1796005800,
+              "value": 0.002858146
+            },
+            {
+              "ts": 1796005860,
+              "value": 0.002913356
+            },
+            {
+              "ts": 1796005920,
+              "value": 0.003035478
+            },
+            {
+              "ts": 1796005980,
+              "value": 0.002793117
+            },
+            {
+              "ts": 1796006040,
+              "value": 0.000466855
+            }
+          ]
+        },
+        {
+          "measurement": "NETWORK_RX_GB",
+          "tags": {
+            "serviceId": "c4feed04-b465-4605-98dd-c9fe9a6bd497"
+          },
+          "values": [
+            {
+              "ts": 1796002320,
+              "value": 0.000015043
+            },
+            {
+              "ts": 1796002380,
+              "value": 0.001228512
+            },
+            {
+              "ts": 1796002440,
+              "value": 0.008620385
+            },
+            {
+              "ts": 1796002500,
+              "value": 0.013492814
+            },
+            {
+              "ts": 1796002560,
+              "value": 0.018398511
+            },
+            {
+              "ts": 1796002620,
+              "value": 0.021412411
+            },
+            {
+              "ts": 1796002680,
+              "value": 0.022453762
+            },
+            {
+              "ts": 1796002740,
+              "value": 0.021171339
+            },
+            {
+              "ts": 1796002800,
+              "value": 0.01696621
+            },
+            {
+              "ts": 1796002860,
+              "value": 0.015183542
+            },
+            {
+              "ts": 1796002920,
+              "value": 0.014218403
+            },
+            {
+              "ts": 1796002980,
+              "value": 0.012482247
+            },
+            {
+              "ts": 1796003040,
+              "value": 0.007818164
+            },
+            {
+              "ts": 1796003100,
+              "value": 0.005664844
+            },
+            {
+              "ts": 1796003160,
+              "value": 0.007778152
+            },
+            {
+              "ts": 1796003220,
+              "value": 0.011178267
+            },
+            {
+              "ts": 1796003280,
+              "value": 0.013039034
+            },
+            {
+              "ts": 1796003340,
+              "value": 0.013415283
+            },
+            {
+              "ts": 1796003400,
+              "value": 0.015276836
+            },
+            {
+              "ts": 1796003460,
+              "value": 0.015123504
+            },
+            {
+              "ts": 1796003520,
+              "value": 0.011207312
+            },
+            {
+              "ts": 1796003580,
+              "value": 0.01113793
+            },
+            {
+              "ts": 1796003640,
+              "value": 0.009785042
+            },
+            {
+              "ts": 1796003700,
+              "value": 0.009045211
+            },
+            {
+              "ts": 1796003760,
+              "value": 0.007442646
+            },
+            {
+              "ts": 1796003820,
+              "value": 0.004095566
+            },
+            {
+              "ts": 1796003880,
+              "value": 0.003712489
+            },
+            {
+              "ts": 1796003940,
+              "value": 0.006638312
+            },
+            {
+              "ts": 1796004000,
+              "value": 0.010655763
+            },
+            {
+              "ts": 1796004060,
+              "value": 0.014030856
+            },
+            {
+              "ts": 1796004120,
+              "value": 0.016173238
+            },
+            {
+              "ts": 1796004180,
+              "value": 0.010020552
+            },
+            {
+              "ts": 1796004240,
+              "value": 0.014002098
+            },
+            {
+              "ts": 1796004300,
+              "value": 0.01498167
+            },
+            {
+              "ts": 1796004360,
+              "value": 0.017863677
+            },
+            {
+              "ts": 1796004420,
+              "value": 0.01716504
+            },
+            {
+              "ts": 1796004480,
+              "value": 0.017945832
+            },
+            {
+              "ts": 1796004540,
+              "value": 0.015862438
+            },
+            {
+              "ts": 1796004600,
+              "value": 0.017905689
+            },
+            {
+              "ts": 1796004660,
+              "value": 0.021736156
+            },
+            {
+              "ts": 1796004720,
+              "value": 0.021377903
+            },
+            {
+              "ts": 1796004780,
+              "value": 0.022156541
+            },
+            {
+              "ts": 1796004840,
+              "value": 0.020681296
+            },
+            {
+              "ts": 1796004900,
+              "value": 0.020689474
+            },
+            {
+              "ts": 1796004960,
+              "value": 0.020895615
+            },
+            {
+              "ts": 1796005020,
+              "value": 0.016532657
+            },
+            {
+              "ts": 1796005080,
+              "value": 0.016333646
+            },
+            {
+              "ts": 1796005140,
+              "value": 0.019231725
+            },
+            {
+              "ts": 1796005200,
+              "value": 0.022335175
+            },
+            {
+              "ts": 1796005260,
+              "value": 0.021697839
+            },
+            {
+              "ts": 1796005320,
+              "value": 0.0253129
+            },
+            {
+              "ts": 1796005380,
+              "value": 0.022132569
+            },
+            {
+              "ts": 1796005440,
+              "value": 0.021848046
+            },
+            {
+              "ts": 1796005500,
+              "value": 0.02186661
+            },
+            {
+              "ts": 1796005560,
+              "value": 0.024307969
+            },
+            {
+              "ts": 1796005620,
+              "value": 0.02078642
+            },
+            {
+              "ts": 1796005680,
+              "value": 0.023908809
+            },
+            {
+              "ts": 1796005740,
+              "value": 0.02890564
+            },
+            {
+              "ts": 1796005800,
+              "value": 0.032653262
+            },
+            {
+              "ts": 1796005860,
+              "value": 0.030753373
+            },
+            {
+              "ts": 1796005920,
+              "value": 0.029409404
+            },
+            {
+              "ts": 1796005980,
+              "value": 0.028018874
+            },
+            {
+              "ts": 1796006040,
+              "value": 0.000112552
+            }
+          ]
+        }
+      ],
+      "runner": [
+        {
+          "measurement": "CPU_USAGE",
+          "tags": {
+            "serviceId": "1c39d47d-2048-42cc-8bda-591654b4abb4"
+          },
+          "values": [
+            {
+              "ts": 1796002440,
+              "value": 0.020111366666666665
+            },
+            {
+              "ts": 1796002500,
+              "value": 0.013381333333333334
+            },
+            {
+              "ts": 1796002560,
+              "value": 0.009818616666666667
+            },
+            {
+              "ts": 1796002620,
+              "value": 0.012026266666666667
+            },
+            {
+              "ts": 1796002680,
+              "value": 0.012686666666666666
+            },
+            {
+              "ts": 1796002740,
+              "value": 0.01641395
+            },
+            {
+              "ts": 1796002800,
+              "value": 0.011207416666666666
+            },
+            {
+              "ts": 1796002860,
+              "value": 0.015891733333333335
+            },
+            {
+              "ts": 1796002920,
+              "value": 0.01130425
+            },
+            {
+              "ts": 1796002980,
+              "value": 0.013189116666666667
+            },
+            {
+              "ts": 1796003040,
+              "value": 0.010603516666666667
+            },
+            {
+              "ts": 1796003100,
+              "value": 0.013290116666666667
+            },
+            {
+              "ts": 1796003160,
+              "value": 0.010869883333333333
+            },
+            {
+              "ts": 1796003220,
+              "value": 0.012721383333333332
+            },
+            {
+              "ts": 1796003280,
+              "value": 0.010427316666666667
+            },
+            {
+              "ts": 1796003340,
+              "value": 0.01299325
+            },
+            {
+              "ts": 1796003400,
+              "value": 0.01093525
+            },
+            {
+              "ts": 1796003460,
+              "value": 0.013108083333333334
+            },
+            {
+              "ts": 1796003520,
+              "value": 0.01121555
+            },
+            {
+              "ts": 1796003580,
+              "value": 0.012526116666666667
+            },
+            {
+              "ts": 1796003640,
+              "value": 0.010691233333333333
+            },
+            {
+              "ts": 1796003700,
+              "value": 0.012803016666666667
+            },
+            {
+              "ts": 1796003760,
+              "value": 0.010152316666666668
+            },
+            {
+              "ts": 1796003820,
+              "value": 0.012486066666666667
+            },
+            {
+              "ts": 1796003880,
+              "value": 0.010266216666666668
+            },
+            {
+              "ts": 1796003940,
+              "value": 0.01331095
+            },
+            {
+              "ts": 1796004000,
+              "value": 0.010265616666666666
+            },
+            {
+              "ts": 1796004060,
+              "value": 0.012032083333333334
+            },
+            {
+              "ts": 1796004120,
+              "value": 0.010742716666666667
+            },
+            {
+              "ts": 1796004180,
+              "value": 0.013217950000000001
+            },
+            {
+              "ts": 1796004240,
+              "value": 0.011173316666666667
+            },
+            {
+              "ts": 1796004300,
+              "value": 0.012485433333333332
+            },
+            {
+              "ts": 1796004360,
+              "value": 0.010415683333333332
+            },
+            {
+              "ts": 1796004420,
+              "value": 0.01279905
+            },
+            {
+              "ts": 1796004480,
+              "value": 0.010466833333333333
+            },
+            {
+              "ts": 1796004540,
+              "value": 0.012316516666666666
+            },
+            {
+              "ts": 1796004600,
+              "value": 0.01051985
+            },
+            {
+              "ts": 1796004660,
+              "value": 0.01250575
+            },
+            {
+              "ts": 1796004720,
+              "value": 0.010267283333333333
+            },
+            {
+              "ts": 1796004780,
+              "value": 0.012032316666666668
+            },
+            {
+              "ts": 1796004840,
+              "value": 0.01047145
+            },
+            {
+              "ts": 1796004900,
+              "value": 0.012573633333333334
+            },
+            {
+              "ts": 1796004960,
+              "value": 0.009730816666666668
+            },
+            {
+              "ts": 1796005020,
+              "value": 0.012177616666666667
+            },
+            {
+              "ts": 1796005080,
+              "value": 0.010972899999999999
+            },
+            {
+              "ts": 1796005140,
+              "value": 0.012528566666666668
+            },
+            {
+              "ts": 1796005200,
+              "value": 0.011334433333333333
+            },
+            {
+              "ts": 1796005260,
+              "value": 0.01350145
+            },
+            {
+              "ts": 1796005320,
+              "value": 0.0112387
+            },
+            {
+              "ts": 1796005380,
+              "value": 0.012537166666666665
+            },
+            {
+              "ts": 1796005440,
+              "value": 0.010764916666666666
+            },
+            {
+              "ts": 1796005500,
+              "value": 0.010435100000000001
+            },
+            {
+              "ts": 1796005560,
+              "value": 0.0112468
+            },
+            {
+              "ts": 1796005620,
+              "value": 0.009743366666666666
+            },
+            {
+              "ts": 1796005680,
+              "value": 0.009814866666666667
+            },
+            {
+              "ts": 1796005740,
+              "value": 0.009884183333333333
+            },
+            {
+              "ts": 1796005800,
+              "value": 0.0103099
+            },
+            {
+              "ts": 1796005860,
+              "value": 0.010755983333333333
+            },
+            {
+              "ts": 1796005920,
+              "value": 0.009791033333333332
+            },
+            {
+              "ts": 1796005980,
+              "value": 0.013424366666666666
+            }
+          ]
+        },
+        {
+          "measurement": "MEMORY_USAGE_GB",
+          "tags": {
+            "serviceId": "1c39d47d-2048-42cc-8bda-591654b4abb4"
+          },
+          "values": [
+            {
+              "ts": 1796002440,
+              "value": 0.1108335505
+            },
+            {
+              "ts": 1796002500,
+              "value": 0.0657247605
+            },
+            {
+              "ts": 1796002560,
+              "value": 0.037441298
+            },
+            {
+              "ts": 1796002620,
+              "value": 0.032074734
+            },
+            {
+              "ts": 1796002680,
+              "value": 0.0315497975
+            },
+            {
+              "ts": 1796002740,
+              "value": 0.034205385
+            },
+            {
+              "ts": 1796002800,
+              "value": 0.0332882025
+            },
+            {
+              "ts": 1796002860,
+              "value": 0.035020133
+            },
+            {
+              "ts": 1796002920,
+              "value": 0.033615874
+            },
+            {
+              "ts": 1796002980,
+              "value": 0.0352662245
+            },
+            {
+              "ts": 1796003040,
+              "value": 0.0338199995
+            },
+            {
+              "ts": 1796003100,
+              "value": 0.0343859305
+            },
+            {
+              "ts": 1796003160,
+              "value": 0.030873931
+            },
+            {
+              "ts": 1796003220,
+              "value": 0.0337421945
+            },
+            {
+              "ts": 1796003280,
+              "value": 0.032555682
+            },
+            {
+              "ts": 1796003340,
+              "value": 0.034276392
+            },
+            {
+              "ts": 1796003400,
+              "value": 0.033323031
+            },
+            {
+              "ts": 1796003460,
+              "value": 0.0349419545
+            },
+            {
+              "ts": 1796003520,
+              "value": 0.0318447265
+            },
+            {
+              "ts": 1796003580,
+              "value": 0.035570325
+            },
+            {
+              "ts": 1796003640,
+              "value": 0.033810082
+            },
+            {
+              "ts": 1796003700,
+              "value": 0.035212262
+            },
+            {
+              "ts": 1796003760,
+              "value": 0.0333694385
+            },
+            {
+              "ts": 1796003820,
+              "value": 0.033277296
+            },
+            {
+              "ts": 1796003880,
+              "value": 0.033335605
+            },
+            {
+              "ts": 1796003940,
+              "value": 0.0348606765
+            },
+            {
+              "ts": 1796004000,
+              "value": 0.032934194
+            },
+            {
+              "ts": 1796004060,
+              "value": 0.0341435785
+            },
+            {
+              "ts": 1796004120,
+              "value": 0.033509098
+            },
+            {
+              "ts": 1796004180,
+              "value": 0.032659776
+            },
+            {
+              "ts": 1796004240,
+              "value": 0.035294158
+            },
+            {
+              "ts": 1796004300,
+              "value": 0.035491465
+            },
+            {
+              "ts": 1796004360,
+              "value": 0.0355577475
+            },
+            {
+              "ts": 1796004420,
+              "value": 0.036296666
+            },
+            {
+              "ts": 1796004480,
+              "value": 0.033851384
+            },
+            {
+              "ts": 1796004540,
+              "value": 0.0352098925
+            },
+            {
+              "ts": 1796004600,
+              "value": 0.0344811755
+            },
+            {
+              "ts": 1796004660,
+              "value": 0.037065673
+            },
+            {
+              "ts": 1796004720,
+              "value": 0.0339012815
+            },
+            {
+              "ts": 1796004780,
+              "value": 0.0347484145
+            },
+            {
+              "ts": 1796004840,
+              "value": 0.0342313015
+            },
+            {
+              "ts": 1796004900,
+              "value": 0.0366794025
+            },
+            {
+              "ts": 1796004960,
+              "value": 0.03319023
+            },
+            {
+              "ts": 1796005020,
+              "value": 0.0358679905
+            },
+            {
+              "ts": 1796005080,
+              "value": 0.034710171
+            },
+            {
+              "ts": 1796005140,
+              "value": 0.035535163
+            },
+            {
+              "ts": 1796005200,
+              "value": 0.034525867
+            },
+            {
+              "ts": 1796005260,
+              "value": 0.035439943
+            },
+            {
+              "ts": 1796005320,
+              "value": 0.0331762795
+            },
+            {
+              "ts": 1796005380,
+              "value": 0.035459228
+            },
+            {
+              "ts": 1796005440,
+              "value": 0.0335554755
+            },
+            {
+              "ts": 1796005500,
+              "value": 0.033840803
+            },
+            {
+              "ts": 1796005560,
+              "value": 0.034039462
+            },
+            {
+              "ts": 1796005620,
+              "value": 0.0328302135
+            },
+            {
+              "ts": 1796005680,
+              "value": 0.033272448
+            },
+            {
+              "ts": 1796005740,
+              "value": 0.033534994
+            },
+            {
+              "ts": 1796005800,
+              "value": 0.034028864
+            },
+            {
+              "ts": 1796005860,
+              "value": 0.0343737095
+            },
+            {
+              "ts": 1796005920,
+              "value": 0.0343408935
+            },
+            {
+              "ts": 1796005980,
+              "value": 0.03277922933333333
+            }
+          ]
+        },
+        {
+          "measurement": "NETWORK_TX_GB",
+          "tags": {
+            "serviceId": "1c39d47d-2048-42cc-8bda-591654b4abb4"
+          },
+          "values": [
+            {
+              "ts": 1796002440,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796002500,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796002560,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796002620,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796002680,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796002740,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796002800,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796002860,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796002920,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796002980,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003040,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003100,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003160,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003220,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003280,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003340,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003400,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003460,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003520,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003580,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003640,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003700,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003760,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003820,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003880,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003940,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004000,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004060,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004120,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004180,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004240,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004300,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004360,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004420,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004480,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004540,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004600,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004660,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004720,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004780,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004840,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004900,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004960,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005020,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005080,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005140,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005200,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005260,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005320,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005380,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005440,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005500,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005560,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005620,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005680,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005740,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005800,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005860,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005920,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005980,
+              "value": 0.00000198
+            }
+          ]
+        },
+        {
+          "measurement": "NETWORK_RX_GB",
+          "tags": {
+            "serviceId": "1c39d47d-2048-42cc-8bda-591654b4abb4"
+          },
+          "values": [
+            {
+              "ts": 1796002440,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796002500,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796002560,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796002620,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796002680,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796002740,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796002800,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796002860,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796002920,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796002980,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003040,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003100,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003160,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003220,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003280,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003340,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003400,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003460,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003520,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003580,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003640,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003700,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003760,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003820,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003880,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796003940,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004000,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004060,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004120,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004180,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004240,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004300,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004360,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004420,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004480,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004540,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004600,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004660,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004720,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004780,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004840,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004900,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796004960,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005020,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005080,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005140,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005200,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005260,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005320,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005380,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005440,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005500,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005560,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005620,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005680,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005740,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005800,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005860,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005920,
+              "value": 9.9e-7
+            },
+            {
+              "ts": 1796005980,
+              "value": 0.00000198
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "metricCore": {
+    "a": [
+      {
+        "measurement": "CPU_USAGE",
+        "points": 59,
+        "max": 0.036867050000000005,
+        "first": "2026-11-30T01:34:00.000Z",
+        "last": "2026-11-30T02:32:00.000Z"
+      },
+      {
+        "measurement": "MEMORY_USAGE_GB",
+        "points": 59,
+        "max": 0.0550307835,
+        "first": "2026-11-30T01:34:00.000Z",
+        "last": "2026-11-30T02:32:00.000Z"
+      },
+      {
+        "measurement": "NETWORK_TX_GB",
+        "points": 59,
+        "max": 0.003692158,
+        "first": "2026-11-30T01:34:00.000Z",
+        "last": "2026-11-30T02:32:00.000Z"
+      },
+      {
+        "measurement": "NETWORK_RX_GB",
+        "points": 59,
+        "max": 0.048619984,
+        "first": "2026-11-30T01:34:00.000Z",
+        "last": "2026-11-30T02:32:00.000Z"
+      }
+    ],
+    "b": [
+      {
+        "measurement": "CPU_USAGE",
+        "points": 59,
+        "max": 0.05815155,
+        "first": "2026-11-30T01:34:00.000Z",
+        "last": "2026-11-30T02:32:00.000Z"
+      },
+      {
+        "measurement": "MEMORY_USAGE_GB",
+        "points": 59,
+        "max": 0.049965739,
+        "first": "2026-11-30T01:34:00.000Z",
+        "last": "2026-11-30T02:32:00.000Z"
+      },
+      {
+        "measurement": "NETWORK_TX_GB",
+        "points": 59,
+        "max": 0.004332496,
+        "first": "2026-11-30T01:34:00.000Z",
+        "last": "2026-11-30T02:32:00.000Z"
+      },
+      {
+        "measurement": "NETWORK_RX_GB",
+        "points": 59,
+        "max": 0.032653262,
+        "first": "2026-11-30T01:34:00.000Z",
+        "last": "2026-11-30T02:32:00.000Z"
+      }
+    ],
+    "runner": [
+      {
+        "measurement": "CPU_USAGE",
+        "points": 59,
+        "max": 0.020111366666666665,
+        "first": "2026-11-30T01:34:00.000Z",
+        "last": "2026-11-30T02:32:00.000Z"
+      },
+      {
+        "measurement": "MEMORY_USAGE_GB",
+        "points": 59,
+        "max": 0.1108335505,
+        "first": "2026-11-30T01:34:00.000Z",
+        "last": "2026-11-30T02:32:00.000Z"
+      },
+      {
+        "measurement": "NETWORK_TX_GB",
+        "points": 59,
+        "max": 9.9e-7,
+        "first": "2026-11-30T01:34:00.000Z",
+        "last": "2026-11-30T02:32:00.000Z"
+      },
+      {
+        "measurement": "NETWORK_RX_GB",
+        "points": 59,
+        "max": 9.9e-7,
+        "first": "2026-11-30T01:34:00.000Z",
+        "last": "2026-11-30T02:32:00.000Z"
+      }
+    ]
+  },
+  "external": {
+    "decision": "STOP_RESULT_OBSERVED",
+    "decisionAt": "2026-11-30T02:34:07.841Z",
+    "cleanup": {
+      "status": "VERIFIED_REMOVED",
+      "reads": 5,
+      "issued": 4,
+      "unknown": 1
+    }
+  },
+  "removedAt": {
+    "a": "2026-11-30T02:34:42.494Z",
+    "b": "2026-11-30T02:34:56.938Z",
+    "runner": "2026-11-30T02:34:55.175Z"
+  },
+  "cost": {
+    "a": 0.0107,
+    "b": 0.0119,
+    "runner": 0.0008,
+    "thisRun": 0.0234,
+    "before": 0.0459,
+    "cumulative": 0.0693,
+    "remaining": 0.4307,
+    "approved": 0.5,
+    "basis": "Railway dashboard, not invoice"
+  },
+  "observedTelemetry": {
+    "activeStart": "2026-11-30T01:33:48.157Z",
+    "terminalAt": "2026-11-30T02:33:52.990980966Z",
+    "sampled": {
+      "runner": 1799,
+      "db": 737
+    },
+    "lastRunner": {
+      "at": "2026-11-30T02:33:46.532331573Z",
+      "kind": "SGSOAK_HEARTBEAT",
+      "value": {
+        "run": "5e7f1e26-bf6b-48cc-b7f2-7cae9bf13cad",
+        "elapsedMs": 3598377,
+        "activeRooms": 25,
+        "reconnects": 25,
+        "skips": 25,
+        "sockets": 100
+      }
+    },
+    "lastDb": {
+      "at": "2026-11-30T02:34:08.534779430Z",
+      "kind": "SGSOAK_DB_HEALTH",
+      "value": {
+        "run": "5e7f1e26-bf6b-48cc-b7f2-7cae9bf13cad",
+        "seq": 737,
+        "rooms": 25,
+        "roomsCreated": 250,
+        "revisionSum": 17342,
+        "playableRooms": 25,
+        "formingRooms": 0,
+        "overdueRooms": 0,
+        "maxOverdueMs": 0,
+        "receipts": 17342
+      }
+    },
+    "dbErrors": []
+  },
+  "journal": {
+    "journal": {
+      "project": "5d695e45-30fe-4b08-b0d0-0b0d250937eb",
+      "environment": "7cdb83f8-3de4-4f06-a872-58490fe5ac64",
+      "sha": "67f8d64ca94522d61db7fbedd3684d545a08f18f",
+      "slots": {
+        "a": {
+          "service": "b0d7c152-bd58-4bdc-8ce4-1762008b65e2",
+          "deployment": "17e75f08-3e0d-42b8-9c3e-55473f122b1b"
+        },
+        "b": {
+          "service": "c4feed04-b465-4605-98dd-c9fe9a6bd497",
+          "deployment": "b59c541e-3059-46f2-a99d-a38ae0d6dd3d"
+        },
+        "runner": {
+          "service": "1c39d47d-2048-42cc-8bda-591654b4abb4",
+          "deployment": "20be3df1-37db-4b00-b43d-bafefeccabc8"
+        }
+      }
+    },
+    "run": "5e7f1e26-bf6b-48cc-b7f2-7cae9bf13cad",
+    "armedAt": 1796002428157,
+    "deadline": 1796006306221,
+    "cleanupOptions": {
+      "windowMs": 90000,
+      "requestMs": 17000
+    }
+  }
+}

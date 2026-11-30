@@ -1,6 +1,6 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
-**Checkpoint ล่าสุด 30 พ.ย. 2026 (D15, เวลาไทย):** [Railway `edeb2f3f` 49:07.687 ไม่ผ่าน 60 นาที](qa/p5-hosted-sustained-readiness/SOAK_EDEB2F3F_49MIN_TH.md), 186 rematch, 14,128 receipts, $0.0203 รอบนี้ / $0.0459 รวม. ปิด compute 3/3; รอการยืนยันล้างข้อมูลจำลองแยก. พร้อมจริง **55.37%**, ยังไม่ทดสอบ 10K.
+**Checkpoint ล่าสุด 30 พ.ย. 2026 (D15, เวลาไทย):** [Railway `67f8d64c` เล่นครบ 60 นาที (100/25); รอปิด Supabase QA](qa/p5-hosted-sustained-readiness/SOAK_67F8D64C_60MIN_TH.md), 225 rematch, 17,351 receipts, $0.0234 รอบนี้ / $0.0693 รวม. ปิดเครื่อง 3/3. ยังไม่ทดสอบ 10K; ความพร้อมเปิดจริงยังไม่ประเมินใหม่จนปิด cleanup.
 
 **นโยบายปัจจุบัน:** D15 ใน `DECISIONS_TH.md` บนสาขา `docs/lucky-autonomous-backlog` แทนข้อจำกัดด้านกระบวนการ D14 ที่ขัดกัน โดยคงขอบเขต Production/เงินจริง/งบ/ข้อมูลส่วนตัวเดิม.
 
