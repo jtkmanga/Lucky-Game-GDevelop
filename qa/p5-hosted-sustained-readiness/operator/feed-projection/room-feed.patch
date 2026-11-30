@@ -1,0 +1,50 @@
+--- a/backend/railway/remote-room-feed.cjs
++++ b/backend/railway/remote-room-feed.cjs
+@@ -11,9 +11,12 @@
+   // ordinary joins never receive expired game state.
+   const r=await pool.query(`SELECT q.uid AS subscriber_uid,r.room_id,
+      ${recover?"(q.recover AND r.status='playing' AND (r.lease_until IS NULL OR r.lease_until<=statement_timestamp()))":"false"} AS recoverable,
+-     r.revision::text,r.lease_epoch::text,r.game_state,r.deadline_ms,r.status,
+-     (s.n-1)::int AS seat,t.event_type,t.actor_index,t.roll,t.outcome
+-    FROM unnest($1::uuid[],$2::uuid[],$3::boolean[],$4::boolean[]) q(room_id,uid,forming,recover)
++     r.revision::text,r.lease_epoch::text,
++     CASE WHEN q.delivered IS NULL OR r.revision>q.delivered THEN r.game_state END AS game_state,
++     r.deadline_ms,r.status,
++     (s.n-1)::int AS seat,t.event_type,t.actor_index,t.roll,
++     CASE WHEN q.delivered IS NULL OR r.revision>q.delivered THEN t.outcome END AS outcome
++    FROM unnest($1::uuid[],$2::uuid[],$3::boolean[],$4::boolean[],$5::bigint[]) q(room_id,uid,forming,recover,delivered)
+     JOIN lg_p5p_game.rooms r USING(room_id)
+     CROSS JOIN LATERAL jsonb_array_elements(r.seats) WITH ORDINALITY s(seat,n)
+     LEFT JOIN lg_p5p_game.turn_receipts t ON t.room_id=r.room_id AND t.revision=r.revision
+@@ -23,7 +26,8 @@
+        ${recover?"(q.recover AND r.status='playing' AND (r.lease_until IS NULL OR r.lease_until<=statement_timestamp())) OR":""}
+        (q.forming AND r.status='closed' AND r.revision=0 AND r.deadline_ms IS NULL) OR
+        (r.status='finished' AND t.event_type='roll' AND r.updated_at>clock_timestamp()-interval '30 seconds'))`,[
+-    entries.map(x=>x.roomId),entries.map(x=>x.uid),entries.map(x=>x.forming===true),entries.map(x=>x.recover===true)
++    entries.map(x=>x.roomId),entries.map(x=>x.uid),entries.map(x=>x.forming===true),entries.map(x=>x.recover===true),
++    entries.map(x=>x.deliveredRevision??null)
+   ]);
+   return r.rows;
+  }
+--- a/backend/railway/secure-server.cjs
++++ b/backend/railway/secure-server.cjs
+@@ -344,8 +344,8 @@
+  if(!batch.length)return scheduleObservation();
+  observeBusy=true;nextFormingProbe=now+FORMING_PROBE_MS;
+  try{
+-  const rows=await store.readRemoteRoomFeed.batch(batch.map(({uid,roomId,forming})=>({
+-   uid,roomId,forming,recover:regular&&Boolean(sharedQueue)
++  const rows=await store.readRemoteRoomFeed.batch(batch.map(({uid,roomId,forming,deliveredRevision})=>({
++   uid,roomId,forming,deliveredRevision:deliveredRevision(),recover:regular&&Boolean(sharedQueue)
+   })));
+   const byUid=new Map(),ambiguous=new Set();
+   for(const row of rows){
+@@ -422,6 +422,8 @@
+  };
+  const entry={ws,uid,roomId,forming:Boolean(sharedQueue&&initial.revision==='0'&&initial.deadline_ms===null),
+   probeFrom:Infinity,probeUntil:0,stop,fail,deliver,current,recoveryFailures:0,
++  // This cursor comes from a sent packet, never from a player or a forming snapshot.
++  deliveredRevision:()=>revision<0n?null:String(revision),
+   roll:()=>requestRelayRoll(ws,String(epoch),String(revision))};
+  if(store.rollMailbox&& !await bindRollSocket(ws,uid,roomId,()=>!shuttingDown&&stillCurrent(),generation))return false;
+  if(ws.readyState!==WebSocket.OPEN||shuttingDown||!stillCurrent())return false;
