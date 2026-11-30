@@ -4,7 +4,16 @@ const {once,setMaxListeners}=require('node:events'),{WebSocket}=require('ws');
 const {setTimeout:sleep}=require('node:timers/promises');
 const {coverage}=require('./soak-coverage.cjs'),{createReport}=require('./soak-windows.cjs');
 const {failureSummary,frameFailure}=require('./soak-failure.cjs');
-const hour=3600000,interval=5000,rematchFrameGap=150;
+const hour=3600000,interval=5000,rematchFrameGap=150,turnMs=20000;
+function skipLateness(sent,received){
+ // The next server timer could not start before this runner dispatched
+ // the preceding roll. Compare two values from the runner's monotonic
+ // clock only. Two milliseconds allow timer/date quantization, not clock
+ // skew between hosts. State and per-socket packet validation stay strict.
+ if(!Number.isFinite(sent)||!Number.isFinite(received)||sent<0||received-sent<turnMs-2)
+  throw Error('SOAK_TIMEOUT_EARLY_LOCAL');
+ return Math.max(0,received-sent-turnMs);
+}
 function rematchDelay(players,now){
  // The listener intentionally drops messages <100ms apart on the same
  // socket. A fast winning roll can return before that window expires.
@@ -109,12 +118,13 @@ async function runSoak(m,auth,fixture){
    const at=elapsed();
    if(at<duration)report.add({kind:'roll',atMs:at,latencyMs:at-sent});
    done('completed',at);
-   r.last=one;
+   r.last=one;r.lastRollSentAt=sent;
   }catch(e){done('failed',elapsed());throw e;}
  }
  async function exercise(r){
   const p=r.last,seat=(p.game.current+1)%4,c=r.players[seat],old=c.ws;
-  if(Date.now()>p.deadline-6500||p.deadline-Date.now()+3200>=duration-elapsed())return;
+  const earliest=r.lastRollSentAt+turnMs,now=elapsed();
+  if(!Number.isFinite(earliest)||now>earliest-6500||earliest+3200>=duration)return;
   c.planned=true;const started=elapsed();
   try{
    const closed=once(old,'close',{signal});old.close();
@@ -133,14 +143,15 @@ async function runSoak(m,auth,fixture){
    c.planned=false;
    const packets=await Promise.all(r.players.map(x=>take(x,v=>v.roomId===r.id&&v.revision===p.revision+1&&v.event?.type==='timeout',23000)));
    const one=packets[0];
-   if(one.game.over||one.game.current!==(p.game.current+1)%4||Date.now()<p.deadline||
+   const timeoutObserved=elapsed(),lateness=skipLateness(r.lastRollSentAt,timeoutObserved);
+   if(one.game.over||one.game.current!==(p.game.current+1)%4||
      !isDeepStrictEqual(one.game.players,p.game.players)||!isDeepStrictEqual(one.game.board,p.game.board))
     throw Error('SOAK_TIMEOUT_DIVERGENCE');
    packets.forEach((v,i)=>{
     check(one.game,v,'live');if(v.seat!==i||v.deadline!==one.deadline)throw Error('SOAK_TIMEOUT_DIVERGENCE');
    });
    skips++;r.last=one;
-   at=elapsed();if(at<duration)report.add({kind:'skip',atMs:at,latencyMs:Math.max(0,Date.now()-p.deadline)});
+   if(timeoutObserved<duration)report.add({kind:'skip',atMs:timeoutObserved,latencyMs:lateness});
   }finally{c.planned=false;}
  }
  async function lifecycle(r,index){
@@ -207,4 +218,4 @@ async function runSoak(m,auth,fixture){
   control.abort();for(const c of clients)c.ws.terminate();
  }
 }
-module.exports={runSoak,rematchDelay};
+module.exports={runSoak,rematchDelay,skipLateness};
