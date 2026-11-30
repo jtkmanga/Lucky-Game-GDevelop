@@ -1,0 +1,10 @@
+{
+  "postTarget": 2,
+  "startedAtOrAfterIntakeRejected": true,
+  "pastIntakeOldTransactionAllowed": true,
+  "blockedAtTransactionTimeout": true,
+  "visibilityExpired": true,
+  "receipts": 2,
+  "used": 2,
+  "revision": 2
+}
