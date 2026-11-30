@@ -1,0 +1,40 @@
+{
+  "quick": {
+    "max": 2,
+    "phaseMs": 0,
+    "holdMs": 0,
+    "renewed": 25,
+    "halts": 0,
+    "maxCheckoutMs": 1033,
+    "minimumHaltedDbLeaseRemainingMs": null
+  },
+  "aligned": {
+    "max": 2,
+    "phaseMs": 0,
+    "holdMs": 230,
+    "renewed": 18,
+    "halts": 7,
+    "maxCheckoutMs": 2867,
+    "minimumHaltedDbLeaseRemainingMs": 21891
+  },
+  "spread": {
+    "max": 2,
+    "phaseMs": 110,
+    "holdMs": 230,
+    "renewed": 25,
+    "halts": 0,
+    "maxCheckoutMs": 1156,
+    "minimumHaltedDbLeaseRemainingMs": null
+  },
+  "three": {
+    "max": 3,
+    "phaseMs": 0,
+    "holdMs": 230,
+    "renewed": 25,
+    "halts": 0,
+    "maxCheckoutMs": 2864,
+    "minimumHaltedDbLeaseRemainingMs": null
+  },
+  "wrongOwnerRejected": true,
+  "expiredRejected": true
+}
