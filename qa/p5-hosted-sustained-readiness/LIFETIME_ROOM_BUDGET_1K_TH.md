@@ -1,0 +1,11 @@
+# P5: แยกงบห้องพร้อมกัน ห้องสะสม และ receipt
+
+**ออฟไลน์:** ทดสอบ PostgreSQL 17 **1/1 ผ่าน** ด้วย catalog ที่ตรงกับ `67f8d64c` และสอง connection ของ scoped writer. ไม่เปลี่ยน catalog ที่ใช้จริง และไม่ deploy.
+
+[ขอบเขตรุ่นเดิม](https://github.com/jtkmanga/Lucky-Game-GDevelop/blob/67f8d64ca94522d61db7fbedd3684d545a08f18f/qa/p5-private-sgsoak/catalog/catalog-prepare.sql.in#L259-L329) แยก 25 ห้องที่ยังไม่ retire, 500 room slots สะสม และ 18,000 receipts. จบหรือปิดห้องคืนโควตาห้องพร้อมกัน แต่ไม่คืนเลข slot สะสม. รอบจริง 100 คนบันทึก 250 ห้อง (25 แรก + 225 rematches); คูณ 10 เพื่อวางแผนได้ 2,500 ห้องต่อชั่วโมง ไม่ใช่ผลวัด 1,000 คน. คูณตามหน้าต่างเดิมได้ 480 ห้องที่นาที 10 และ 690 ห้องที่นาที 15; cap 500 จะถึงระหว่างสองช่วงนี้ถ้าเปลี่ยนเฉพาะ active/receipt caps. แบบจำลองเล่นจากกติกาให้ 2,478–2,499 ห้องและแตะ slot 501 ที่ 08:56–09:07 ในสาม seed; แบบจำลองนั้นสมมติเปลี่ยนแมตช์ทันทีและไม่มี DB/network.
+
+**ตรวจขอบจริงบนเครื่อง:** สร้าง 474 ห้องที่ retire แล้วและ 25 ห้อง active. ปิด 2 ห้องแล้ว active เหลือ 23 แต่ lifetime ยัง 499. ผู้เขียน A ยึด slot 500 ใน transaction; ผู้เขียน B ของผู้เล่นอีกกลุ่มรอ lock (ตรวจ `pg_blocking_pids`). A rollback แล้ว B ได้ slot 500. ไม่เหลือทั้ง room row และ scope row ของ A. ปิดห้องของ B แล้ว active ลดลงอีกครั้ง แต่ลองสร้างใหม่ยังถูกปฏิเสธด้วย `P5114 / P5_DB_ROOM_LIMIT` และยอด lifetime คง 500. ไม่ทดสอบขอบ receipt ซ้ำในรอบนี้; [หลักฐาน cap ของรุ่นเดิม](./INTEGRATED_CAP_TH.md) แยกไว้.
+
+**ก่อนเลือกเวลาทดสอบ:** กำหนด hard limits ห้อง active, lifetime และ receipt แยกกัน รวม forming ที่ยกเลิกและ wave ตอนปิด. วัด `pg_total_relation_size` ของ room, receipt, index/TOAST, ขนาด DB ทั้งหมดที่เพิ่ม, WAL ที่สร้างและ WAL ที่ค้าง. 761–764 MB ของ JSON จากแบบจำลองกติกาไม่ใช่พื้นที่จริง. [Supabase แยก](https://supabase.com/docs/guides/platform/database-size#free-plan-behavior) quota ฐานข้อมูล Free 500 MB (เฉลี่ยรายวันต่อ organization ในรอบบิล) จากดิสก์ 2 GB ต่อโปรเจกต์และมาตรการ read-only ที่ 95% ซึ่งรวม WAL. ยังไม่ได้ตรวจ headroom ของ Staging และยังไม่เพิ่มวงเงินหรืออนุมัติรอบ hosted.
+
+ทำซ้ำด้วย `run.sh` และ `lifetime-room.test.cjs` ใน `test/` ข้าง `catalog/` ของ fixture 100 คน. ตั้ง `PGBIN` เป็น PostgreSQL 17 bin และ `NODE_PATH` ให้พบ pg. สคริปต์สร้าง/ลบฐานชั่วคราวบน loopback. ค่าใช้จ่ายโฮสต์ $0 และไม่เปลี่ยนความพร้อมเปิดจริง.
