@@ -1,0 +1,1 @@
+{"mode":"synchronized","node":"v24.22.3","reconnectWallMs":374.56,"upgradeP95Ms":34.73,"upgradeP99Ms":100.16,"alive":10000,"opened":1000,"pings":20000,"pongs":20000,"ms":37167,"peakRssBytes":155774976,"rssBytes":155906048,"cpuMs":1304.509,"averageCpuCores":0.0351,"eventLoopP99Ms":11.98,"eventLoopMaxMs":247.86}

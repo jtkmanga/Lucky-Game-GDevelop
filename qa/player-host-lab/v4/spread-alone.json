@@ -1,0 +1,1 @@
+{"mode":"spread","node":"v24.22.3","reconnectWallMs":182.67,"upgradeP95Ms":21.93,"upgradeP99Ms":38.23,"alive":10000,"opened":1000,"pings":11979,"pongs":11970,"ms":36931,"peakRssBytes":145825792,"rssBytes":145825792,"cpuMs":978.113,"averageCpuCores":0.0265,"eventLoopP99Ms":14.62,"eventLoopMaxMs":88.41}
