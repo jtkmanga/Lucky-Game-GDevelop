@@ -1,0 +1,22 @@
+{
+  "fixedNonRefreshScenarioGb": 3.067769,
+  "rows": [
+    {
+      "encoding": "gzip",
+      "fixtureHttpResponseBytes": 1143,
+      "hourlyRefreshGb": 8.5039,
+      "totalWithOtherControlGb": 11.5717,
+      "maxRefreshCallsUnder5Gb": 1690490,
+      "requiredMeanHoursBetweenRefreshAt5Gb": 4.401
+    },
+    {
+      "encoding": "identity",
+      "fixtureHttpResponseBytes": 1843,
+      "hourlyRefreshGb": 13.7119,
+      "totalWithOtherControlGb": 16.7797,
+      "maxRefreshCallsUnder5Gb": 1048416,
+      "requiredMeanHoursBetweenRefreshAt5Gb": 7.096
+    }
+  ],
+  "notes": "Do not increase expiry to meet this envelope; measure actual hosted refresh behavior before accepting either budget."
+}

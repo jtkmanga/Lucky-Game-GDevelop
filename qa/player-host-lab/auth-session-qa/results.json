@@ -1,0 +1,52 @@
+{
+  "scope": "synthetic GoTrue-like HTTP/1.1 fixture with real ES256 and local plain WebSocket, not Supabase/Google",
+  "rematches": 500,
+  "allBeforeExpiry": true,
+  "p95Ms": 0.34500900000000456,
+  "gameRouteHits": {
+    "keys": 2,
+    "refresh": 1,
+    "login": 1,
+    "user": 0,
+    "vip": 2
+  },
+  "refreshCallers": 24,
+  "httpMetrics": [
+    {
+      "label": "/auth/v1/token?grant_type=pkce",
+      "encoding": "identity",
+      "bodyBytes": 1714,
+      "wireBytes": 1843
+    },
+    {
+      "label": "/auth/v1/.well-known/jwks.json",
+      "encoding": "identity",
+      "bodyBytes": 180,
+      "wireBytes": 308
+    },
+    {
+      "label": "/auth/v1/token?grant_type=refresh_token",
+      "encoding": "gzip",
+      "bodyBytes": 1714,
+      "wireBytes": 1143
+    },
+    {
+      "label": "/auth/v1/.well-known/jwks.json",
+      "encoding": "identity",
+      "bodyBytes": 180,
+      "wireBytes": 308
+    },
+    {
+      "label": "/auth/v1/user",
+      "encoding": "identity",
+      "bodyBytes": 737,
+      "wireBytes": 865
+    },
+    {
+      "label": "/auth/v1/token?grant_type=refresh_token",
+      "encoding": "identity",
+      "bodyBytes": 1714,
+      "wireBytes": 1843
+    }
+  ]
+}
