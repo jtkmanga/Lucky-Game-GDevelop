@@ -1,0 +1,1064 @@
+{
+  "version": 170012,
+  "settings": {
+    "checkpoint_timeout": "5min",
+    "autovacuum": "on",
+    "autovacuum_naptime": "1min",
+    "full_page_writes": "on",
+    "gin_limit": "4MB",
+    "wal_compression": "off",
+    "wal_segment_size": "16MB"
+  },
+  "baselines": {
+    "renewal": {
+      "db_at": "2026-12-01T02:59:09.543Z",
+      "gin": {
+        "version": 2,
+        "pending_pages": 1,
+        "pending_tuples": 25
+      },
+      "index_bytes": {
+        "rooms_pkey": 16384,
+        "game_rooms_recovery_index": 16384,
+        "qa_durable_active_roster": 24576
+      },
+      "upd": 0,
+      "hot": 0,
+      "dead": 0,
+      "autovacuum": 0,
+      "vacuum": 0,
+      "heap": 40960,
+      "indexes": 57344,
+      "rooms_total": 131072,
+      "receipts_total": 24576,
+      "db_bytes": 8918707,
+      "lsn": "0/1A1CB90",
+      "fpi": 1492,
+      "wal_counter": "10502656",
+      "retained": 16777216
+    },
+    "mixed": {
+      "db_at": "2026-12-01T02:59:59.564Z",
+      "gin": {
+        "version": 2,
+        "pending_pages": 2,
+        "pending_tuples": 175
+      },
+      "index_bytes": {
+        "rooms_pkey": 16384,
+        "game_rooms_recovery_index": 16384,
+        "qa_durable_active_roster": 32768
+      },
+      "upd": 150,
+      "hot": 0,
+      "dead": 150,
+      "autovacuum": 0,
+      "vacuum": 0,
+      "heap": 131072,
+      "indexes": 65536,
+      "rooms_total": 229376,
+      "receipts_total": 24576,
+      "db_bytes": 9017011,
+      "lsn": "0/1A4D100",
+      "fpi": 1502,
+      "wal_counter": "10712301",
+      "retained": 16777216
+    }
+  },
+  "windows": [
+    {
+      "mode": "renewal",
+      "round": 1,
+      "elapsedMs": 26,
+      "completeMs": 48,
+      "dbAt": "2026-12-01T02:59:09.592Z",
+      "activeLookup": {
+        "n": 12,
+        "p50Ms": 0.5085280000000125,
+        "p95Ms": 2.007316000000003
+      },
+      "absentLookup": {
+        "n": 12,
+        "p50Ms": 0.49704100000002427,
+        "p95Ms": 0.6890389999999798
+      },
+      "plans": {
+        "active": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Bitmap Heap Scan",
+                null,
+                [
+                  "Bitmap Index Scan",
+                  "game_rooms_recovery_index"
+                ]
+              ]
+            ]
+          ],
+          "executionMs": 0.347
+        },
+        "absent": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Bitmap Heap Scan",
+                null,
+                [
+                  "Bitmap Index Scan",
+                  "game_rooms_recovery_index"
+                ]
+              ]
+            ]
+          ],
+          "executionMs": 0.275
+        }
+      },
+      "gin": {
+        "version": 2,
+        "pending_pages": 1,
+        "pending_tuples": 50
+      },
+      "indexBytes": {
+        "rooms_pkey": 16384,
+        "game_rooms_recovery_index": 16384,
+        "qa_durable_active_roster": 24576
+      },
+      "updates": 25,
+      "hot": 0,
+      "wal": 67488,
+      "fpi": 10,
+      "walCounterDelta": 81782,
+      "deadEstimate": 25,
+      "autovacuumCount": 0,
+      "heap": 57344,
+      "indexes": 57344,
+      "roomsTotal": 147456,
+      "receiptsTotal": 24576,
+      "dbBytes": 8935091,
+      "retainedWal": 16777216
+    },
+    {
+      "mode": "renewal",
+      "round": 2,
+      "elapsedMs": 10001,
+      "completeMs": 42,
+      "dbAt": "2026-12-01T02:59:19.563Z",
+      "activeLookup": {
+        "n": 12,
+        "p50Ms": 0.4451790000002802,
+        "p95Ms": 0.8242430000009335
+      },
+      "absentLookup": {
+        "n": 12,
+        "p50Ms": 0.5207890000001498,
+        "p95Ms": 0.909218000000692
+      },
+      "plans": {
+        "active": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Bitmap Heap Scan",
+                null,
+                [
+                  "Bitmap Index Scan",
+                  "game_rooms_recovery_index"
+                ]
+              ]
+            ]
+          ],
+          "executionMs": 0.294
+        },
+        "absent": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Bitmap Heap Scan",
+                null,
+                [
+                  "Bitmap Index Scan",
+                  "game_rooms_recovery_index"
+                ]
+              ]
+            ]
+          ],
+          "executionMs": 0.288
+        }
+      },
+      "gin": {
+        "version": 2,
+        "pending_pages": 1,
+        "pending_tuples": 75
+      },
+      "indexBytes": {
+        "rooms_pkey": 16384,
+        "game_rooms_recovery_index": 16384,
+        "qa_durable_active_roster": 24576
+      },
+      "updates": 25,
+      "hot": 0,
+      "wal": 26920,
+      "fpi": 0,
+      "walCounterDelta": 26398,
+      "deadEstimate": 50,
+      "autovacuumCount": 0,
+      "heap": 73728,
+      "indexes": 57344,
+      "roomsTotal": 163840,
+      "receiptsTotal": 24576,
+      "dbBytes": 8951475,
+      "retainedWal": 16777216
+    },
+    {
+      "mode": "renewal",
+      "round": 3,
+      "elapsedMs": 20005,
+      "completeMs": 42,
+      "dbAt": "2026-12-01T02:59:29.566Z",
+      "activeLookup": {
+        "n": 12,
+        "p50Ms": 0.47283600000082515,
+        "p95Ms": 0.696484000000055
+      },
+      "absentLookup": {
+        "n": 12,
+        "p50Ms": 0.5073799999991024,
+        "p95Ms": 0.9923099999978149
+      },
+      "plans": {
+        "active": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Bitmap Heap Scan",
+                null,
+                [
+                  "Bitmap Index Scan",
+                  "game_rooms_recovery_index"
+                ]
+              ]
+            ]
+          ],
+          "executionMs": 0.242
+        },
+        "absent": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Bitmap Heap Scan",
+                null,
+                [
+                  "Bitmap Index Scan",
+                  "game_rooms_recovery_index"
+                ]
+              ]
+            ]
+          ],
+          "executionMs": 0.282
+        }
+      },
+      "gin": {
+        "version": 2,
+        "pending_pages": 1,
+        "pending_tuples": 100
+      },
+      "indexBytes": {
+        "rooms_pkey": 16384,
+        "game_rooms_recovery_index": 16384,
+        "qa_durable_active_roster": 24576
+      },
+      "updates": 25,
+      "hot": 0,
+      "wal": 29992,
+      "fpi": 0,
+      "walCounterDelta": 29374,
+      "deadEstimate": 75,
+      "autovacuumCount": 0,
+      "heap": 90112,
+      "indexes": 57344,
+      "roomsTotal": 180224,
+      "receiptsTotal": 24576,
+      "dbBytes": 8967859,
+      "retainedWal": 16777216
+    },
+    {
+      "mode": "renewal",
+      "round": 4,
+      "elapsedMs": 30007,
+      "completeMs": 38,
+      "dbAt": "2026-12-01T02:59:39.564Z",
+      "activeLookup": {
+        "n": 12,
+        "p50Ms": 0.5059990000008838,
+        "p95Ms": 0.6925279999995837
+      },
+      "absentLookup": {
+        "n": 12,
+        "p50Ms": 0.43348300000070594,
+        "p95Ms": 0.5870869999998831
+      },
+      "plans": {
+        "active": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Bitmap Heap Scan",
+                null,
+                [
+                  "Bitmap Index Scan",
+                  "game_rooms_recovery_index"
+                ]
+              ]
+            ]
+          ],
+          "executionMs": 0.242
+        },
+        "absent": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Bitmap Heap Scan",
+                null,
+                [
+                  "Bitmap Index Scan",
+                  "game_rooms_recovery_index"
+                ]
+              ]
+            ]
+          ],
+          "executionMs": 0.269
+        }
+      },
+      "gin": {
+        "version": 2,
+        "pending_pages": 2,
+        "pending_tuples": 125
+      },
+      "indexBytes": {
+        "rooms_pkey": 16384,
+        "game_rooms_recovery_index": 16384,
+        "qa_durable_active_roster": 32768
+      },
+      "updates": 25,
+      "hot": 0,
+      "wal": 25480,
+      "fpi": 0,
+      "walCounterDelta": 25016,
+      "deadEstimate": 100,
+      "autovacuumCount": 0,
+      "heap": 106496,
+      "indexes": 65536,
+      "roomsTotal": 204800,
+      "receiptsTotal": 24576,
+      "dbBytes": 8992435,
+      "retainedWal": 16777216
+    },
+    {
+      "mode": "renewal",
+      "round": 5,
+      "elapsedMs": 40007,
+      "completeMs": 41,
+      "dbAt": "2026-12-01T02:59:49.567Z",
+      "activeLookup": {
+        "n": 12,
+        "p50Ms": 0.5534679999982473,
+        "p95Ms": 0.7046120000013616
+      },
+      "absentLookup": {
+        "n": 12,
+        "p50Ms": 0.43169000000489177,
+        "p95Ms": 0.6552339999980177
+      },
+      "plans": {
+        "active": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Bitmap Heap Scan",
+                null,
+                [
+                  "Bitmap Index Scan",
+                  "game_rooms_recovery_index"
+                ]
+              ]
+            ]
+          ],
+          "executionMs": 0.256
+        },
+        "absent": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Bitmap Heap Scan",
+                null,
+                [
+                  "Bitmap Index Scan",
+                  "game_rooms_recovery_index"
+                ]
+              ]
+            ]
+          ],
+          "executionMs": 0.249
+        }
+      },
+      "gin": {
+        "version": 2,
+        "pending_pages": 2,
+        "pending_tuples": 150
+      },
+      "indexBytes": {
+        "rooms_pkey": 16384,
+        "game_rooms_recovery_index": 16384,
+        "qa_durable_active_roster": 32768
+      },
+      "updates": 25,
+      "hot": 0,
+      "wal": 23976,
+      "fpi": 0,
+      "walCounterDelta": 23401,
+      "deadEstimate": 125,
+      "autovacuumCount": 0,
+      "heap": 114688,
+      "indexes": 65536,
+      "roomsTotal": 212992,
+      "receiptsTotal": 24576,
+      "dbBytes": 9000627,
+      "retainedWal": 16777216
+    },
+    {
+      "mode": "renewal",
+      "round": 6,
+      "elapsedMs": 50001,
+      "completeMs": 40,
+      "dbAt": "2026-12-01T02:59:59.560Z",
+      "activeLookup": {
+        "n": 12,
+        "p50Ms": 0.489000000001397,
+        "p95Ms": 0.7215409999989788
+      },
+      "absentLookup": {
+        "n": 12,
+        "p50Ms": 0.6178450000006706,
+        "p95Ms": 1.830738000004203
+      },
+      "plans": {
+        "active": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Bitmap Heap Scan",
+                null,
+                [
+                  "Bitmap Index Scan",
+                  "game_rooms_recovery_index"
+                ]
+              ]
+            ]
+          ],
+          "executionMs": 0.274
+        },
+        "absent": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Bitmap Heap Scan",
+                null,
+                [
+                  "Bitmap Index Scan",
+                  "game_rooms_recovery_index"
+                ]
+              ]
+            ]
+          ],
+          "executionMs": 0.26
+        }
+      },
+      "gin": {
+        "version": 2,
+        "pending_pages": 2,
+        "pending_tuples": 175
+      },
+      "indexBytes": {
+        "rooms_pkey": 16384,
+        "game_rooms_recovery_index": 16384,
+        "qa_durable_active_roster": 32768
+      },
+      "updates": 25,
+      "hot": 0,
+      "wal": 23936,
+      "fpi": 0,
+      "walCounterDelta": 23480,
+      "deadEstimate": 150,
+      "autovacuumCount": 0,
+      "heap": 131072,
+      "indexes": 65536,
+      "roomsTotal": 229376,
+      "receiptsTotal": 24576,
+      "dbBytes": 9017011,
+      "retainedWal": 16777216
+    },
+    {
+      "mode": "mixed",
+      "round": 1,
+      "elapsedMs": 60004,
+      "completeMs": 157,
+      "dbAt": "2026-12-01T03:00:09.681Z",
+      "activeLookup": {
+        "n": 12,
+        "p50Ms": 0.4653089999992517,
+        "p95Ms": 0.8539579999996931
+      },
+      "absentLookup": {
+        "n": 12,
+        "p50Ms": 0.3952839999983553,
+        "p95Ms": 0.5673029999961727
+      },
+      "plans": {
+        "active": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Bitmap Heap Scan",
+                null,
+                [
+                  "Bitmap Index Scan",
+                  "game_rooms_recovery_index"
+                ]
+              ]
+            ]
+          ],
+          "executionMs": 0.273
+        },
+        "absent": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Bitmap Heap Scan",
+                null,
+                [
+                  "Bitmap Index Scan",
+                  "game_rooms_recovery_index"
+                ]
+              ]
+            ]
+          ],
+          "executionMs": 0.267
+        }
+      },
+      "gin": {
+        "version": 2,
+        "pending_pages": 3,
+        "pending_tuples": 250
+      },
+      "indexBytes": {
+        "rooms_pkey": 16384,
+        "game_rooms_recovery_index": 32768,
+        "qa_durable_active_roster": 40960
+      },
+      "updates": 75,
+      "hot": 0,
+      "wal": 368752,
+      "fpi": 31,
+      "walCounterDelta": 366121,
+      "deadEstimate": 225,
+      "autovacuumCount": 0,
+      "heap": 180224,
+      "indexes": 90112,
+      "roomsTotal": 303104,
+      "receiptsTotal": 147456,
+      "dbBytes": 9246387,
+      "retainedWal": 16777216
+    },
+    {
+      "mode": "mixed",
+      "round": 2,
+      "elapsedMs": 70006,
+      "completeMs": 121,
+      "dbAt": "2026-12-01T03:00:19.647Z",
+      "activeLookup": {
+        "n": 12,
+        "p50Ms": 0.4202589999913471,
+        "p95Ms": 0.5978099999920232
+      },
+      "absentLookup": {
+        "n": 12,
+        "p50Ms": 0.4018859999923734,
+        "p95Ms": 0.5875850000011269
+      },
+      "plans": {
+        "active": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Bitmap Heap Scan",
+                null,
+                [
+                  "Bitmap Index Scan",
+                  "game_rooms_recovery_index"
+                ]
+              ]
+            ]
+          ],
+          "executionMs": 0.252
+        },
+        "absent": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Bitmap Heap Scan",
+                null,
+                [
+                  "Bitmap Index Scan",
+                  "game_rooms_recovery_index"
+                ]
+              ]
+            ]
+          ],
+          "executionMs": 0.286
+        }
+      },
+      "gin": {
+        "version": 2,
+        "pending_pages": 4,
+        "pending_tuples": 325
+      },
+      "indexBytes": {
+        "rooms_pkey": 16384,
+        "game_rooms_recovery_index": 32768,
+        "qa_durable_active_roster": 49152
+      },
+      "updates": 75,
+      "hot": 0,
+      "wal": 221000,
+      "fpi": 0,
+      "walCounterDelta": 219058,
+      "deadEstimate": 300,
+      "autovacuumCount": 0,
+      "heap": 221184,
+      "indexes": 98304,
+      "roomsTotal": 352256,
+      "receiptsTotal": 253952,
+      "dbBytes": 9402035,
+      "retainedWal": 16777216
+    },
+    {
+      "mode": "mixed",
+      "round": 3,
+      "elapsedMs": 80009,
+      "completeMs": 255,
+      "dbAt": "2026-12-01T03:00:29.782Z",
+      "activeLookup": {
+        "n": 12,
+        "p50Ms": 0.6488899999967543,
+        "p95Ms": 0.9601439999969443
+      },
+      "absentLookup": {
+        "n": 12,
+        "p50Ms": 0.6792290000012144,
+        "p95Ms": 1.314457999993465
+      },
+      "plans": {
+        "active": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Seq Scan",
+                null
+              ]
+            ]
+          ],
+          "executionMs": 0.278
+        },
+        "absent": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Seq Scan",
+                null
+              ]
+            ]
+          ],
+          "executionMs": 0.312
+        }
+      },
+      "gin": {
+        "version": 2,
+        "pending_pages": 1,
+        "pending_tuples": 75
+      },
+      "indexBytes": {
+        "rooms_pkey": 16384,
+        "game_rooms_recovery_index": 32768,
+        "qa_durable_active_roster": 49152
+      },
+      "updates": 75,
+      "hot": 0,
+      "wal": 532784,
+      "fpi": 30,
+      "walCounterDelta": 528299,
+      "deadEstimate": 75,
+      "autovacuumCount": 1,
+      "heap": 221184,
+      "indexes": 122880,
+      "roomsTotal": 385024,
+      "receiptsTotal": 352256,
+      "dbBytes": 9478671,
+      "retainedWal": 16777216
+    },
+    {
+      "mode": "mixed",
+      "round": 4,
+      "elapsedMs": 90001,
+      "completeMs": 224,
+      "dbAt": "2026-12-01T03:00:39.745Z",
+      "activeLookup": {
+        "n": 12,
+        "p50Ms": 0.7082489999884274,
+        "p95Ms": 0.9604299999919022
+      },
+      "absentLookup": {
+        "n": 12,
+        "p50Ms": 0.6125730000057956,
+        "p95Ms": 0.9980219999997644
+      },
+      "plans": {
+        "active": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Seq Scan",
+                null
+              ]
+            ]
+          ],
+          "executionMs": 0.276
+        },
+        "absent": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Seq Scan",
+                null
+              ]
+            ]
+          ],
+          "executionMs": 0.315
+        }
+      },
+      "gin": {
+        "version": 2,
+        "pending_pages": 2,
+        "pending_tuples": 150
+      },
+      "indexBytes": {
+        "rooms_pkey": 16384,
+        "game_rooms_recovery_index": 32768,
+        "qa_durable_active_roster": 49152
+      },
+      "updates": 75,
+      "hot": 0,
+      "wal": 239608,
+      "fpi": 0,
+      "walCounterDelta": 237557,
+      "deadEstimate": 150,
+      "autovacuumCount": 1,
+      "heap": 221184,
+      "indexes": 122880,
+      "roomsTotal": 385024,
+      "receiptsTotal": 442368,
+      "dbBytes": 9568783,
+      "retainedWal": 16777216
+    },
+    {
+      "mode": "mixed",
+      "round": 5,
+      "elapsedMs": 100003,
+      "completeMs": 174,
+      "dbAt": "2026-12-01T03:00:49.696Z",
+      "activeLookup": {
+        "n": 12,
+        "p50Ms": 0.6343560000095749,
+        "p95Ms": 0.7098989999940386
+      },
+      "absentLookup": {
+        "n": 12,
+        "p50Ms": 0.5886279999976978,
+        "p95Ms": 0.6461129999952391
+      },
+      "plans": {
+        "active": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Seq Scan",
+                null
+              ]
+            ]
+          ],
+          "executionMs": 0.267
+        },
+        "absent": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Seq Scan",
+                null
+              ]
+            ]
+          ],
+          "executionMs": 0.362
+        }
+      },
+      "gin": {
+        "version": 2,
+        "pending_pages": 3,
+        "pending_tuples": 225
+      },
+      "indexBytes": {
+        "rooms_pkey": 16384,
+        "game_rooms_recovery_index": 40960,
+        "qa_durable_active_roster": 49152
+      },
+      "updates": 75,
+      "hot": 0,
+      "wal": 436872,
+      "fpi": 25,
+      "walCounterDelta": 433036,
+      "deadEstimate": 225,
+      "autovacuumCount": 1,
+      "heap": 221184,
+      "indexes": 131072,
+      "roomsTotal": 393216,
+      "receiptsTotal": 516096,
+      "dbBytes": 9650703,
+      "retainedWal": 16777216
+    },
+    {
+      "mode": "mixed",
+      "round": 6,
+      "elapsedMs": 110006,
+      "completeMs": 171,
+      "dbAt": "2026-12-01T03:00:59.696Z",
+      "activeLookup": {
+        "n": 12,
+        "p50Ms": 0.6797530000039842,
+        "p95Ms": 1.0385289999976521
+      },
+      "absentLookup": {
+        "n": 12,
+        "p50Ms": 0.6481820000044536,
+        "p95Ms": 0.8308620000025257
+      },
+      "plans": {
+        "active": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Seq Scan",
+                null
+              ]
+            ]
+          ],
+          "executionMs": 0.418
+        },
+        "absent": {
+          "shape": [
+            "Limit",
+            null,
+            [
+              "Sort",
+              null,
+              [
+                "Seq Scan",
+                null
+              ]
+            ]
+          ],
+          "executionMs": 0.29
+        }
+      },
+      "gin": {
+        "version": 2,
+        "pending_pages": 3,
+        "pending_tuples": 300
+      },
+      "indexBytes": {
+        "rooms_pkey": 16384,
+        "game_rooms_recovery_index": 40960,
+        "qa_durable_active_roster": 49152
+      },
+      "updates": 75,
+      "hot": 0,
+      "wal": 156376,
+      "fpi": 0,
+      "walCounterDelta": 154595,
+      "deadEstimate": 300,
+      "autovacuumCount": 1,
+      "heap": 221184,
+      "indexes": 131072,
+      "roomsTotal": 393216,
+      "receiptsTotal": 581632,
+      "dbBytes": 9716239,
+      "retainedWal": 16777216
+    }
+  ],
+  "proof": {
+    "live": 25,
+    "finished": 5,
+    "wins": 5,
+    "receipts": 300,
+    "revisions": 300,
+    "budget": 300
+  },
+  "beforeManualVacuum": {
+    "db_at": "2026-12-01T03:00:59.702Z",
+    "gin": {
+      "version": 2,
+      "pending_pages": 3,
+      "pending_tuples": 300
+    },
+    "index_bytes": {
+      "rooms_pkey": 16384,
+      "game_rooms_recovery_index": 40960,
+      "qa_durable_active_roster": 49152
+    },
+    "upd": 600,
+    "hot": 0,
+    "dead": 300,
+    "autovacuum": 1,
+    "vacuum": 0,
+    "heap": 221184,
+    "indexes": 131072,
+    "rooms_total": 393216,
+    "receipts_total": 581632,
+    "db_bytes": 9716239,
+    "lsn": "0/1C2A740",
+    "fpi": 1588,
+    "wal_counter": "12650967",
+    "retained": 16777216
+  },
+  "afterManualVacuum": {
+    "db_at": "2026-12-01T03:00:59.706Z",
+    "gin": {
+      "version": 2,
+      "pending_pages": 0,
+      "pending_tuples": 0
+    },
+    "index_bytes": {
+      "rooms_pkey": 16384,
+      "game_rooms_recovery_index": 40960,
+      "qa_durable_active_roster": 49152
+    },
+    "upd": 600,
+    "hot": 0,
+    "dead": 0,
+    "autovacuum": 1,
+    "vacuum": 1,
+    "heap": 188416,
+    "indexes": 155648,
+    "rooms_total": 385024,
+    "receipts_total": 581632,
+    "db_bytes": 9724431,
+    "lsn": "0/1C33920",
+    "fpi": 1590,
+    "wal_counter": "12687401",
+    "retained": 16777216
+  },
+  "maintenanceLog": [
+    "2026-12-01 10:00:29.040 +07 [82] LOG:  automatic vacuum of table \"lucky_catalog_qa.lg_p5p_game.rooms\": index scans: 1",
+    "2026-12-01 10:00:29.043 +07 [82] LOG:  automatic analyze of table \"lucky_catalog_qa.lg_p5p_game.rooms\""
+  ]
+}
