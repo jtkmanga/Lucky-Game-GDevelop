@@ -20,7 +20,7 @@ try{
  browser=spawn(chrome,[...(externalStun?['--headless=new']:[]),'--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--remote-debugging-port=0',
   '--user-data-dir='+dir,'--ignore-certificate-errors-spki-list='+spki,'about:blank'],{stdio:['ignore','ignore','pipe']});
  browser.stderr.resume();let endpoints;
- for(let i=0;i<100;i++){
+ for(let i=0;i<(externalStun?250:100);i++){
   try{endpoints=(await readFile(join(dir,'DevToolsActivePort'),'utf8')).trim().split('\n');if(endpoints.length===2)break;}catch{}
   if(browser.exitCode!==null)throw Error('BROWSER_START');
   await sleep(60);
