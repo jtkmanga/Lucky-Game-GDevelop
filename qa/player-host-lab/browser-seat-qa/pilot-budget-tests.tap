@@ -1,0 +1,15 @@
+✔ reserve cumulative allowance and stop once before writing excess (8.597693ms)
+✔ invalid estimate fails closed (0.261909ms)
+✔ fail closed by default and for staging or production (2.069784ms)
+✔ bind project environment and service together (0.478937ms)
+✔ reject stale or overlong windows (0.408115ms)
+✔ reject non-Railway origins and repeated invitation hashes (0.485126ms)
+✔ allowed scope enables only the chosen STUN endpoint (0.372475ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 302.03499

@@ -6,13 +6,17 @@ import {apply} from '../protocol.mjs';
 import {browserEvidence} from '../v11/browser-evidence.mjs';
 const rules=globalThis.LuckyRules;
 const byte=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),x=>x.charCodeAt(0));
-const route=new URL('/game',location.href);route.protocol='wss:';
+const routeFor=seat=>{const url=new URL('/game/'+seat,location.href);url.protocol='wss:';return url;};
 export async function connect(invite=null,{mobile=false,stun=null}={}){
+ let preferred=sessionStorage.getItem('lucky-qa-seat');
  if(invite){
   const auth=await fetch('/admit',{method:'POST',body:invite});
   if(auth.status!==204)throw Error('ADMIT_'+auth.status);
+  preferred=auth.headers.get('X-Lucky-QA-Seat');
+  if(!/^[0-3]$/.test(preferred??''))throw Error('SEAT_SCOPE');
+  sessionStorage.setItem('lucky-qa-seat',preferred);
  }
- const ws=new WebSocket(route);
+ const ws=new WebSocket(routeFor(preferred));
  const pendingEvents=[];let hasReady=false;
  const ready=await new Promise((resolve,reject)=>{
   const tid=setTimeout(()=>reject(Error('READY_TIMEOUT')),3500);

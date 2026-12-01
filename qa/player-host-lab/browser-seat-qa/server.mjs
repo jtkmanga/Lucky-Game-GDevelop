@@ -6,6 +6,7 @@ import {randomBytes,createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {createRoom} from '../v2/host-authority.mjs';
+import {outputAllowance} from './pilot-output-cap.mjs';
 import {routeDescription,routeCandidate} from './signal-scope.mjs';
 import {digest} from '../v9/common.mjs';
 const require=createRequire(import.meta.url),rules=require(process.env.LUCKY_RULES_PATH);
@@ -35,8 +36,18 @@ export async function boot({operator=false,scope=null}={}){
  const lastPing=new WeakMap();
  let origin=scope?.origin, stopped=false, host=0, epoch=1, challenge=null, lastAck=0, busy=false, fatal;
  const metrics={admitted:0,denied:0,rolls:0,repairs:0,compact:0,full:0,migrations:0,probeAck:0,pongs:0,signals:0,iceSignals:0};
- const emit=(ws,data)=>{if(ws.readyState===1)ws.send(JSON.stringify(data));};
+ const allowance=scope?outputAllowance(8_000_000,()=>{
+   stopped=true;
+   for(const p of peers.values())p.terminate();
+   server.closeAllConnections();
+   setImmediate(()=>process.kill(process.pid,'SIGTERM'));
+ }):null;
+ const reserve=n=>!allowance||allowance.claim(n);
+ const emit=(ws,data)=>{const body=JSON.stringify(data);if(ws.readyState===1&&reserve(Buffer.byteLength(body)+256))ws.send(body);};
  const request=async(req,res)=>{
+  if(stopped)return req.socket.destroy();
+  const end=res.end.bind(res);
+  res.end=(body,...args)=>reserve(2048+(body?Buffer.byteLength(body):0))?end(body,...args):req.socket.destroy();
   res.setHeader('Cache-Control','no-store');
   res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' wss:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
@@ -50,7 +61,7 @@ export async function boot({operator=false,scope=null}={}){
    if(/^[0-9a-f]{48}$/.test(body)&&invitations.has(code)){
     const seat=invitations.get(code);invitations.delete(code);const session=token();
     sessions.set(session,{seat,expiry:performance.now()+lifespan});
-    return res.writeHead(204,{'Set-Cookie':'__Host-luckyQA='+session+'; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age='+Math.floor(lifespan/1000)}).end();
+    return res.writeHead(204,{'X-Lucky-QA-Seat':String(seat),'Set-Cookie':'__Host-luckyQA-'+seat+'='+session+'; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age='+Math.floor(lifespan/1000)}).end();
    }
   }
   res.writeHead(403).end();
@@ -63,8 +74,13 @@ export async function boot({operator=false,scope=null}={}){
  }
  const wss=new WebSocketServer({noServer:true,maxPayload:32768,perMessageDeflate:false});
  server.on('upgrade',(req,socket,head)=>{
-  const id=req.headers.cookie?.match(/^__Host-luckyQA=([0-9a-f]{48})$/)?.[1], session=sessions.get(id);
-  if(stopped||req.url!=='/game'||req.headers.origin!==origin||!session||session.expiry<=performance.now()||peers.has(session.seat)){
+  if(!reserve(4096))return socket.destroy();
+  const target=req.url?.match(/^\/game\/([0-3])$/)?.[1];
+  const cookies=(req.headers.cookie??'').split(/;\s*/);
+  const prefix='__Host-luckyQA-'+target+'=';
+  const matches=cookies.filter(x=>x.startsWith(prefix));
+  const id=matches.length===1?matches[0].slice(prefix.length):null,session=sessions.get(id);
+  if(stopped||target==null||req.headers.origin!==origin||!session||session.seat!==Number(target)||session.expiry<=performance.now()||peers.has(session.seat)){
    metrics.denied++;socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return;
   }
   const seat=session.seat,claim=claims[seat];
@@ -126,7 +142,7 @@ export async function boot({operator=false,scope=null}={}){
  const pulse=setInterval(async()=>{
   if(start===null||busy)return;busy=true;
   try{
-   for(const p of peers.values())if(p.readyState===1&&performance.now()-(lastPing.get(p)??-Infinity)>=150){lastPing.set(p,performance.now());p.ping();}
+   for(const p of peers.values())if(p.readyState===1&&performance.now()-(lastPing.get(p)??-Infinity)>=150){lastPing.set(p,performance.now());if(reserve(256))p.ping();}
    const t=await room.tick();
    if(t.type==='migrated'){
     epoch=t.state.epoch;host=t.state.host;metrics.migrations++;challenge=null;lastAck=0;
@@ -143,7 +159,7 @@ export async function boot({operator=false,scope=null}={}){
  server.listen(scope?.port??0,scope?'0.0.0.0':'127.0.0.1');await once(server,'listening');if(!scope)origin='https://127.0.0.1:'+server.address().port;
  return {origin,cert,invitations:scope?[]:[...invitations.keys()],
   start(){if(peers.size!==4)throw Error('FOUR_SEATS');start=performance.now();},
-  async inspect(){if(fatal)throw fatal;return {metrics:{...metrics},state:await room.snapshot(),sockets:peers.size};},
+  async inspect(){if(fatal)throw fatal;return {metrics:{...metrics},state:await room.snapshot(),sockets:peers.size,allowance:allowance?.read()??null};},
   async close(){clearTimeout(cutoff);clearInterval(pulse);for(const p of peers.values())p.terminate();await new Promise(r=>{server.close(r);server.closeAllConnections();});}
  };
 }

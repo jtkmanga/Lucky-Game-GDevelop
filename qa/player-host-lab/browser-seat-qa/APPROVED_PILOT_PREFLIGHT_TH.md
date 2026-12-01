@@ -1,0 +1,15 @@
+# Lucky Game: เตรียมรอบมือถือจริง $0.05 (ยังไม่เปิดเครื่อง)
+
+เจ้าของอนุมัติ **Railway Singapore 1 เครื่องชั่วคราว ไม่เกิน 30 นาที และ $0.05 รวมทั้งรอบ** สำหรับขอบเขต [มือถือแบบ 4 ที่นั่ง](MOBILE_ENTRY_TH.md). ไม่มี Supabase, TURN, Storage, Production หรือการเปลี่ยนแพ็กเกจ. ไม่ใช้วงเงินซ้ำสำหรับรอบอื่น. จะเริ่มเวลาเมื่อมีมือถือจริงและทั้ง 4 ที่นั่งพร้อม.
+
+## สถานะจริงที่ตรวจแล้ว
+- สร้าง empty environment `qa-mobile-hybrid740b` ด้วยตัวเลือก Empty Environment ไม่คัดลอก Staging และยืนยันก่อนเพิ่ม empty service ว่าไม่มีบริการ/volume/shared variables. Dashboard ก่อนเปิดแสดง trial headroom $4.85; นี่คือยอด workspace ไม่ใช่ค่าใช้จ่ายของรอบ.
+- `lucky-mobile-qa` เป็นบริการเดียวและ **offline, ไม่มี source, ไม่มี deployment/replica ทำงาน**. มี staged patch เฉพาะ service นี้: เปลี่ยนจากค่า default IAD ไป `asia-southeast1-eqsg3a` หนึ่ง replica, 1 vCPU / 0.5 GB, restart Never, ตั้ง Dockerfile และ healthcheck. ยังไม่ผูก GitHub source, ยังไม่มีลิงก์ และยังไม่ใช้เวลา/วงเงิน runtime. Railway Staging เดิมอ่านกลับ online 1/1 ที่ deployment เดิม `acdfb803`.
+- เพิ่มขอบเขตปริมาณส่งออกที่ระดับแอป 8 MB โดยรวมเผื่อ overhead ต่อการตอบ HTTP, WSS Upgrade, frame และ heartbeat. เมื่อถึงเพดานยุติ process และปิด connections; ไม่ใช่ Railway billing hard cap และไม่นับตอบสนองที่ edge สร้างเอง. [ทดสอบ cap/scope 7/7](pilot-budget-tests.tap). คง deadline แบบเวลาจริง, provider restart Never และแผนหยุด/ลบแยกจาก runner. [Railway usage hard limit](https://docs.railway.com/pricing/cost-control) คุมทั้ง workspace จึงไม่แก้เป็น $0.05 แล้วเสี่ยงหยุด Staging เดิม.
+- แยกคุกกี้ตามที่นั่งจากรหัสเชิญฝั่งเซิร์ฟเวอร์; routing ที่นั่งตรวจซ้ำตามคุกกี้และ Origin. Chromium โพรไฟล์เดียว 4 tabs ทดลองเข้าและเล่น 2 ตาจริงใน loopback; ได้ 0 P2P / 6 WSS / 0 ขาดในแล็บ. [ผล](pilot-browser-seat-evidence.jsonl) เพื่อให้เล่นจริงใช้มือถือหนึ่งเครื่องและแท็บเบราว์เซอร์สามที่นั่งโดยไม่ทับกัน. ไม่ใช่ผลบนเครือข่ายมือถือ.
+- เพิ่มค่าใช้จ่าย runtime รอบนี้ **$0**, ไม่มีการทดสอบบน Railway หรือมือถือจริง. P0–P6 (โค้ด/ทดสอบ/พร้อมจริง) 100/100/n/a, 90/95/80, 90/98/65, 88/98/46, 76/95/77, 99/99/30, 0/0/0; รวม 79.20/87.35/55.37 คงเดิม.
+
+## ต่อเมื่อผู้ทดสอบพร้อม
+1. ยืนยันพร้อมกัน 1 มือถือจริง + 3 browser seats ให้มีเวลาเล่นหน้าเดียวกัน; pin exact candidate SHA และไม่นำเวลารอไปรวมเป็น compute idle. ตรวจ scoped env/service ชื่อและ IDs, region/limits/NEVER, ไม่มี duplicate build trigger. ตั้งวันหมดอายุ ≤30 นาทีและ hash ของรหัส 4 ที่นั่งแยกจาก logs/GitHub; ออก HTTPS ชั่วคราวต้องอยู่แค่ environment นี้.
+2. ใช้ scope ที่อนุมัติแล้ว ไม่ขออนุมัติงบเดิมซ้ำ. ถ้า Railway บังคับยืนยัน ให้ส่งเฉพาะการ์ดที่มี resource นี้และตรวจ readback ก่อนเริ่ม. ก่อน commit ตรวจ staged patch ไม่มีรายการของ service อื่น. หากคุม egress/config หรือยืนยันทางหยุดแยกจาก runner ไม่ได้ ไม่กด Deploy.
+3. ทดสอบและรายงานเฉพาะข้อมูลที่ได้: revision สี่ที่นั่ง, P2P/WSS/ไม่ยืนยัน ต่อ non-host seat, สัดส่วนมือถือจริงแยกจาก browser, เครือข่าย/ล็อกจอเมื่อพร้อม. ยุติเมื่อใช้ scope หมด; ปิดและลบ deployment/service/domain ที่สร้างในรอบนี้เท่านั้น และตรวจ readback = ไม่มี runtime, เก็บค่าจาก Railway meter โดยแยกค่าประมาณหาก Dashboard ไม่แสดงส่วนต่างละเอียด. ไม่ถือเป็นผลยืนยัน 10K/24h หรือ 447 บาท/เดือน.

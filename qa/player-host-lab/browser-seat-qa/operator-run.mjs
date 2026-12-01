@@ -44,7 +44,7 @@ try{
  const s=[0,1,2,3];
  const at=(i,expression)=>evaluate(scopes[i],expression);
  for(const i of s){
-  const {browserContextId}=await cmd('Target.createBrowserContext');
+  const browserContextId=undefined; // Same browser profile, distinct cookie names and per-tab seat.
   const {targetId}=await cmd('Target.createTarget',{url:'about:blank',browserContextId});
   const {sessionId}=await cmd('Target.attachToTarget',{targetId,flatten:true});scopes.push(sessionId);
   await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:2,mobile:true},sessionId);
