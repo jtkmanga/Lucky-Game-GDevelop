@@ -1,0 +1,310 @@
+{
+  "scope": "native local PostgreSQL 17.12, two listeners, four simulated sockets, one Free4 room",
+  "base_commit": "67f8d64ca94522d61db7fbedd3684d545a08f18f",
+  "injected_pre_write_ms": 650,
+  "injected_skip_post_commit_ack_ms": 850,
+  "db_poll_ms": 8,
+  "additional_provider_cost_usd": 0,
+  "arms": {
+    "hosted_source_local": {
+      "loopback": {
+        "candidate": false,
+        "evidence": [
+          {
+            "revision": 1,
+            "kind": "roll",
+            "actorFrameSide": "b",
+            "visibleRemainingMs": 19333,
+            "actorRemainingMs": 19318,
+            "frameRemainingMs": [
+              {
+                "seat": 0,
+                "side": "a",
+                "remaining": 19339
+              },
+              {
+                "seat": 1,
+                "side": "b",
+                "remaining": 19318
+              },
+              {
+                "seat": 2,
+                "side": "a",
+                "remaining": 19339
+              },
+              {
+                "seat": 3,
+                "side": "b",
+                "remaining": 19318
+              }
+            ],
+            "previousDeadlineOffsetMs": 19788,
+            "storedDeadlineOffsetMs": 19996,
+            "dbVisibleAtOffsetMs": 663,
+            "driverAckAtOffsetMs": 657,
+            "listenerAckAtOffsetMs": 657,
+            "actorFrameAtOffsetMs": 678
+          },
+          {
+            "revision": 2,
+            "kind": "timeout",
+            "actorFrameSide": "a",
+            "visibleRemainingMs": 19339,
+            "actorRemainingMs": 18496,
+            "frameRemainingMs": [
+              {
+                "seat": 0,
+                "side": "a",
+                "remaining": 18496
+              },
+              {
+                "seat": 1,
+                "side": "b",
+                "remaining": 19335
+              },
+              {
+                "seat": 2,
+                "side": "a",
+                "remaining": 18496
+              },
+              {
+                "seat": 3,
+                "side": "b",
+                "remaining": 19335
+              }
+            ],
+            "previousDeadlineOffsetMs": -2,
+            "storedDeadlineOffsetMs": 20000,
+            "dbVisibleAtOffsetMs": 661,
+            "driverAckAtOffsetMs": 653,
+            "listenerAckAtOffsetMs": 1503,
+            "actorFrameAtOffsetMs": 1504
+          }
+        ],
+        "receipts": [
+          {
+            "revision": "1",
+            "event_type": "roll"
+          },
+          {
+            "revision": "2",
+            "event_type": "timeout"
+          }
+        ],
+        "zero": {
+          "schemas": 0,
+          "roles": 0,
+          "sessions": 0
+        }
+      },
+      "terminal_store": {
+        "candidate": false,
+        "deadline_ms": null,
+        "status": "finished",
+        "revision": 1,
+        "receipts": 1,
+        "points": 10
+      }
+    },
+    "rearm_and_next_clock": {
+      "loopback": {
+        "candidate": true,
+        "evidence": [
+          {
+            "revision": 1,
+            "kind": "roll",
+            "actorFrameSide": "b",
+            "visibleRemainingMs": 19965,
+            "actorRemainingMs": 19909,
+            "frameRemainingMs": [
+              {
+                "seat": 0,
+                "side": "a",
+                "remaining": 19966
+              },
+              {
+                "seat": 1,
+                "side": "b",
+                "remaining": 19909
+              },
+              {
+                "seat": 2,
+                "side": "a",
+                "remaining": 19966
+              },
+              {
+                "seat": 3,
+                "side": "b",
+                "remaining": 19909
+              }
+            ],
+            "previousDeadlineOffsetMs": 19784,
+            "storedDeadlineOffsetMs": 20653,
+            "dbVisibleAtOffsetMs": 688,
+            "driverAckAtOffsetMs": 686,
+            "listenerAckAtOffsetMs": 686,
+            "actorFrameAtOffsetMs": 744
+          },
+          {
+            "revision": 2,
+            "kind": "timeout",
+            "actorFrameSide": "a",
+            "visibleRemainingMs": 19995,
+            "actorRemainingMs": 19146,
+            "frameRemainingMs": [
+              {
+                "seat": 0,
+                "side": "a",
+                "remaining": 19148
+              },
+              {
+                "seat": 1,
+                "side": "b",
+                "remaining": 19800
+              },
+              {
+                "seat": 2,
+                "side": "a",
+                "remaining": 19146
+              },
+              {
+                "seat": 3,
+                "side": "b",
+                "remaining": 19799
+              }
+            ],
+            "previousDeadlineOffsetMs": -2,
+            "storedDeadlineOffsetMs": 20652,
+            "dbVisibleAtOffsetMs": 657,
+            "driverAckAtOffsetMs": 654,
+            "listenerAckAtOffsetMs": 1503,
+            "actorFrameAtOffsetMs": 1506
+          }
+        ],
+        "receipts": [
+          {
+            "revision": "1",
+            "event_type": "roll"
+          },
+          {
+            "revision": "2",
+            "event_type": "timeout"
+          }
+        ],
+        "zero": {
+          "schemas": 0,
+          "roles": 0,
+          "sessions": 0
+        }
+      },
+      "terminal_store": {
+        "candidate": true,
+        "deadline_ms": null,
+        "status": "finished",
+        "revision": 1,
+        "receipts": 1,
+        "points": 10
+      }
+    },
+    "feed_projection_rearm_next_clock": {
+      "loopback": {
+        "candidate": true,
+        "evidence": [
+          {
+            "revision": 1,
+            "kind": "roll",
+            "actorFrameSide": "a",
+            "visibleRemainingMs": 19993,
+            "actorRemainingMs": 19992,
+            "frameRemainingMs": [
+              {
+                "seat": 1,
+                "side": "a",
+                "remaining": 19992
+              },
+              {
+                "seat": 0,
+                "side": "b",
+                "remaining": 19996
+              },
+              {
+                "seat": 2,
+                "side": "a",
+                "remaining": 19991
+              },
+              {
+                "seat": 3,
+                "side": "b",
+                "remaining": 19996
+              }
+            ],
+            "previousDeadlineOffsetMs": 19689,
+            "storedDeadlineOffsetMs": 20653,
+            "dbVisibleAtOffsetMs": 660,
+            "driverAckAtOffsetMs": 656,
+            "listenerAckAtOffsetMs": 656,
+            "actorFrameAtOffsetMs": 661
+          },
+          {
+            "revision": 2,
+            "kind": "timeout",
+            "actorFrameSide": "a",
+            "visibleRemainingMs": 19996,
+            "actorRemainingMs": 19917,
+            "frameRemainingMs": [
+              {
+                "seat": 1,
+                "side": "a",
+                "remaining": 19917
+              },
+              {
+                "seat": 0,
+                "side": "b",
+                "remaining": 19148
+              },
+              {
+                "seat": 2,
+                "side": "a",
+                "remaining": 19917
+              },
+              {
+                "seat": 3,
+                "side": "b",
+                "remaining": 19148
+              }
+            ],
+            "previousDeadlineOffsetMs": -3,
+            "storedDeadlineOffsetMs": 20653,
+            "dbVisibleAtOffsetMs": 657,
+            "driverAckAtOffsetMs": 654,
+            "listenerAckAtOffsetMs": 1504,
+            "actorFrameAtOffsetMs": 736
+          }
+        ],
+        "receipts": [
+          {
+            "revision": "1",
+            "event_type": "roll"
+          },
+          {
+            "revision": "2",
+            "event_type": "timeout"
+          }
+        ],
+        "zero": {
+          "schemas": 0,
+          "roles": 0,
+          "sessions": 0
+        }
+      },
+      "terminal_store": {
+        "candidate": true,
+        "deadline_ms": null,
+        "status": "finished",
+        "revision": 1,
+        "receipts": 1,
+        "points": 10
+      }
+    }
+  }
+}

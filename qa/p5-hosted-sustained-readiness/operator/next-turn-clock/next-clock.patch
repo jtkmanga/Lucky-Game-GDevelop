@@ -1,0 +1,98 @@
+--- a/backend/railway/secure-server.cjs
++++ b/backend/railway/secure-server.cjs
+@@ -874,7 +874,6 @@
+      uid:target.uid,kind:'win',points:10
+    });
+   }
+-  const nextDeadline=next.over?null:Date.now()+TURN_MS;
+   expectedRevision=room.revision;
+   expectedGame=next;
+   expectedAwards=awards;
+@@ -885,9 +884,9 @@
+   // Reject a corrupted/mismatched receipt BEFORE any PostgreSQL mutation.
+   // This also prevents an invalid state from being broadcast to the room.
+   requireRuleTransition(old,next,receipt,awards);
+-  const revision=await store.commitFencedTurn({
++  const {revision,deadlineMs:nextDeadline}=await store.commitFencedTurn({
+     roomId:room.id,ownerId:OWNER_ID,leaseEpoch:room.leaseEpoch,
+-    expectedRevision,game:next,deadlineMs:nextDeadline,awards,receipt,...(relay!==null?{relay}:{})
++    expectedRevision,game:next,turnWindowMs:TURN_MS,awards,receipt,...(relay!==null?{relay}:{})
+   });
+   // A concurrent heartbeat failure may halt this worker while COMMIT is in
+   // flight. Never broadcast or schedule from a locally halted coordinator;
+--- a/backend/supabase/room-lease-store.cjs
++++ b/backend/supabase/room-lease-store.cjs
+@@ -190,13 +190,16 @@
+   },
+   async commitFencedTurn({
+    roomId,ownerId,leaseEpoch,expectedRevision,game,deadlineMs,awards=[],
+-   receipt,relay=null
++   receipt,relay=null,turnWindowMs
+   }){
+    checkUuid(roomId);checkUuid(ownerId);checkEpoch(leaseEpoch);
+    if(!Number.isSafeInteger(expectedRevision)||expectedRevision<0)throw Error('Invalid expected revision');
+    if(!game||typeof game!=='object'||Array.isArray(game)||typeof game.over!=='boolean')
+      throw Error('Invalid authoritative game state');
+-   if(game.over ? deadlineMs!==null : (!Number.isSafeInteger(deadlineMs)||deadlineMs<=0))
++   const databaseClock=turnWindowMs!==undefined;
++   if(databaseClock
++       ? (turnWindowMs!==20000 || deadlineMs!==undefined)
++       : (game.over ? deadlineMs!==null : (!Number.isSafeInteger(deadlineMs)||deadlineMs<=0)))
+      throw Error('Invalid game deadline');
+    if(!Array.isArray(awards)||awards.length>2)throw Error('Invalid award list');
+    // A receipt is required for EVERY persisted turn, including timeout and
+@@ -242,19 +245,30 @@
+      checkUuid(relay);
+      await lockRelay(client,{roomId,ownerId,leaseEpoch,expectedRevision,actorIndex:receipt.actorIndex,relay});
+     }
++    // UPDATE alone can evaluate target expressions before waiting on a lock.
++    // Acquire the row first, then recheck all original fences in the UPDATE.
++    if(databaseClock){
++     const locked=await client.query(
++      `SELECT 1 FROM lg_p5p_game.rooms WHERE room_id=$1::uuid AND lease_owner=$2::uuid
++         AND lease_epoch=$3::bigint AND revision=$4::bigint AND status='playing' FOR UPDATE`,
++      [roomId,ownerId,leaseEpoch,expectedRevision]
++     );
++     if(locked.rowCount!==1)throw Error('LEASE_LOST_OR_STALE_REVISION');
++    }
+     const state=storedGame(game,pilot,roomId);
+     const row=await client.query(
+      `UPDATE lg_p5p_game.rooms
+-        SET game_state=$5::jsonb,deadline_ms=$6,
++        SET game_state=$5::jsonb,
++            deadline_ms=${databaseClock?"CASE WHEN $7='playing' THEN floor(extract(epoch FROM clock_timestamp())*1000)::bigint+$6::bigint ELSE NULL END":'$6'},
+             revision=revision+1,status=$7,updated_at=clock_timestamp()
+        WHERE room_id=$1::uuid AND lease_owner=$2::uuid
+          AND lease_epoch=$3::bigint AND lease_until>clock_timestamp()
+          AND revision=$4::bigint AND status='playing'
+          AND ${isPilot?'extract(epoch FROM clock_timestamp())*1000 < $8::bigint':"NOT (game_state ? '_free4CutoffV1')"}
+          ${relay!==null?"AND deadline_ms>extract(epoch FROM clock_timestamp())*1000":''}
+-       RETURNING revision,mode,seats`,
++       RETURNING revision,mode,seats,deadline_ms`,
+      [roomId,ownerId,leaseEpoch,expectedRevision,JSON.stringify(state),
+-       deadlineMs,game.over?'finished':'playing',...(isPilot?[pilot.cutoffMs]:[])]
++       databaseClock?turnWindowMs:deadlineMs,game.over?'finished':'playing',...(isPilot?[pilot.cutoffMs]:[])]
+     );
+     if(row.rowCount!==1){
+      if(relay!==null){
+@@ -266,6 +280,10 @@
+      throw Error('LEASE_LOST_OR_STALE_REVISION');
+     }
+     const {mode,seats}=row.rows[0];
++    const persistedDeadline=row.rows[0].deadline_ms===null ? null : Number(row.rows[0].deadline_ms);
++    if(databaseClock && (game.over ? persistedDeadline!==null :
++       (!Number.isSafeInteger(persistedDeadline)||persistedDeadline<=0)))
++     throw Error('Invalid persisted deadline');
+     if(fencedAward && mode!==boundMode)throw Error('Locked period differs from room mode');
+     if(!Array.isArray(seats))throw Error('Invalid persisted seat list');
+     if(receipt.actorIndex>=seats.length)
+@@ -330,7 +348,8 @@
+     const committed=await client.query('COMMIT');
+     if(fencedAward && (committed?.command!=='COMMIT' || client.getTransactionStatus()!=='I'))throw Error('Unconfirmed award COMMIT');
+     begun=false;
+-    return Number(row.rows[0].revision);
++    const revision=Number(row.rows[0].revision);
++    return databaseClock?{revision,deadlineMs:persistedDeadline}:revision;
+    }catch(error){
+     if(commitIssued){
+      destroyClient=true;
