@@ -1,0 +1,76 @@
+--- a/backend/railway/secure-server.cjs
++++ b/backend/railway/secure-server.cjs
+@@ -1,4 +1,5 @@
+ 'use strict';
++const {createTurnClockWire}=require('./turn-clock-wire.cjs');
+ const leaseBarrier=require('./lease-renewal-barrier.cjs');
+ const qa=require('../../private-runtime-context.cjs').get();
+ // The operator-only P5 probe must never fall through to the gameplay entry.
+@@ -215,18 +216,19 @@
+  restoreTasks.set(roomId,task);
+  try{return await task;}finally{restoreTasks.delete(roomId);}
+ }
++const turnClock=createTurnClockWire({open:WebSocket.OPEN,joined:(ws,roomId)=>!scopeExpired()&&(ws.session?.ws===ws&&ws.session.roomId===roomId||(ws.observer?.roomId===roomId&&ws.observer.current()))});
+ const send=(ws,obj)=>{
+  if(ws?.readyState!==WebSocket.OPEN||ws.bufferedAmount>=262144)return;
+  if(hosted&&obj.type==='state'){
+   const qaListener=OWNER_ID.slice(0,12);
+-  ws.send(JSON.stringify({...obj,qaListener}));
++  ws.send(JSON.stringify({...turnClock.frame(ws,obj),qaListener}));
+   joinPhase?.frame(ws,obj);
+   if((obj.event?.type==='start'||obj.event?.type==='resume')&&
+      Number.isInteger(obj.seat)&&obj.seat>=0&&obj.seat<4&&Number.isSafeInteger(obj.revision))
+    console.log('P5_QA_DELIVERY '+JSON.stringify({listener:qaListener,seat:obj.seat,revision:obj.revision,event:obj.event.type}));
+   return;
+  }
+- ws.send(JSON.stringify(obj));
++ ws.send(JSON.stringify(turnClock.frame(ws,obj)));
+  joinPhase?.frame(ws,obj);
+ };
+ function capacity(mode){return mode==='vip'?2:4;}
+@@ -1159,6 +1161,7 @@
+  clients.add(ws);
+  let last=0,processing=false;
+  ws.on('message',async raw=>{
++  if(turnClock.handle(ws,raw))return;
+   if(processing)return;
+   const now=Date.now();
+   if(now-last<100)return;last=now;
+--- /dev/null
++++ b/backend/railway/turn-clock-wire.cjs
+@@ -0,0 +1,35 @@
++'use strict';
++const TURN_MS=20000;
++function createTurnClockWire({open,joined,now=Date.now,monotonic=()=>performance.now()}){
++ const sent=new WeakMap(),rate=new WeakMap();
++ const remaining=deadline=>Math.min(TURN_MS,Math.max(0,deadline-now()));
++ function frame(ws,obj){
++  if(obj.type!=='state')return obj;
++  if(obj.game?.over||!Number.isSafeInteger(obj.deadline)){
++   sent.delete(ws);return {...obj,turnRemainingMs:null};
++  }
++  sent.set(ws,{roomId:obj.roomId,revision:obj.revision,deadline:obj.deadline});
++  return {...obj,turnRemainingMs:remaining(obj.deadline)};
++ }
++ function handle(ws,raw){
++  // Candidate v12 emits this bounded canonical prefix. Other traffic keeps
++  // its existing parser/throttle. Clock replies never consume a roll slot.
++  if(raw.length>128||!raw.toString().startsWith('{"type":"turn_clock",'))return false;
++  if(ws.readyState!==open||ws.bufferedAmount>=262144)return true;
++  const at=monotonic();
++  if(at-(rate.get(ws)??-Infinity)<500)return true;
++  rate.set(ws,at);
++  const last=sent.get(ws);
++  if(!last||!joined(ws,last.roomId))return true;
++  let request;
++  try{request=JSON.parse(raw.toString());}catch{return true;}
++  if(!Number.isSafeInteger(request.nonce)||request.nonce<1)return true;
++  // Use only the last snapshot delivered to this same bound socket. No
++  // client-supplied room, database access, or authority mutation.
++  ws.send(JSON.stringify({type:'turn_clock',nonce:request.nonce,
++    roomId:last.roomId,revision:last.revision,turnRemainingMs:remaining(last.deadline)}));
++  return true;
++ }
++ return {frame,handle};
++}
++module.exports={createTurnClockWire};
