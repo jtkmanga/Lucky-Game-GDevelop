@@ -44,3 +44,10 @@ test('route only host-to-peer, validate structured candidate or end marker',()=>
  assert.throws(()=>routeCandidate({...m,epoch:1},1,current),/SIGNAL_EPOCH/);
  assert.throws(()=>routeCandidate({...m,ice:{...candidate,sdpMid:null,sdpMLineIndex:null}},1,current),/ICE_VALUE/);
 });
+
+test('diagnostic keeps candidate category only, excluding addresses and ICE payload',async()=>{
+ const {candidateType}=await import('./trickle.mjs');
+ assert.equal(candidateType({candidate:'candidate:1 1 udp 2122260223 192.0.2.7 59999 typ srflx raddr 198.51.100.7 rport 1234'}),'srflx');
+ assert.equal(candidateType({candidate:'candidate:2 typ attacker'}),null);
+ assert.equal(candidateType(null),null);
+});

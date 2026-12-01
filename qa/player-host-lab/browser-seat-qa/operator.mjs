@@ -76,7 +76,7 @@ addEventListener('online',()=>{
 });
 $('play').onclick=async()=>{if(busy)return;busy=true;paint();try{await current.play();}catch{status('ยังเล่นตานี้ไม่ได้');}finally{busy=false;}};
 $('export').onclick=()=>{
- const row={source:'private-qa-panel',transport:counters(),timing:timing(),resume:{recoveredConnections,skippedWhileOffline},observedRevision:current?.state().rev??0};
+ const row={source:'private-qa-panel',transport:counters(),timing:timing(),rtc:current?.rtcDiagnostics()??null,resume:{recoveredConnections,skippedWhileOffline},observedRevision:current?.state().rev??0};
  const url=URL.createObjectURL(new Blob([JSON.stringify(row,null,2)+'\n'],{type:'application/json'}));
  const a=document.createElement('a');a.href=url;a.download='lucky-route-qa.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);
 };

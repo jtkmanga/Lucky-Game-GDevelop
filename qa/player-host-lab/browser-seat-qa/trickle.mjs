@@ -38,3 +38,8 @@ export function trickle(pc,{epoch,activeEpoch,sendIce,onError=()=>{}}){
   close(){closed=true;out.length=0;incoming.length=0;pc.onicecandidate=null;pc.close();}
  };
 }
+
+// Never export the raw candidate, URL, or error text from a field device.
+export function candidateType(ice){
+ return typeof ice?.candidate==='string'?/\btyp (host|srflx|prflx|relay)(?: |$)/.exec(ice.candidate)?.[1]??null:null;
+}

@@ -1,6 +1,7 @@
 import '/rules.js';
 import {routeMeter} from './route-meter.mjs';
-import {trickle} from './trickle.mjs';
+import {trickle,candidateType} from './trickle.mjs';
+import {pairGeneration} from './signal-scope.mjs';
 import {decode} from '../packed-receipt.mjs';
 import {apply} from '../protocol.mjs';
 import {browserEvidence} from '../v11/browser-evidence.mjs';
@@ -34,7 +35,10 @@ export async function connect(invite=null,{mobile=false,stun=null,singleAttempt=
  }
  const {ws,ready,pendingEvents}=result;
  const key=await crypto.subtle.importKey('jwk',ready.key,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
- const meter=routeMeter(ready.seat);let active=ready.active, chain=Promise.resolve(), negotiated=-1;
+ const meter=routeMeter(ready.seat);let active=ready.active, chain=Promise.resolve();
+ const versions=ready.generations??[1,1,1,1];
+ const pairFor=n=>pairGeneration(versions,ready.seat,n);
+ const rtcCounts={offersSent:0,offersReceived:0,answersSent:0,answersReceived:0,rebinds:0};
  const queue=new Map(),peerLinks=new Map(),pending=new Map();
  let id=0,state=ready.state,appOn=true,moved=null,evidence,verified=false,appProbes=0,lastFailure=null;
  ws.addEventListener('close',()=>{
@@ -44,7 +48,12 @@ export async function connect(invite=null,{mobile=false,stun=null,singleAttempt=
  });
  ws.onmessage=({data})=>{
   const msg=JSON.parse(data);
-  if(mobile&&msg.type==='armed'){state=msg.state;active=true;negotiate();return;}
+  if(mobile&&msg.type==='armed'){state=msg.state;for(const [n,g] of (msg.generations??[]).entries())versions[n]=Math.max(versions[n],g);active=true;negotiate();return;}
+  if(mobile&&msg.type==='peer-generation'){
+   const n=msg.seat;if(msg.generation<=versions[n])return;
+   versions[n]=msg.generation;rtcCounts.rebinds++;
+   dropLink(n);negotiate();return;
+  }
   if(mobile&&msg.type==='turn-notice'){notice(msg);return;}
   if(msg.type==='probe'){if(appOn){appProbes++;ws.send(JSON.stringify({op:'probe',nonce:msg.nonce}));}return;}
   if(msg.type==='signal'){void signalMessage(msg.message).catch(e=>{lastFailure=e.message;});return;}
@@ -63,52 +72,57 @@ export async function connect(invite=null,{mobile=false,stun=null,singleAttempt=
   const e=await decode(ready.ctx,byte(value),key);
   state=apply(rules,state,e);verified=true;return state.rev;
  }
- function closeRtc(){
-  for(const p of peerLinks.values())p.ice.close();
-  peerLinks.clear();pending.clear();
+ function dropLink(n){
+  const p=peerLinks.get(n);peerLinks.delete(n);pending.delete(n);p?.ice.close();
  }
+ function closeRtc(){for(const n of peerLinks.keys())dropLink(n);pending.clear();}
+ const accepts=m=>m.epoch===state.epoch&&!(moved&&m.epoch<moved.epoch)&&(!mobile||m.pair===pairFor(m.from));
  async function remoteIce(m){
-  if(m.epoch!==state.epoch||moved&&m.epoch<moved.epoch)return;
+  if(!accepts(m))return;
   const link=peerLinks.get(m.from);
-  if(link)return link.ice.receive(m.ice);
+  if(link){const type=candidateType(m.ice);if(type)link.remoteTypes.add(type);return link.ice.receive(m.ice);}
   const q=pending.get(m.from)??[];
   if(q.length>=32)throw Error('ICE_BOUNDED');
   q.push(m.ice);pending.set(m.from,q);
  }
  function getLink(n,attach){
-  const discovery=stun??ready.stun;
-  const pc=new RTCPeerConnection({iceServers:discovery?[{urls:discovery}]:[]});const epoch=state.epoch, item={pc,dc:null,
+  const discovery=stun??ready.stun, pair=pairFor(n);
+  const pc=new RTCPeerConnection({iceServers:discovery?[{urls:discovery}]:[]});const epoch=state.epoch, item={pc,dc:null,pair,localTypes:new Set(),remoteTypes:new Set(),stunErrors:new Set(),
    ice:trickle(pc,{epoch,activeEpoch:()=>moved?.epoch??state.epoch,
-    sendIce:ice=>rpc('ice',{message:{to:n,epoch,ice}}),onError:e=>{lastFailure=e.message;}})};
+    sendIce:ice=>{const type=candidateType(ice);if(type)item.localTypes.add(type);return rpc('ice',{pair,message:{to:n,epoch,ice}});},onError:e=>{lastFailure=e.message;}})};
   if(peerLinks.has(n))throw Error('ICE_LINK_EXISTS');
   peerLinks.set(n,item);
-  for(const c of pending.get(n)??[])void item.ice.receive(c).catch(e=>{lastFailure=e.message;});pending.delete(n);
+  pc.onicecandidateerror=e=>{if(Number.isInteger(e.errorCode)&&item.stunErrors.size<8)item.stunErrors.add(e.errorCode);};
+  for(const c of pending.get(n)??[]){const type=candidateType(c);if(type)item.remoteTypes.add(type);void item.ice.receive(c).catch(e=>{lastFailure=e.message;});}pending.delete(n);
   const bind=dc=>{
    item.dc=dc;
-   const mark=open=>{if(mobile&&n===state.host&&n!==ready.seat&&state.epoch===epoch&&ws.readyState===1)void rpc('path',{epoch,open}).catch(()=>{});};
-   dc.onopen=()=>mark(true);dc.onclose=()=>mark(false);if(dc.readyState==='open')mark(true);
+   const mark=open=>{if(mobile&&n===state.host&&n!==ready.seat&&state.epoch===epoch&&peerLinks.get(n)===item&&ws.readyState===1)void rpc('path',{epoch,open,pair}).catch(()=>{});};
+   const updatePath=()=>mark(dc.readyState==='open'&&['connected','completed'].includes(pc.iceConnectionState));
+   dc.onopen=updatePath;dc.onclose=updatePath;pc.oniceconnectionstatechange=updatePath;
+   if(dc.readyState==='open')updatePath();
    dc.onmessage=e=>{
-   if(mobile)enqueue(()=>traffic(e.data,'p2p'));
+   if(mobile)enqueue(()=>peerLinks.get(n)===item&&traffic(e.data,'p2p'));
    else void accept(e.data).catch(e=>{lastFailure=e.message;});
   };};
   if(attach)bind(pc.createDataChannel('lucky-qa-receipt',{ordered:true}));else pc.ondatachannel=e=>bind(e.channel);
   return item;
  }
  async function signalMessage(m){
-  if(m.epoch!==state.epoch)return;
+  if(!accepts(m))return;
   if(m.type==='offer'){
-   const {pc,ice}=getLink(m.from,false);
+   rtcCounts.offersReceived++;
+   const {pc,ice,pair}=getLink(m.from,false);
    await ice.remote({type:m.type,sdp:m.sdp});
-   await ice.publish(await pc.createAnswer(),desc=>rpc('signal',{description:{...desc,to:m.from,epoch:m.epoch}}));
+   await ice.publish(await pc.createAnswer(),async desc=>{await rpc('signal',{pair,description:{...desc,to:m.from,epoch:m.epoch}});rtcCounts.answersSent++;});
   }else if(m.type==='answer'){
    const p=peerLinks.get(m.from);if(!p)return;
-   await p.ice.remote({type:m.type,sdp:m.sdp});
+   await p.ice.remote({type:m.type,sdp:m.sdp});rtcCounts.answersReceived++;
   }
  }
 
  async function connectPeer(n){
-   const epoch=state.epoch,{pc,ice}=getLink(n,true);
-   await ice.publish(await pc.createOffer(),desc=>rpc('signal',{description:{...desc,to:n,epoch}}));
+   const epoch=state.epoch,{pc,ice,pair}=getLink(n,true);
+   await ice.publish(await pc.createOffer(),async desc=>{await rpc('signal',{pair,description:{...desc,to:n,epoch}});rtcCounts.offersSent++;});
  }
  async function recover(){
    const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([state.deadline,state.game]))));
@@ -128,9 +142,8 @@ export async function connect(invite=null,{mobile=false,stun=null,singleAttempt=
    state=apply(rules,state,e);meter.received(e,route,delivery,arrivedAt);return true;
  }
  function negotiate(){
-   if(!active||state.host!==ready.seat||negotiated===state.epoch)return;
-   negotiated=state.epoch;
-   for(const i of [0,1,2,3].filter(i=>i!==ready.seat))void connectPeer(i).catch(e=>{lastFailure=e.message;});
+   if(!active||state.host!==ready.seat||moved?.epoch>state.epoch)return;
+   for(const i of [0,1,2,3].filter(i=>i!==ready.seat&&pairFor(i)&&!peerLinks.has(i)))void connectPeer(i).catch(e=>{lastFailure=e.message;});
  }
  function notice(msg){
    const arrivedAt=performance.now();
@@ -168,6 +181,10 @@ export async function connect(invite=null,{mobile=false,stun=null,singleAttempt=
   usable:()=>ws.readyState===WebSocket.OPEN,
   close(){ws.close();closeRtc();},off(){appOn=false;},
   connectPeer,
+  rtcDiagnostics:()=>({stunConfigured:Boolean(stun??ready.stun),...rtcCounts,links:[...peerLinks.entries()].map(([seat,p])=>({
+   seat,gathering:p.pc.iceGatheringState,connection:p.pc.iceConnectionState,channel:p.dc?.readyState??'absent',
+   localTypes:[...p.localTypes].sort(),remoteTypes:[...p.remoteTypes].sort(),iceErrorCodes:[...p.stunErrors].sort()
+  }))}),
   rtcFacts(){
    return [...peerLinks.values()].map(({pc,dc})=>({
     gathering:pc.iceGatheringState,connection:pc.iceConnectionState,channel:dc?.readyState??'absent',

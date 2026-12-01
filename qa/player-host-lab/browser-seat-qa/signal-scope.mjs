@@ -29,3 +29,9 @@ export function routeCandidate(message,sender,current){
  }
  return {from:sender,to,epoch,ice};
 }
+
+// Bind negotiation to both socket incarnations, not just the host epoch.
+export function pairGeneration(versions,a,b){
+ const low=Math.min(a,b),high=Math.max(a,b);
+ return low!==high&&versions[low]>0&&versions[high]>0?versions[low]+':'+versions[high]:null;
+}

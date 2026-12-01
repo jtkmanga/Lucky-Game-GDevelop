@@ -17,3 +17,13 @@ test('rejects unexpected fields and oversized descriptions',()=>{
  assert.throws(()=>routeDescription({...offer,room:'other'},1,current),/SIGNAL_FIELDS/);
  assert.throws(()=>routeDescription({...offer,sdp:'v=0'+ 'a'.repeat(24000)},1,current),/SIGNAL_SIZE/);
 });
+
+test('pair version changes on either reconnect but is independent of other peers and direction',async()=>{
+ const {pairGeneration}=await import('./signal-scope.mjs');
+ const first=[1,1,1,1], second=[1,1,1,2];
+ assert.equal(pairGeneration(first,0,3),'1:1');
+ assert.equal(pairGeneration(second,3,0),'1:2');
+ assert.equal(pairGeneration(second,0,2),'1:1');
+ assert.equal(pairGeneration([2,0,1,2],0,3),'2:2');
+ assert.equal(pairGeneration([2,0,1,2],0,1),null);
+});

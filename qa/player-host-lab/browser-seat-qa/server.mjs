@@ -7,7 +7,7 @@ import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {createRoom,makeSerial} from '../v2/host-authority.mjs';
 import {outputAllowance} from './pilot-output-cap.mjs';
-import {routeDescription,routeCandidate} from './signal-scope.mjs';
+import {routeDescription,routeCandidate,pairGeneration} from './signal-scope.mjs';
 import {turnRoute} from './delivery-route.mjs';
 import {digest} from '../v9/common.mjs';
 const require=createRequire(import.meta.url),rules=require(process.env.LUCKY_RULES_PATH);
@@ -32,15 +32,16 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labA
   '/packed-receipt.mjs':new URL('../packed-receipt.mjs',import.meta.url),
   '/protocol.mjs':new URL('../protocol.mjs',import.meta.url),
  };
- for(const name of ['operator.html','operator.css','operator.mjs','route-meter.mjs'])assetPaths['/browser-seat-qa/'+name]=new URL('./'+name,import.meta.url);
+ for(const name of ['operator.html','operator.css','operator.mjs','route-meter.mjs','signal-scope.mjs'])assetPaths['/browser-seat-qa/'+name]=new URL('./'+name,import.meta.url);
  for(const [path,url] of Object.entries(assetPaths))assetPaths[path]=await readFile(url);
  assetPaths['/rules.js']=await readFile(process.env.LUCKY_RULES_PATH);
+ const generations=[0,0,0,0];
  const lastPing=new WeakMap(), lastPong=new WeakMap();
  let labSeatOfflineUntil=0, labSilentSocket=null;
  const deliveryReady=new Map(), flow=makeSerial();
  let forceWss=false, frozenHost=null;
  let origin=scope?.origin, stopped=false, host=0, epoch=1, challenge=null, lastAck=0, busy=false, fatal;
- const metrics={admitted:0,denied:0,rolls:0,repairs:0,compact:0,full:0,migrations:0,probeAck:0,pongs:0,signals:0,iceSignals:0,pushed:0,notices:0,staleSockets:0,labOfflineDenials:0};
+ const metrics={admitted:0,denied:0,rolls:0,repairs:0,compact:0,full:0,migrations:0,probeAck:0,pongs:0,signals:0,iceSignals:0,pushed:0,notices:0,staleSockets:0,labOfflineDenials:0,peerRejoins:0};
  const allowance=scope?outputAllowance(8_000_000,()=>{
    stopped=true;
    for(const p of peers.values())p.terminate();
@@ -99,6 +100,8 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labA
   if(seat===3&&performance.now()<labSeatOfflineUntil){metrics.labOfflineDenials++;socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');return;}
   if(seat===labDenyFirstSeat){labDenyFirstSeat=null;metrics.denied++;socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');return;}
   wss.handleUpgrade(req,socket,head,async ws=>{
+   const generation=++generations[seat];
+   if(generation>1){metrics.peerRejoins++;deliveryReady.delete(seat);if(seat===host)deliveryReady.clear();}
    peers.set(seat,ws);lastPong.set(ws,performance.now());metrics.admitted++;
    ws.on('error',()=>{});ws.on('close',()=>{if(peers.get(seat)===ws){peers.delete(seat);deliveryReady.delete(seat);}});
    ws.on('pong',()=>{if(ws===labSilentSocket)return;lastPong.set(ws,performance.now());metrics.pongs++;room.heartbeat(claim).catch(e=>{fatal=e;});});
@@ -114,23 +117,28 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labA
       if(challenge?.ws!==ws||challenge.epoch!==epoch||challenge.until<performance.now()||challenge.nonce!==j.nonce)return;
       challenge=null;await room.hostProgress(claim,epoch);lastAck=performance.now();metrics.probeAck++;return;
      }else if(j.op==='path'&&operator){
-      if(j.epoch===epoch&&seat!==host&&frozenHost!==host&&j.open===true)deliveryReady.set(seat,epoch);
+      if(j.epoch!==epoch||seat===host||j.pair!==pairGeneration(generations,seat,host)||j.pair===null)throw Error('RTC_PAIR_STALE');
+      if(frozenHost!==host&&j.open===true)deliveryReady.set(seat,epoch);
       else deliveryReady.delete(seat);
       value=true;
      }else if(j.op==='signal'){
       const snapshot=await room.snapshot();
       const message=routeDescription(j.description,seat,{host:snapshot.host,epoch:snapshot.epoch,seats:[...peers.keys()]});
+      const pair=pairGeneration(generations,seat,message.to);
+      if(operator&&(!pair||j.pair!==pair))throw Error('RTC_PAIR_STALE');
       const recipient=peers.get(message.to);
       if(recipient?.readyState!==1)throw Error('SIGNAL_PEER_OFFLINE');
-      emit(recipient,{type:'signal',message});metrics.signals++;
+      emit(recipient,{type:'signal',message:{...message,pair}});metrics.signals++;
       value=true;
      }else if(j.op==='ice'){
       const state=await room.snapshot();
       const message=routeCandidate(j.message,seat,{host:state.host,epoch:state.epoch,seats:[...peers.keys()]});
       if(iceEpoch!==state.epoch){iceEpoch=state.epoch;iceCount=0;}
       if(++iceCount>100)throw Error('ICE_BOUNDED');
+      const pair=pairGeneration(generations,seat,message.to);
+      if(operator&&(!pair||j.pair!==pair))throw Error('RTC_PAIR_STALE');
       const other=peers.get(message.to);if(other?.readyState!==1)throw Error('SIGNAL_PEER_OFFLINE');
-      emit(other,{type:'ice',message});metrics.iceSignals++;value=true;
+      emit(other,{type:'ice',message:{...message,pair}});metrics.iceSignals++;value=true;
      }else if(j.op==='play'&&operator){
       if(start===null)throw Error('WAITING_FOR_FOUR');
       value=await flow(async()=>{
@@ -161,10 +169,15 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labA
      emit(ws,{id:j.id,value});
     }catch(e){emit(ws,{id:j?.id,error:e.message});}
    });
-   emit(ws,{type:'ready',seat,ctx:room.ctx,key:room.publicKey,active:start!==null,stun:scope?.stun??null,state:await room.snapshot()});
+   const initialState=await room.snapshot();
+   if(peers.get(seat)!==ws)return;
+   emit(ws,{type:'ready',seat,ctx:room.ctx,key:room.publicKey,active:start!==null,stun:scope?.stun??null,state:initialState,generations:[...generations]});
+   if(operator&&generation>1){
+    for(const p of peers.values())if(p!==ws)emit(p,{type:'peer-generation',seat,generation});
+   }
    if(operator&&start===null&&peers.size===4){
     const initial=await room.armQa();
-    if(start===null&&peers.size===4){start=performance.now();for(const p of peers.values())emit(p,{type:'armed',state:initial});}
+    if(start===null&&peers.size===4){start=performance.now();for(const p of peers.values())emit(p,{type:'armed',state:initial,generations:[...generations]});}
    }
   });
  });
