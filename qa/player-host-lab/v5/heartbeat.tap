@@ -1,0 +1,10 @@
+✔ no duplicate refresh; delayed reply survives one missed send slot; closed socket detached (397.212744ms)
+✔ no lease refresh without pong and next bounded attempt still pairs (195.038727ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 736.222693
