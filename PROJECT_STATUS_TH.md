@@ -1,5 +1,7 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
+**Hybrid D15 — ตั้งฐานต้นทุนเมื่อพึ่ง WSS ทั้งหมด:** [แบบจำลอง](qa/player-host-lab/v3/WSS_COST_GUARD_TH.md). 10K เฉลี่ยเต็มวัน ค่า WSS-only ~฿748/เดือน control เดิม หรือ ~฿693 แบบบาง; ไม่ใช่ยอดวัดจริง. จำกัด readiness 55.37% คงเดิม, ไม่ปรับลดการสำรองเพื่อกดต้นทุน. NEXT: ตรวจว่า Host มี candidate และเก็บผล ICE สองฝั่งจนจบพร้อม signed receipt.
+
 **Hybrid D15 — มือถือจริงกลับอัตโนมัติและทอยต่อผ่าน:** [หลักฐาน](qa/player-host-lab/browser-seat-qa/RAILWAY_MOBILE_RTC_20261201_TH.md). Android กลับ 1 ครั้ง ข้าม 3 rev, ทอยหลังกลับได้ rev 16; WSS 36 / P2P 0 เฉพาะผลที่ยืนยันจากสาม non-host seats ต่างช่วง. มือถือเห็น srflx แต่ไม่มี remote candidate ใน export; ยังไม่สรุปเครือข่าย. ปิดเครื่องและโดเมนแล้ว ~$0.009 เผื่อ ไม่ใช้ Supabase/UI v12/Production. งานต่อในแล็บ: bounded retry ผ่าน unit 3/3 (35s silent outage) และ Chromium 4 seats. P0–P6 พร้อมจริง 55.37% คงเดิม. NEXT: วัด ICE สองฝั่งและประเมินกรณี WSS-only สำหรับต้นทุน.
 
 **Hybrid D15 — ต่อ P2P ใหม่หลังกลับที่นั่ง แม้ Host ยังเดิม:** [หลักฐานและเกณฑ์ตรวจรับมือถือ](qa/player-host-lab/browser-seat-qa/RTC_RECONNECT_DIAGNOSTICS_TH.md). 11/11 + Chromium สี่ที่นั่ง blackout 8.5s กลับได้ offer/answer ใน epoch เดิม เล่นครบ 4 ตา; werift ยืนยัน DataChannel ในเครื่อง. เพิ่ม ICE telemetry แบบไม่เก็บ IP/SDP, WSS ยังเดินเกมเมื่อ P2P ไม่พร้อม. เพิ่ม $0 ไม่ deploy/ใช้ Supabase/แตะ UI v12 หรือ Production. P0–P6 พร้อมจริง 55.37% คงเดิม; NEXT: ตรวจกลับอัตโนมัติและเก็บ trace บนมือถือจริงภายในรอบที่ได้รับอนุมัติ.
