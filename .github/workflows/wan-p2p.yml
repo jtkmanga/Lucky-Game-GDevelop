@@ -27,7 +27,7 @@ jobs:
       - name: Play one signed turn across two networks
         env:
           QA_WAN_ORIGIN: https://lucky-mobile-qa-qa-mobile-hybrid740b.up.railway.app
-          QA_WAN_AUDIENCE: lucky-wan:50eef52e-f8b8-4c54-937e-b92d96636780
+          QA_WAN_AUDIENCE: lucky-wan:0eabc403-6779-41e0-8509-a7a7f0b8fe1c
           QA_WAN_ROLE: ${{ matrix.role }}
         run: |
           set -euo pipefail

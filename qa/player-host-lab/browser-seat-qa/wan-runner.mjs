@@ -84,14 +84,38 @@ try{
   await evalTab(0,'document.querySelector("#play").click();true');
  }
  await until(async()=> (await audit(main)).observedRevision===1,140000,'QA_RECEIPT');
- const check=await wan('check');
- const row=await audit(main),peer=row.rtc.links.find(x=>x.seat===(role==='host'?1:0));
+ const check=await wan('check'), first=await audit(main);
+ const firstBoard=await evalTab(main,'document.querySelector("#score").textContent');
+ const counterpart=role==='host'?1:0;
+ const linkOf=row=>row.rtc.links.find(x=>x.seat===counterpart);
+ const t1=performance.now();
+ let row=first,terminalAtMs=null,directAtMs=null,lastRoll=-1,actualTurns=0;
+ while(performance.now()-t1<38000){
+  row=await audit(main);
+  const link=linkOf(row),elapsed=performance.now()-t1;
+  if(terminalAtMs===null&&['failed','closed'].includes(link?.connection))terminalAtMs=+elapsed.toFixed(1);
+  if(directAtMs===null&&row.transport.p2p>0&&role==='peer')directAtMs=+elapsed.toFixed(1);
+  if(row.observedRevision<5&&row.observedRevision!==lastRoll){
+   for(const i of expected){
+    if(await evalTab(i,'!document.querySelector("#play").disabled')){
+     lastRoll=row.observedRevision;
+     await evalTab(i,'document.querySelector("#play").click();true');
+     actualTurns++;break;
+    }
+   }
+  }
+  await sleep(400);
+ }
+ row=await audit(main);
+ const peer=linkOf(row);
  const other=role==='host'?await Promise.all([2,3].map(async i=>({seat:i,transport:(await audit(i)).transport}))):[];
  const board=await evalTab(main,'document.querySelector("#score").textContent');
- console.log(JSON.stringify({role,distinctIpv4Prefixes:check.distinctIpv4Prefixes,revision:row.observedRevision,
-  board,transport:row.transport,timing:row.timing,link:peer??null,other,elapsedMs:+(performance.now()-t0).toFixed(1)}));
- if(role==='peer'&&(!check.distinctIpv4Prefixes||row.transport.p2p!==1||!peer?.selectedPair||
+ console.log(JSON.stringify({role,distinctIpv4Prefixes:check.distinctIpv4Prefixes,revision:row.observedRevision,board,firstBoard,firstTransport:first.transport,
+  transport:row.transport,timing:row.timing,link:peer??null,other,actualTurns,terminalAtMs,directAtMs,
+  observationAfterFirstMs:+(performance.now()-t1).toFixed(1),elapsedMs:+(performance.now()-t0).toFixed(1)}));
+ if(role==='peer'&&(!check.distinctIpv4Prefixes||!row.transport.p2p||!peer?.selectedPair||
     [peer.selectedPair.local,peer.selectedPair.remote].some(t=>!t||t==='relay')))process.exitCode=3;
+
 }finally{
  cdp?.close();if(browser&&browser.exitCode===null){browser.kill('SIGTERM');await once(browser,'exit').catch(()=>{});}
  await rm(dir,{recursive:true,force:true,maxRetries:8,retryDelay:100});
