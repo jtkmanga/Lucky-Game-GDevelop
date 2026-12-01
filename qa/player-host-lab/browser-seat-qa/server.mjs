@@ -13,8 +13,8 @@ import {digest} from '../v9/common.mjs';
 const require=createRequire(import.meta.url),rules=require(process.env.LUCKY_RULES_PATH);
 const {WebSocketServer}=require(process.env.LUCKY_WS_PATH??'ws');
 const token=()=>randomBytes(24).toString('hex');
-export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labAutoHostLoss=false,labDropFirstDirect=false,labDisconnectAfterFirst=false,labOfflineSeatMs=0,labSuppressPong=false}={}){
- if(scope&&(labDenyFirstSeat!==null||labAutoHostLoss||labDropFirstDirect||labDisconnectAfterFirst||labOfflineSeatMs||labSuppressPong))throw Error('LAB_ONLY');
+export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labAutoHostLoss=false,labDropFirstDirect=false,labDisconnectAfterFirst=false,labOfflineSeatMs=0,labSuppressPong=false,labExternalStun=false}={}){
+ if(scope&&(labDenyFirstSeat!==null||labAutoHostLoss||labDropFirstDirect||labDisconnectAfterFirst||labOfflineSeatMs||labSuppressPong||labExternalStun))throw Error('LAB_ONLY');
  const key=scope?null:await readFile(process.env.LUCKY_LAB_TLS_KEY),cert=scope?null:await readFile(process.env.LUCKY_LAB_TLS_CERT);
  const lifespan=scope?.ttl??90000;
  let start=null;
@@ -171,7 +171,7 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labA
    });
    const initialState=await room.snapshot();
    if(peers.get(seat)!==ws)return;
-   emit(ws,{type:'ready',seat,ctx:room.ctx,key:room.publicKey,active:start!==null,stun:scope?.stun??null,state:initialState,generations:[...generations]});
+   emit(ws,{type:'ready',seat,ctx:room.ctx,key:room.publicKey,active:start!==null,stun:scope?.stun??(labExternalStun?'stun:stun.cloudflare.com:3478':null),state:initialState,generations:[...generations]});
    if(operator&&generation>1){
     for(const p of peers.values())if(p!==ws)emit(p,{type:'peer-generation',seat,generation});
    }

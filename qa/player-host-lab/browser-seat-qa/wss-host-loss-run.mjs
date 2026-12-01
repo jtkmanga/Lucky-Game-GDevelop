@@ -11,15 +11,16 @@ import {boot} from './server.mjs';
 const {WebSocket}=createRequire(import.meta.url)(process.env.LUCKY_WS_PATH??'ws');
 const chrome=process.env.LUCKY_CHROMIUM;
 assert.ok(chrome?.startsWith('/'));
+const externalStun=process.env.LUCKY_HOST_PUBLIC_STUN==='1';
 const reconnect=process.env.LUCKY_LAB_RECONNECT==='1', longOffline=process.env.LUCKY_LAB_RECONNECT==='long', stale=process.env.LUCKY_LAB_RECONNECT==='stale';
-const lab=await boot({operator:true,labDenyFirstSeat:2,labAutoHostLoss:true,labDropFirstDirect:!reconnect&&!longOffline,labDisconnectAfterFirst:reconnect,labOfflineSeatMs:longOffline?8500:0,labSuppressPong:stale}),dir=await mkdtemp(join(tmpdir(),'lucky-seat-game-'));
+const lab=await boot({operator:true,labDenyFirstSeat:2,labAutoHostLoss:true,labDropFirstDirect:!reconnect&&!longOffline,labDisconnectAfterFirst:reconnect,labOfflineSeatMs:longOffline?8500:0,labSuppressPong:stale,labExternalStun:externalStun}),dir=await mkdtemp(join(tmpdir(),'lucky-seat-game-'));
 const spki=createHash('sha256').update(createPublicKey(lab.cert).export({type:'spki',format:'der'})).digest('base64');
 let browser,cdp;
 try{
- browser=spawn(chrome,['--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--remote-debugging-port=0',
+ browser=spawn(chrome,[...(externalStun?['--headless=new']:[]),'--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--remote-debugging-port=0',
   '--user-data-dir='+dir,'--ignore-certificate-errors-spki-list='+spki,'about:blank'],{stdio:['ignore','ignore','pipe']});
  browser.stderr.resume();let endpoints;
- for(let i=0;i<100;i++){
+ for(let i=0;i<(externalStun?250:100);i++){
   try{endpoints=(await readFile(join(dir,'DevToolsActivePort'),'utf8')).trim().split('\n');if(endpoints.length===2)break;}catch{}
   if(browser.exitCode!==null)throw Error('BROWSER_START');
   await sleep(60);
@@ -71,14 +72,26 @@ try{
    const a=await Promise.all(s.map(reportAt));
    return a[0].rtc?.offersSent===3&&a[0].rtc?.answersReceived===3?a:null;
   });
-  await sleep(3200);
+  await sleep(externalStun?7500:3200);
   const reports=await Promise.all(s.map(reportAt));
   const after=await lab.inspect();
   assert.equal(after.state.rev,0);
   assert.equal(after.metrics.signals,6);
   const seatTraces=reports.map((r,i)=>({seat:i,...r.rtc}));
-  console.log(JSON.stringify({scope:'isolated Chromium operator host preflight; no STUN, no outbound traffic',offers:offers[0].rtc.offersSent,
-    signals:after.metrics.signals,iceFramesIncludingEnds:after.metrics.iceSignals,seatTraces}));
+  let browserDirect=null;
+  if(externalStun){
+   await at(0,'document.querySelector("#play").click()');
+   await wait(async()=> (await lab.inspect()).state.rev===1);
+   await wait(async()=> (await Promise.all(s.map(n=>at(n,'document.querySelector("#room").textContent')))).every(x=>x.endsWith('revision 1')));
+   const settled=await Promise.all(s.map(reportAt));
+   const boards=await Promise.all(s.map(n=>at(n,'document.querySelector("#score").textContent')));
+   assert.equal(new Set(boards).size,1);
+   browserDirect={p2p:0,wss:0,snapshot:0,missing:0};
+   for(const a of settled.slice(1))for(const k of Object.keys(browserDirect))browserDirect[k]+=a.transport[k];
+   if(seatTraces[0].links.every(x=>x.channel==='open'))assert.ok(browserDirect.p2p>0);
+  }
+  console.log(JSON.stringify({scope:externalStun?'Chromium QA preflight with public STUN, app loopback only':'isolated Chromium operator host preflight; no STUN, no outbound traffic',offers:offers[0].rtc.offersSent,
+    signals:after.metrics.signals,iceFramesIncludingEnds:after.metrics.iceSignals,seatTraces,browserDirect}));
  }else{
  let sameEpochReoffer=null;
  for(const i of s){
@@ -128,5 +141,5 @@ try{
 }
 }finally{
  cdp?.terminate();if(browser&&browser.exitCode===null){browser.kill('SIGTERM');await once(browser,'exit');}
- await lab.close();await rm(dir,{recursive:true,force:true});
+ await lab.close();await rm(dir,{recursive:true,force:true,maxRetries:8,retryDelay:100});
 }
