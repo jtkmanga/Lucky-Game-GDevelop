@@ -13,8 +13,8 @@ import {digest} from '../v9/common.mjs';
 const require=createRequire(import.meta.url),rules=require(process.env.LUCKY_RULES_PATH);
 const {WebSocketServer}=require(process.env.LUCKY_WS_PATH??'ws');
 const token=()=>randomBytes(24).toString('hex');
-export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labAutoHostLoss=false,labDropFirstDirect=false,labDisconnectAfterFirst=false}={}){
- if(scope&&(labDenyFirstSeat!==null||labAutoHostLoss||labDropFirstDirect||labDisconnectAfterFirst))throw Error('LAB_ONLY');
+export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labAutoHostLoss=false,labDropFirstDirect=false,labDisconnectAfterFirst=false,labOfflineSeatMs=0,labSuppressPong=false}={}){
+ if(scope&&(labDenyFirstSeat!==null||labAutoHostLoss||labDropFirstDirect||labDisconnectAfterFirst||labOfflineSeatMs||labSuppressPong))throw Error('LAB_ONLY');
  const key=scope?null:await readFile(process.env.LUCKY_LAB_TLS_KEY),cert=scope?null:await readFile(process.env.LUCKY_LAB_TLS_CERT);
  const lifespan=scope?.ttl??90000;
  let start=null;
@@ -35,11 +35,12 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labA
  for(const name of ['operator.html','operator.css','operator.mjs','route-meter.mjs'])assetPaths['/browser-seat-qa/'+name]=new URL('./'+name,import.meta.url);
  for(const [path,url] of Object.entries(assetPaths))assetPaths[path]=await readFile(url);
  assetPaths['/rules.js']=await readFile(process.env.LUCKY_RULES_PATH);
- const lastPing=new WeakMap();
+ const lastPing=new WeakMap(), lastPong=new WeakMap();
+ let labSeatOfflineUntil=0, labSilentSocket=null;
  const deliveryReady=new Map(), flow=makeSerial();
  let forceWss=false, frozenHost=null;
  let origin=scope?.origin, stopped=false, host=0, epoch=1, challenge=null, lastAck=0, busy=false, fatal;
- const metrics={admitted:0,denied:0,rolls:0,repairs:0,compact:0,full:0,migrations:0,probeAck:0,pongs:0,signals:0,iceSignals:0,pushed:0,notices:0};
+ const metrics={admitted:0,denied:0,rolls:0,repairs:0,compact:0,full:0,migrations:0,probeAck:0,pongs:0,signals:0,iceSignals:0,pushed:0,notices:0,staleSockets:0,labOfflineDenials:0};
  const allowance=scope?outputAllowance(8_000_000,()=>{
    stopped=true;
    for(const p of peers.values())p.terminate();
@@ -95,11 +96,12 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labA
    metrics.denied++;socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return;
   }
   const seat=session.seat,claim=claims[seat];
+  if(seat===3&&performance.now()<labSeatOfflineUntil){metrics.labOfflineDenials++;socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');return;}
   if(seat===labDenyFirstSeat){labDenyFirstSeat=null;metrics.denied++;socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');return;}
   wss.handleUpgrade(req,socket,head,async ws=>{
-   peers.set(seat,ws);metrics.admitted++;
+   peers.set(seat,ws);lastPong.set(ws,performance.now());metrics.admitted++;
    ws.on('error',()=>{});ws.on('close',()=>{if(peers.get(seat)===ws){peers.delete(seat);deliveryReady.delete(seat);}});
-   ws.on('pong',()=>{metrics.pongs++;room.heartbeat(claim).catch(e=>{fatal=e;});});
+   ws.on('pong',()=>{if(ws===labSilentSocket)return;lastPong.set(ws,performance.now());metrics.pongs++;room.heartbeat(claim).catch(e=>{fatal=e;});});
    let iceEpoch=0,iceCount=0;
    ws.on('message',async raw=>{
     let j;
@@ -134,6 +136,11 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labA
       value=await flow(async()=>{
        const {packet,state}=await room.roll(claim,{epoch:j.epoch,rev:j.rev},{wssRouteEpoch:true,includeState:true});
        metrics.rolls++;
+       if(labSuppressPong&&metrics.rolls===1)labSilentSocket=peers.get(3);
+       if(labOfflineSeatMs&&metrics.rolls===1){
+        labSeatOfflineUntil=performance.now()+labOfflineSeatMs;
+        peers.get(3)?.terminate();
+       }
        if(labDisconnectAfterFirst&&metrics.rolls===1)peers.get(seat)?.terminate();
        if(labAutoHostLoss&&metrics.rolls===2)frozenHost=state.host;
        publish(packet,state);return {epoch:state.epoch,rev:state.rev};
@@ -164,7 +171,11 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labA
  const pulse=setInterval(async()=>{
   if(start===null||busy)return;busy=true;
   try{
-   for(const p of peers.values())if(p.readyState===1&&performance.now()-(lastPing.get(p)??-Infinity)>=150){lastPing.set(p,performance.now());if(reserve(256))p.ping();}
+   const pulseAt=performance.now();
+   for(const p of peers.values())if(p.readyState===1){
+    if(pulseAt-lastPong.get(p)>=6000){metrics.staleSockets++;p.terminate();continue;}
+    if(pulseAt-(lastPing.get(p)??-Infinity)>=150){lastPing.set(p,pulseAt);if(reserve(256))p.ping();}
+   }
    await flow(async()=>{
    const t=await room.tick();
    if(t.type==='migrated'){

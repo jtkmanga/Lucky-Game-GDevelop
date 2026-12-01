@@ -7,7 +7,7 @@ import {browserEvidence} from '../v11/browser-evidence.mjs';
 const rules=globalThis.LuckyRules;
 const byte=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),x=>x.charCodeAt(0));
 const routeFor=seat=>{const url=new URL('/game/'+seat,location.href);url.protocol='wss:';return url;};
-export async function connect(invite=null,{mobile=false,stun=null}={}){
+export async function connect(invite=null,{mobile=false,stun=null,singleAttempt=false}={}){
  let preferred=sessionStorage.getItem('lucky-qa-seat');
  if(invite){
   const auth=await fetch('/admit',{method:'POST',body:invite});
@@ -28,8 +28,9 @@ export async function connect(invite=null,{mobile=false,stun=null}={}){
  return {ws,ready,pendingEvents};
  }
  let result;
- for(let attempt=0;attempt<(retryable?3:1);attempt++){
-  try{result=await openSeat();break;}catch(e){if(attempt===(retryable?2:0))throw e;await new Promise(r=>setTimeout(r,450*(attempt+1)));}
+ const maxAttempts=retryable&&!singleAttempt?3:1;
+ for(let attempt=0;attempt<maxAttempts;attempt++){
+  try{result=await openSeat();break;}catch(e){if(attempt===maxAttempts-1)throw e;await new Promise(r=>setTimeout(r,450*(attempt+1)));}
  }
  const {ws,ready,pendingEvents}=result;
  const key=await crypto.subtle.importKey('jwk',ready.key,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
