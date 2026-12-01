@@ -1,0 +1,13 @@
+{"pure":{"fabric":"memory","mode":"pure_unranked","setupMs":0.24,"signalingBytes":0,"p2pBytes":9723,"intentBytes":570,"p2pMessages":146,"finalRevision":29,"nonSkipFanouts":22,"skips":7,"intentToAllAckP95Ms":3.91,"submitAndVerifyP95Ms":null,"migrationMs":0.48,"retainedAccepted":false,"rollbackRev":7,"survivors":3,"ended":false,"ice":[{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"}],"iceFinal":[{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"}]},"hybrid":{"fabric":"memory","mode":"hybrid","setupMs":0.09,"signalingBytes":0,"p2pBytes":17422,"intentBytes":535,"p2pMessages":145,"finalRevision":30,"nonSkipFanouts":22,"skips":7,"intentToAllAckP95Ms":10.82,"submitAndVerifyP95Ms":10.04,"migrationMs":6.95,"retainedAccepted":true,"rollbackRev":8,"survivors":3,"ended":false,"ice":[{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"}],"iceFinal":[{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"}]},"audit":{"committedEvents":30,"settlements":0,"clientSuppliedScores":0,"dbCalls":0,"ledgerEntries":0},"http":{"calls":31,"inBytes":1536,"outBytes":6831,"authorityInBytes":1160,"authorityOutBytes":6814}}
+✔ Pure and Hybrid, same rules and control flow over memory DataChannel facade + real HTTP authority (433.286574ms)
+✔ Hybrid trust boundary: actor, idempotence, stale host, deadline, signer, result ledger (54.308558ms)
+✔ Local HTTP adapter never exposes a score write endpoint (20.63312ms)
+✔ 83-byte packed receipt preserves turn and timeout, rejects cross-room/time replay and edited payload (11.882681ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 755.23018

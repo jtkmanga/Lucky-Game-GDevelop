@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "werift": "0.29.1",
+    "ws": "8.22.2"
+  },
+  "name": "lucky-player-host-lab",
+  "private": true
+}
