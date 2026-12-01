@@ -1,0 +1,1 @@
+{"scope":"four Chromium loopback browser seats; induced loss of host application while WSS stays live","seats":4,"turns":4,"oneTimeSeatRecoveredAfter503":true,"hostMigrationCount":1,"finalRevision":4,"boardAgrees":true,"lastPositions":[3,3,3,3],"wsPushFrames":14,"convergenceWallMs":[122.1,132,116.7,113.5],"totals":{"p2p":0,"wss":14,"snapshot":0,"missing":0}}

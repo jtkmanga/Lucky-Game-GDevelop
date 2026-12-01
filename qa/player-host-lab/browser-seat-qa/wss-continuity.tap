@@ -1,0 +1,22 @@
+✔ two peers cannot acquire Free4 host lease; recovery is monotonic, old session fenced (16.916805ms)
+✔ concurrent duplicate turn requests only get one commit and repair is read-only (4.636983ms)
+✔ one mixed room: immediate WSS for unconfirmed peer; current ready peer gets direct grace (2.034089ms)
+✔ loss of host immediately pushes signed receipts to all online seats regardless of earlier ICE (0.663453ms)
+✔ host app stall of 1–3 seconds does not force repeated epoch changes (18.869405ms)
+✔ transport quorum can complete signed turn while old P2P host is absent (14.59026ms)
+✔ without a transport quorum fallback still pauses, not accepting an isolated seat (3.380753ms)
+✔ unconfigured rooms retain the previous behavior (2.469815ms)
+✔ routing-only migration does not invalidate same turn on WSS; concurrent retry cannot commit twice (7.276364ms)
+✔ revisions and roles remain enforced in WSS route tolerance (2.004261ms)
+✔ count first verified path, even when the P2P receipt precedes notice (2.017383ms)
+✔ do not count host control receipt or omit missing from expected (0.423615ms)
+✔ old epoch and duplicate receipt do not inflate revision totals (0.700043ms)
+✔ snapshot can cover a lost notice but is not a verified receipt or route (0.489765ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 200.310941

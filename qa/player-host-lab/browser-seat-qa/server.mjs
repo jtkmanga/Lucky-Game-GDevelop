@@ -5,15 +5,16 @@ import {once} from 'node:events';
 import {randomBytes,createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
-import {createRoom} from '../v2/host-authority.mjs';
+import {createRoom,makeSerial} from '../v2/host-authority.mjs';
 import {outputAllowance} from './pilot-output-cap.mjs';
 import {routeDescription,routeCandidate} from './signal-scope.mjs';
+import {turnRoute} from './delivery-route.mjs';
 import {digest} from '../v9/common.mjs';
 const require=createRequire(import.meta.url),rules=require(process.env.LUCKY_RULES_PATH);
 const {WebSocketServer}=require(process.env.LUCKY_WS_PATH??'ws');
 const token=()=>randomBytes(24).toString('hex');
-export async function boot({operator=false,scope=null,labDenyFirstSeat=null}={}){
- if(scope&&labDenyFirstSeat!==null)throw Error('LAB_ONLY');
+export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labAutoHostLoss=false}={}){
+ if(scope&&(labDenyFirstSeat!==null||labAutoHostLoss))throw Error('LAB_ONLY');
  const key=scope?null:await readFile(process.env.LUCKY_LAB_TLS_KEY),cert=scope?null:await readFile(process.env.LUCKY_LAB_TLS_CERT);
  const lifespan=scope?.ttl??90000;
  let start=null;
@@ -35,9 +36,10 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null}={})
  for(const [path,url] of Object.entries(assetPaths))assetPaths[path]=await readFile(url);
  assetPaths['/rules.js']=await readFile(process.env.LUCKY_RULES_PATH);
  const lastPing=new WeakMap();
- let forceWss=false;
+ const deliveryReady=new Map(), flow=makeSerial();
+ let forceWss=false, frozenHost=null;
  let origin=scope?.origin, stopped=false, host=0, epoch=1, challenge=null, lastAck=0, busy=false, fatal;
- const metrics={admitted:0,denied:0,rolls:0,repairs:0,compact:0,full:0,migrations:0,probeAck:0,pongs:0,signals:0,iceSignals:0};
+ const metrics={admitted:0,denied:0,rolls:0,repairs:0,compact:0,full:0,migrations:0,probeAck:0,pongs:0,signals:0,iceSignals:0,pushed:0,notices:0};
  const allowance=scope?outputAllowance(8_000_000,()=>{
    stopped=true;
    for(const p of peers.values())p.terminate();
@@ -71,9 +73,15 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null}={})
  const server=scope?http.createServer(request):https.createServer({key,cert},request);
  server.requestTimeout=6000;server.headersTimeout=5000;
  function publish(packet,state){
-   const bypass=forceWss||!peers.has(state.host);
-   const event={type:'turn-notice',epoch:state.epoch,rev:state.rev,host:bypass?-1:state.host};
-   for(const [seat,p] of peers)emit(p,seat===state.host&&!bypass?{...event,packet:Buffer.from(packet).toString('base64url')}:event);
+   const ready=!forceWss&&state.host!==frozenHost&&peers.get(state.host)?.readyState===1;
+   const event={type:'turn-notice',epoch:state.epoch,rev:state.rev,host:ready?state.host:-1};
+   const encoded=Buffer.from(packet).toString('base64url');
+   for(const [seat,p] of peers){
+    const path=turnRoute(seat,state.host,state.epoch,deliveryReady,ready);
+    if(path==='wss-push')metrics.pushed++;
+    if(path==='notice-only')metrics.notices++;
+    emit(p,path==='notice-only'?event:{...event,packet:encoded});
+   }
  }
  const wss=new WebSocketServer({noServer:true,maxPayload:32768,perMessageDeflate:false});
  server.on('upgrade',(req,socket,head)=>{
@@ -90,7 +98,7 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null}={})
   if(seat===labDenyFirstSeat){labDenyFirstSeat=null;metrics.denied++;socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');return;}
   wss.handleUpgrade(req,socket,head,async ws=>{
    peers.set(seat,ws);metrics.admitted++;
-   ws.on('error',()=>{});ws.on('close',()=>{if(peers.get(seat)===ws)peers.delete(seat);});
+   ws.on('error',()=>{});ws.on('close',()=>{if(peers.get(seat)===ws){peers.delete(seat);deliveryReady.delete(seat);}});
    ws.on('pong',()=>{metrics.pongs++;room.heartbeat(claim).catch(e=>{fatal=e;});});
    let iceEpoch=0,iceCount=0;
    ws.on('message',async raw=>{
@@ -100,8 +108,13 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null}={})
      j=JSON.parse(raw);
      let value;
      if(j.op==='probe'){
+      if(seat===frozenHost)return;
       if(challenge?.ws!==ws||challenge.epoch!==epoch||challenge.until<performance.now()||challenge.nonce!==j.nonce)return;
       challenge=null;await room.hostProgress(claim,epoch);lastAck=performance.now();metrics.probeAck++;return;
+     }else if(j.op==='path'&&operator){
+      if(j.epoch===epoch&&seat!==host&&frozenHost!==host&&j.open===true)deliveryReady.set(seat,epoch);
+      else deliveryReady.delete(seat);
+      value=true;
      }else if(j.op==='signal'){
       const snapshot=await room.snapshot();
       const message=routeDescription(j.description,seat,{host:snapshot.host,epoch:snapshot.epoch,seats:[...peers.keys()]});
@@ -118,8 +131,12 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null}={})
       emit(other,{type:'ice',message});metrics.iceSignals++;value=true;
      }else if(j.op==='play'&&operator){
       if(start===null)throw Error('WAITING_FOR_FOUR');
-      const b=await room.roll(claim,{epoch:j.epoch,rev:j.rev});metrics.rolls++;
-      const state=await room.snapshot();publish(b,state);value={epoch:state.epoch,rev:state.rev};
+      value=await flow(async()=>{
+       const {packet,state}=await room.roll(claim,{epoch:j.epoch,rev:j.rev},{wssRouteEpoch:true,includeState:true});
+       metrics.rolls++;
+       if(labAutoHostLoss&&metrics.rolls===2)frozenHost=state.host;
+       publish(packet,state);return {epoch:state.epoch,rev:state.rev};
+      });
      }else if(j.op==='roll'&&!operator){
       const b=await room.roll(claim,{epoch:j.epoch,rev:j.rev});metrics.rolls++;
       value=Buffer.from(b).toString('base64url');
@@ -147,14 +164,16 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null}={})
   if(start===null||busy)return;busy=true;
   try{
    for(const p of peers.values())if(p.readyState===1&&performance.now()-(lastPing.get(p)??-Infinity)>=150){lastPing.set(p,performance.now());if(reserve(256))p.ping();}
+   await flow(async()=>{
    const t=await room.tick();
    if(t.type==='migrated'){
-    epoch=t.state.epoch;host=t.state.host;metrics.migrations++;challenge=null;lastAck=0;
+    epoch=t.state.epoch;host=t.state.host;metrics.migrations++;challenge=null;deliveryReady.clear();lastAck=0;
     for(const p of peers.values())emit(p,{type:'migration',epoch,host,rev:t.state.rev});
    }
    if(t.type==='wss-only')forceWss=true;
    if(t.type==='active'||t.type==='migrated')forceWss=false;
-   if(operator&&t.type==='skip')publish(t.packet,t.state);
+   if(operator&&['skip','settled'].includes(t.type))publish(t.packet,t.state);
+   });
    const now=performance.now(),p=peers.get(host);
    if(p?.readyState===1&&(!challenge||challenge.until<=now)&&now-lastAck>=(scope?1050:280)){
     const nonce=token();challenge={ws:p,epoch,nonce,until:now+(scope?2500:200)};emit(p,{type:'probe',nonce});

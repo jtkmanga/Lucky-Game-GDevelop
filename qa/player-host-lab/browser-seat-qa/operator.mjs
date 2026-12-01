@@ -1,10 +1,10 @@
 import {connect} from './page.mjs';
 const $=id=>document.getElementById(id);
-let current, busy=false, previous={p2p:0,wss:0,missing:0,expected:0};
+let current, busy=false, previous={p2p:0,wss:0,missing:0,snapshot:0,expected:0};
 const status=message=>{$('status').textContent=message;};
 const counters=()=>{
  const newer=current?.routeReport()??{}, result={};
- for(const k of ['p2p','wss','missing','expected'])result[k]=previous[k]+(newer[k]??0);
+ for(const k of ['p2p','wss','missing','snapshot','expected'])result[k]=previous[k]+(newer[k]??0);
  return {...result,p2pShare:result.p2p+result.wss?result.p2p/(result.p2p+result.wss):null};
 };
 function paint(){
@@ -15,7 +15,7 @@ function paint(){
  $('play').disabled=busy||!online||!active||state.game.current!==current.seat||state.game.over;
  $('resume').disabled=busy||online;
  const r=counters();
- for(const k of ['p2p','wss','missing'])$(k).textContent=String(r[k]);
+ for(const k of ['p2p','wss','missing','snapshot'])$(k).textContent=String(r[k]);
  $('share').textContent=r.p2pShare===null?'ยังไม่มีข้อมูล':(100*r.p2pShare).toFixed(1)+'%';
  if(!busy)status(!online?'การเชื่อมต่อขาด กดเชื่อมต่อที่นั่งเดิม':active?'พร้อมทดสอบ':'รอให้ครบ 4 ที่นั่ง');
 }

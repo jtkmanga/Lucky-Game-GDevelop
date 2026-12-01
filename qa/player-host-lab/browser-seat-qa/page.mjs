@@ -76,7 +76,11 @@ export async function connect(invite=null,{mobile=false,stun=null}={}){
   if(peerLinks.has(n))throw Error('ICE_LINK_EXISTS');
   peerLinks.set(n,item);
   for(const c of pending.get(n)??[])void item.ice.receive(c).catch(e=>{lastFailure=e.message;});pending.delete(n);
-  const bind=dc=>{item.dc=dc;dc.onmessage=e=>{
+  const bind=dc=>{
+   item.dc=dc;
+   const mark=open=>{if(mobile&&n===state.host&&n!==ready.seat&&state.epoch===epoch&&ws.readyState===1)void rpc('path',{epoch,open}).catch(()=>{});};
+   dc.onopen=()=>mark(true);dc.onclose=()=>mark(false);if(dc.readyState==='open')mark(true);
+   dc.onmessage=e=>{
    if(mobile)enqueue(()=>traffic(e.data,'p2p'));
    else void accept(e.data).catch(e=>{lastFailure=e.message;});
   };};
@@ -103,7 +107,10 @@ export async function connect(invite=null,{mobile=false,stun=null}={}){
    const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([state.deadline,state.game]))));
    const tag=Array.from(hash.subarray(0,16),i=>i.toString(16).padStart(2,'0')).join('');
    const next=await rpc('state',{rev:state.rev,epoch:state.epoch,tag});
-   if(next.game){state=next;return 'full';}
+   if(next.game){
+    if(next.room!==state.room||next.epoch<state.epoch||next.rev<state.rev)throw Error('SNAPSHOT_REWIND');
+    state=next;meter.snapshot(next);return 'full';
+   }
    if(next.room!==state.room||next.rev!==state.rev||next.epoch!==state.epoch+1)throw Error('MIGRATION_SEQUENCE');
    state={...state,epoch:next.epoch,host:next.host};return 'compact';
  }
@@ -120,18 +127,29 @@ export async function connect(invite=null,{mobile=false,stun=null}={}){
  }
  function notice(msg){
    meter.notice(msg);
-   if(msg.host===ready.seat){
-    if(msg.packet)enqueue(async()=>{
-     if(await traffic(msg.packet,'wss'))for(const p of peerLinks.values())if(p.dc?.readyState==='open')p.dc.send(msg.packet);
+   if(msg.packet){
+    enqueue(async()=>{
+     if(msg.epoch<state.epoch||msg.rev<=state.rev)return;
+     if(msg.epoch!==state.epoch||msg.rev!==state.rev+1){await recover();negotiate();return;}
+     if(await traffic(msg.packet,'wss')&&msg.host===ready.seat){
+      for(const p of peerLinks.values())if(p.dc?.readyState==='open'){
+       try{p.dc.send(msg.packet);}catch{/* peer will use WSS after grace */}
+      }
+     }
     });
-   }else {
-    setTimeout(()=>enqueue(async()=>{
-     if(msg.epoch!==state.epoch||state.rev>=msg.rev)return;
-     if(state.rev+1!==msg.rev){await recover();return;}
+    return;
+   }
+   setTimeout(()=>enqueue(async()=>{
+    if(msg.epoch<state.epoch||state.rev>=msg.rev)return;
+    if(msg.epoch!==state.epoch||state.rev+1!==msg.rev){await recover();negotiate();return;}
+    try{
      const value=await rpc('repair',{rev:state.rev,epoch:state.epoch});
      await traffic(value,'wss');
-    }),240);
-   }
+    }catch(e){
+     if(e.message!=='REPAIR_RANGE')throw e;
+     await recover();negotiate();
+    }
+   }),240);
  }
  for(const evt of pendingEvents)ws.onmessage(evt);
  if(mobile&&active)negotiate();

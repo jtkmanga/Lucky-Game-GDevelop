@@ -85,13 +85,15 @@ export async function createRoom({rules,room,mode='free',members,checkVip=async(
       }
       return {snapshot:copied()}; // trusted TLS control plane only
     });},
-    roll(claim,{epoch,rev}){return serial(()=>{
+    roll(claim,{epoch,rev},{wssRouteEpoch=false,includeState=false}={}){return serial(async()=>{
       const {seat}=session(claim);
-      deny(canPlay(),'LEASE');deny(epoch===state.epoch&&rev===state.rev,'FENCE');
+      deny(canPlay(),'LEASE');
+      const routeFence=epoch===state.epoch||(wssRouteEpoch&&allowWssQuorum&&Number.isSafeInteger(epoch)&&epoch>0&&epoch<state.epoch);
+      deny(routeFence&&rev===state.rev,'FENCE');
       deny(!state.game.over&&seat===state.game.current&&live().includes(seat),'ACTOR');
-      if(terminalPending)return flushTerminal();
-      deny(now()<state.deadline,'CLOCK');
-      return commit('roll');
+      if(!terminalPending)deny(now()<state.deadline,'CLOCK');
+      const packet=await (terminalPending?flushTerminal():commit('roll'));
+      return includeState?{packet,state:copied()}:packet;
     });},
     tick(){return serial(async()=>{
       if(state.game.over)return {type:'finished'};
