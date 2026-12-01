@@ -9,11 +9,12 @@ import {createRoom,makeSerial} from '../v2/host-authority.mjs';
 import {outputAllowance} from './pilot-output-cap.mjs';
 import {routeDescription,routeCandidate,pairGeneration} from './signal-scope.mjs';
 import {turnRoute} from './delivery-route.mjs';
+import {wanVerifier,networkPrefix} from './wan-identity.mjs';
 import {digest} from '../v9/common.mjs';
 const require=createRequire(import.meta.url),rules=require(process.env.LUCKY_RULES_PATH);
 const {WebSocketServer}=require(process.env.LUCKY_WS_PATH??'ws');
 const token=()=>randomBytes(24).toString('hex');
-export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labAutoHostLoss=false,labDropFirstDirect=false,labDisconnectAfterFirst=false,labOfflineSeatMs=0,labSuppressPong=false,labExternalStun=false}={}){
+export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labAutoHostLoss=false,labDropFirstDirect=false,labDisconnectAfterFirst=false,labOfflineSeatMs=0,labSuppressPong=false,labExternalStun=false,wan=null}={}){
  if(scope&&(labDenyFirstSeat!==null||labAutoHostLoss||labDropFirstDirect||labDisconnectAfterFirst||labOfflineSeatMs||labSuppressPong||labExternalStun))throw Error('LAB_ONLY');
  const key=scope?null:await readFile(process.env.LUCKY_LAB_TLS_KEY),cert=scope?null:await readFile(process.env.LUCKY_LAB_TLS_CERT);
  const lifespan=scope?.ttl??90000;
@@ -48,6 +49,7 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labA
    server.closeAllConnections();
    setImmediate(()=>process.kill(process.pid,'SIGTERM'));
  }):null;
+ const verifyWan=wan?wanVerifier(wan):null, wanNetworks=new Map(), wanClaimed=new Set();
  const reserve=n=>!allowance||allowance.claim(n);
  const emit=(ws,data)=>{const body=JSON.stringify(data);if(ws.readyState===1&&reserve(Buffer.byteLength(body)+256))ws.send(body);};
  const request=async(req,res)=>{
@@ -61,6 +63,20 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labA
   if(operator&&req.method==='GET'&&req.url==='/')return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(assetPaths['/browser-seat-qa/operator.html']);
   if(req.method==='GET'&&req.url==='/')return res.writeHead(200,{'Content-Type':'text/html'}).end('<title>Lucky QA</title><main>Private loopback test</main>');
   if(req.method==='GET'&&Object.hasOwn(assetPaths,req.url))return res.writeHead(200,{'Content-Type':req.url.endsWith('.css')?'text/css; charset=utf-8':'text/javascript'}).end(assetPaths[req.url]);
+  if(verifyWan&&req.method==='POST'&&/^\/wan\/(host|peer|check)$/.test(req.url)){
+   const role=req.url.split('/')[2];
+   try{await verifyWan(req.headers.authorization);}catch{return res.writeHead(403).end();}
+   if(stopped)return res.writeHead(410).end();
+   const body=value=>res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(value));
+   if(role==='check'){
+    const a=wanNetworks.get('host'),b=wanNetworks.get('peer');
+    return body({distinctIpv4Prefixes:!a||!b?null:a!==b});
+   }
+   if(wanClaimed.has(role))return res.writeHead(409).end();
+   wanClaimed.add(role);
+   wanNetworks.set(role,networkPrefix(req.headers['x-real-ip']));
+   return body((role==='host'?[0,2,3]:[1]).map(i=>({seat:i,code:wan.codes[i]})));
+  }
   if(req.method==='POST'&&req.url==='/admit'&&req.headers.origin===origin&&!stopped){
    let body='';for await(const b of req){body+=b;if(body.length>48)return res.writeHead(413).end();}
    const code=scope?createHash('sha256').update(body).digest('hex'):body;
