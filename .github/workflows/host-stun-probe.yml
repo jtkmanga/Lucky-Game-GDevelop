@@ -1,0 +1,33 @@
+name: Isolated Host STUN diagnostic
+on:
+  push:
+    branches: [qa/stun-host-782cf6c1]
+permissions:
+  contents: read
+jobs:
+  host-stun:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Fetch only public QA commit
+        run: |
+          git init .
+          git remote add origin https://github.com/jtkmanga/Lucky-Game-GDevelop.git
+          git fetch --depth 1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Probe configured STUN from GitHub network
+        run: |
+          set +e
+          node qa/player-host-lab/browser-seat-qa/host-stun-gate.mjs
+          test "$?" -ne 1
+      - name: Observe Chromium candidate signaling in isolated room
+        env:
+          LUCKY_HOST_PREFLIGHT: '1'
+          LUCKY_HOST_PUBLIC_STUN: '1'
+        run: |
+          set -euo pipefail
+          export LUCKY_CHROMIUM="$(command -v google-chrome)"
+          export LUCKY_RULES_PATH="$PWD/backend/railway/rules.js"
+          cd qa/player-host-lab/browser-seat-qa
+          npm ci --ignore-scripts --no-fund --no-audit
+          bash wss-host-loss-run.sh

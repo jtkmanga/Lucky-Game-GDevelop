@@ -11,8 +11,9 @@ import {boot} from './server.mjs';
 const {WebSocket}=createRequire(import.meta.url)(process.env.LUCKY_WS_PATH??'ws');
 const chrome=process.env.LUCKY_CHROMIUM;
 assert.ok(chrome?.startsWith('/'));
+const externalStun=process.env.LUCKY_HOST_PUBLIC_STUN==='1';
 const reconnect=process.env.LUCKY_LAB_RECONNECT==='1', longOffline=process.env.LUCKY_LAB_RECONNECT==='long', stale=process.env.LUCKY_LAB_RECONNECT==='stale';
-const lab=await boot({operator:true,labDenyFirstSeat:2,labAutoHostLoss:true,labDropFirstDirect:!reconnect&&!longOffline,labDisconnectAfterFirst:reconnect,labOfflineSeatMs:longOffline?8500:0,labSuppressPong:stale}),dir=await mkdtemp(join(tmpdir(),'lucky-seat-game-'));
+const lab=await boot({operator:true,labDenyFirstSeat:2,labAutoHostLoss:true,labDropFirstDirect:!reconnect&&!longOffline,labDisconnectAfterFirst:reconnect,labOfflineSeatMs:longOffline?8500:0,labSuppressPong:stale,labExternalStun:externalStun}),dir=await mkdtemp(join(tmpdir(),'lucky-seat-game-'));
 const spki=createHash('sha256').update(createPublicKey(lab.cert).export({type:'spki',format:'der'})).digest('base64');
 let browser,cdp;
 try{
@@ -71,13 +72,13 @@ try{
    const a=await Promise.all(s.map(reportAt));
    return a[0].rtc?.offersSent===3&&a[0].rtc?.answersReceived===3?a:null;
   });
-  await sleep(3200);
+  await sleep(externalStun?7500:3200);
   const reports=await Promise.all(s.map(reportAt));
   const after=await lab.inspect();
   assert.equal(after.state.rev,0);
   assert.equal(after.metrics.signals,6);
   const seatTraces=reports.map((r,i)=>({seat:i,...r.rtc}));
-  console.log(JSON.stringify({scope:'isolated Chromium operator host preflight; no STUN, no outbound traffic',offers:offers[0].rtc.offersSent,
+  console.log(JSON.stringify({scope:externalStun?'Chromium QA preflight with public STUN, app loopback only':'isolated Chromium operator host preflight; no STUN, no outbound traffic',offers:offers[0].rtc.offersSent,
     signals:after.metrics.signals,iceFramesIncludingEnds:after.metrics.iceSignals,seatTraces}));
  }else{
  let sameEpochReoffer=null;
