@@ -1,0 +1,12 @@
+✔ routes descriptions between the current host and one peer (1.691658ms)
+✔ old epoch cannot forward after migration (0.715467ms)
+✔ room peers cannot send descriptions outside host direction and scope (0.277271ms)
+✔ rejects unexpected fields and oversized descriptions (0.448743ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 156.723956

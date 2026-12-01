@@ -22,6 +22,7 @@ export async function connect(invite=null){
  ws.onmessage=({data})=>{
   const msg=JSON.parse(data);
   if(msg.type==='probe'){if(appOn){appProbes++;ws.send(JSON.stringify({op:'probe',nonce:msg.nonce}));}return;}
+  if(msg.type==='signal'){void signalMessage(msg.message).catch(e=>{lastFailure=e.message;});return;}
   if(msg.type==='migration'){moved=msg;evidence?.mark('hostSwitchMs');return;}
   const p=queue.get(msg.id);if(!p)return;queue.delete(msg.id);clearTimeout(p.t);
   msg.error?p.reject(Error(msg.error)):p.resolve(msg.value);
@@ -46,12 +47,28 @@ export async function connect(invite=null){
   if(attach)bind(pc.createDataChannel('lucky-qa-receipt',{ordered:true}));else pc.ondatachannel=e=>bind(e.channel);
   return item;
  }
+ async function signalMessage(m){
+  if(m.epoch!==state.epoch)return;
+  if(m.type==='offer'){
+   const {pc}=getLink(m.from,false);
+   await pc.setRemoteDescription({type:m.type,sdp:m.sdp});
+   const desc=await setLocal(pc,await pc.createAnswer());
+   if(state.epoch!==m.epoch)return;
+   await rpc('signal',{description:{...desc,to:m.from,epoch:m.epoch}});
+  }else if(m.type==='answer'){
+   const p=peerLinks.get(m.from);if(!p)return;
+   await p.pc.setRemoteDescription({type:m.type,sdp:m.sdp});
+  }
+ }
+
  return {
   seat:ready.seat,state:()=>state,moved:()=>moved,err:()=>lastFailure,
   close(){ws.close();for(const p of peerLinks.values())p.pc.close();},off(){appOn=false;},
-  async offer(n){const {pc}=getLink(n,true);return setLocal(pc,await pc.createOffer());},
-  async answer(n,offer){const {pc}=getLink(n,false);await pc.setRemoteDescription(offer);return setLocal(pc,await pc.createAnswer());},
-  async useAnswer(n,answer){await peerLinks.get(n).pc.setRemoteDescription(answer);},
+  async connectPeer(n){
+   const epoch=state.epoch,{pc}=getLink(n,true), desc=await setLocal(pc,await pc.createOffer());
+   if(state.epoch!==epoch)throw Error('SIGNAL_EPOCH');
+   await rpc('signal',{description:{...desc,to:n,epoch}});
+  },
   rtcFacts(){
    return [...peerLinks.values()].map(({pc,dc})=>({
     gathering:pc.iceGatheringState, connection:pc.iceConnectionState, channel:dc?.readyState??'absent',

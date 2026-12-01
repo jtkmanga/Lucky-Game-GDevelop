@@ -57,10 +57,7 @@ try{
  await wait(async()=> (await lab.inspect()).metrics.probeAck>=2);
  let rtc=false,rtcOutcome='connected';
  try{
-  for(const i of [1,2,3]){
-   const offer=await invoke(0,'offer',i);
-   const answer=await invoke(i,'answer',0,offer);await invoke(0,'useAnswer',i,answer);
-  }
+  await Promise.all([1,2,3].map(i=>invoke(0,'connectPeer',i)));
   await wait(async()=> (await Promise.all([1,2,3].map(i=>invoke(0,'open',i)))).every(Boolean),1100);
   rtc=true;
  }catch(e){
@@ -94,7 +91,7 @@ try{
  assert.deepEqual(await invoke(0,'state'),states[0]);
  const verified=await invoke(1,'report',true),end=await lab.inspect();
  assert.equal(end.sockets,4);assert.equal(end.metrics.migrations,1);assert.equal(end.metrics.rolls,4);
- assert.equal(end.metrics.denied,2);assert.equal(end.metrics.admitted,5);assert.ok(verified.verifiedPlayed&&verified.wssRepairMs<verified.hostSwitchMs);
+ assert.equal(end.metrics.signals,6);assert.equal(end.metrics.denied,2);assert.equal(end.metrics.admitted,5);assert.ok(verified.verifiedPlayed&&verified.wssRepairMs<verified.hostSwitchMs);
  assert.deepEqual(end.state,states[0]);
  console.log(JSON.stringify({scope:'four actual Chromium browser contexts; lab-only TLS, native RTC best-effort; signed game turns',
   rtcDirectConnected:rtc,rtcOutcome,rtcFacts,boardRevisions:4,report:verified,recoveredPaths:paths,sameSeatReconnect:true,metrics:end.metrics}));

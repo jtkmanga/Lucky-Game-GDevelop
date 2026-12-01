@@ -5,6 +5,7 @@ import {randomBytes} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {createRoom} from '../v2/host-authority.mjs';
+import {routeDescription} from './signal-scope.mjs';
 import {digest} from '../v9/common.mjs';
 const require=createRequire(import.meta.url),rules=require(process.env.LUCKY_RULES_PATH);
 const {WebSocketServer}=require(process.env.LUCKY_WS_PATH??'ws');
@@ -29,7 +30,7 @@ export async function boot(){
  assetPaths['/rules.js']=await readFile(process.env.LUCKY_RULES_PATH);
  const lastPing=new WeakMap();
  let origin, stopped=false, host=0, epoch=1, challenge=null, lastAck=0, busy=false, fatal;
- const metrics={admitted:0,denied:0,rolls:0,repairs:0,compact:0,full:0,migrations:0,probeAck:0,pongs:0};
+ const metrics={admitted:0,denied:0,rolls:0,repairs:0,compact:0,full:0,migrations:0,probeAck:0,pongs:0,signals:0};
  const emit=(ws,data)=>{if(ws.readyState===1)ws.send(JSON.stringify(data));};
  const server=https.createServer({key,cert},async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
@@ -46,7 +47,7 @@ export async function boot(){
   }
   res.writeHead(403).end();
  });
- const wss=new WebSocketServer({noServer:true,maxPayload:1024,perMessageDeflate:false});
+ const wss=new WebSocketServer({noServer:true,maxPayload:32768,perMessageDeflate:false});
  server.on('upgrade',(req,socket,head)=>{
   const id=req.headers.cookie?.match(/^__Host-luckyQA=([0-9a-f]{48})$/)?.[1], session=sessions.get(id);
   if(stopped||req.url!=='/game'||req.headers.origin!==origin||!session||session.expiry<=performance.now()||peers.has(session.seat)){
@@ -66,6 +67,13 @@ export async function boot(){
      if(j.op==='probe'){
       if(challenge?.ws!==ws||challenge.epoch!==epoch||challenge.until<performance.now()||challenge.nonce!==j.nonce)return;
       challenge=null;await room.hostProgress(claim,epoch);lastAck=performance.now();metrics.probeAck++;return;
+     }else if(j.op==='signal'){
+      const snapshot=await room.snapshot();
+      const message=routeDescription(j.description,seat,{host:snapshot.host,epoch:snapshot.epoch,seats:[...peers.keys()]});
+      const recipient=peers.get(message.to);
+      if(recipient?.readyState!==1)throw Error('SIGNAL_PEER_OFFLINE');
+      emit(recipient,{type:'signal',message});metrics.signals++;
+      value=true;
      }else if(j.op==='roll'){
       const b=await room.roll(claim,{epoch:j.epoch,rev:j.rev});metrics.rolls++;
       value=Buffer.from(b).toString('base64url');
