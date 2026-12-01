@@ -1,0 +1,93 @@
+{
+  "notHosted": true,
+  "database": "PostgreSQL 17.12",
+  "costUsd": 0,
+  "events": [
+    {
+      "event": "prepared",
+      "cells": 10,
+      "listeners": 20,
+      "ms": 1349
+    },
+    {
+      "event": "ramp",
+      "cells": 1,
+      "sockets": 100,
+      "rooms": 25,
+      "readyMs": 2228,
+      "joinToFirstStateMs": {
+        "n": 100,
+        "p50": 722,
+        "p95": 892,
+        "p99": 903,
+        "max": 903
+      }
+    },
+    {
+      "event": "ramp",
+      "cells": 3,
+      "sockets": 300,
+      "rooms": 75,
+      "readyMs": 2077,
+      "joinToFirstStateMs": {
+        "n": 200,
+        "p50": 645,
+        "p95": 769,
+        "p99": 795,
+        "max": 805
+      }
+    },
+    {
+      "event": "ramp",
+      "cells": 6,
+      "sockets": 600,
+      "rooms": 150,
+      "readyMs": 2251,
+      "joinToFirstStateMs": {
+        "n": 300,
+        "p50": 696,
+        "p95": 924,
+        "p99": 958,
+        "max": 962
+      }
+    },
+    {
+      "event": "ramp",
+      "cells": 10,
+      "sockets": 1000,
+      "rooms": 250,
+      "readyMs": 2282,
+      "joinToFirstStateMs": {
+        "n": 400,
+        "p50": 675,
+        "p95": 845,
+        "p99": 931,
+        "max": 940
+      }
+    },
+    {
+      "event": "steady",
+      "cells": 10,
+      "verifiedMinimumSockets": 1000,
+      "activeRooms": 250,
+      "phaseMs": 21676,
+      "rollToAllFourMs": {
+        "n": 500,
+        "p50": 189,
+        "p95": 318,
+        "p99": 353,
+        "max": 383
+      },
+      "receipts": 500,
+      "revisions": 500,
+      "runnerRssBytes": 107835392,
+      "eventLoopP99Ms": 22
+    },
+    {
+      "event": "cleanup",
+      "cellsCleaned": 10,
+      "listenersStopped": 20,
+      "ordinarySentinelsKept": 10
+    }
+  ]
+}
