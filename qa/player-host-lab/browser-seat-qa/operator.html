@@ -1,0 +1,15 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lucky Game • ทดสอบมือถือ</title><link rel="stylesheet" href="/browser-seat-qa/operator.css">
+<main>
+<h1>Lucky Game: ทดสอบมือถือ</h1>
+<p>ห้องทดสอบ 4 ที่นั่งเท่านั้น ไม่มีเงินจริงและไม่ใช้บัญชีเกมจริง</p>
+<form id="join"><label for="invite">รหัสเชิญที่นั่ง</label><input id="invite" type="password" required autocomplete="off" maxlength="48">
+<button>เข้าห้องทดสอบ</button></form>
+<section id="game" hidden><p id="room"></p><p id="score"></p>
+<button type="button" id="play" disabled>ทอยลูกเต๋า</button>
+<button type="button" id="resume" disabled>เชื่อมต่อที่นั่งเดิม</button>
+<dl><dt>ส่งตรง P2P</dt><dd id="p2p">0</dd><dt>ผ่าน WebSocket</dt><dd id="wss">0</dd>
+<dt>ยังไม่ยืนยัน</dt><dd id="missing">0</dd><dt>สัดส่วน P2P ของผลที่ตรวจแล้ว</dt><dd id="share">–</dd></dl>
+<button type="button" id="export">ดาวน์โหลดผลการทดสอบ</button></section>
+<p id="status" role="status" aria-live="polite">กรอกรหัสเชิญเพื่อเริ่ม</p>
+<script type="module" src="/browser-seat-qa/operator.mjs"></script></main></html>

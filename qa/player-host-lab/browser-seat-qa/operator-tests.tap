@@ -1,0 +1,16 @@
+✔ fail closed by default and for staging or production (1.776851ms)
+✔ bind project environment and service together (0.607019ms)
+✔ reject stale or overlong windows (0.485505ms)
+✔ reject non-Railway origins and repeated invitation hashes (0.331312ms)
+✔ allowed scope enables only the chosen STUN endpoint (0.378382ms)
+✔ count first verified path, even when the P2P receipt precedes notice (1.550983ms)
+✔ do not count host control receipt or omit missing from expected (0.196348ms)
+✔ old epoch and duplicate receipt do not inflate revision totals (0.217792ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 210.253282

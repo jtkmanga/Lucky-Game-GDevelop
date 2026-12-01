@@ -64,6 +64,7 @@ export async function createRoom({rules,room,mode='free',members,checkVip=async(
     return publish(kind,next,packet);
   }
   return {ctx,metrics,publicKey,
+    armQa(){return serial(()=>{deny(state.rev===0,'QA_ALREADY_PLAYING');state={...state,deadline:now()+TURN_MS};return copied();});},
     join(uid){return serial(()=>{
       const seat=seatsByUid.get(uid);deny(seat!==undefined,'MEMBERSHIP');
       if(sessions.has(seat))metrics.rejoins++;

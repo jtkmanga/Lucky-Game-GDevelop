@@ -1,0 +1,8 @@
+:root { color-scheme: light dark; font: 16px system-ui, sans-serif; }
+main { max-width: 34rem; margin: 1rem auto; padding: 0 1rem; }
+h1 { font-size: 1.5rem; }
+form, section { margin-block: 1rem; }
+label, input, button { display: block; box-sizing: border-box; width: 100%; margin-block: .4rem; }
+input,button { font: inherit; padding: .7rem; min-height: 44px; }
+dl { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .45rem; }
+dd { font-variant-numeric: tabular-nums; margin: 0; }

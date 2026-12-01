@@ -1,4 +1,5 @@
 import '/rules.js';
+import {routeMeter} from './route-meter.mjs';
 import {trickle} from './trickle.mjs';
 import {decode} from '../packed-receipt.mjs';
 import {apply} from '../protocol.mjs';
@@ -6,26 +7,30 @@ import {browserEvidence} from '../v11/browser-evidence.mjs';
 const rules=globalThis.LuckyRules;
 const byte=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),x=>x.charCodeAt(0));
 const route=new URL('/game',location.href);route.protocol='wss:';
-export async function connect(invite=null){
+export async function connect(invite=null,{mobile=false,stun=null}={}){
  if(invite){
   const auth=await fetch('/admit',{method:'POST',body:invite});
   if(auth.status!==204)throw Error('ADMIT_'+auth.status);
  }
  const ws=new WebSocket(route);
+ const pendingEvents=[];let hasReady=false;
  const ready=await new Promise((resolve,reject)=>{
   const tid=setTimeout(()=>reject(Error('READY_TIMEOUT')),3500);
   ws.onerror=()=>{clearTimeout(tid);reject(Error('WS_OPEN'));};
-  ws.onmessage=({data})=>{const r=JSON.parse(data);if(r.type==='ready'){clearTimeout(tid);resolve(r);}};
+  ws.onmessage=({data})=>{const r=JSON.parse(data);if(r.type==='ready'){hasReady=true;clearTimeout(tid);resolve(r);}else if(hasReady)pendingEvents.push({data});};
  });
  const key=await crypto.subtle.importKey('jwk',ready.key,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+ const meter=routeMeter(ready.seat);let active=ready.active, chain=Promise.resolve(), negotiated=-1;
  const queue=new Map(),peerLinks=new Map(),pending=new Map();
  let id=0,state=ready.state,appOn=true,moved=null,evidence,verified=false,appProbes=0,lastFailure=null;
  ws.onmessage=({data})=>{
   const msg=JSON.parse(data);
+  if(mobile&&msg.type==='armed'){state=msg.state;active=true;negotiate();return;}
+  if(mobile&&msg.type==='turn-notice'){notice(msg);return;}
   if(msg.type==='probe'){if(appOn){appProbes++;ws.send(JSON.stringify({op:'probe',nonce:msg.nonce}));}return;}
   if(msg.type==='signal'){void signalMessage(msg.message).catch(e=>{lastFailure=e.message;});return;}
   if(msg.type==='ice'){void remoteIce(msg.message).catch(e=>{lastFailure=e.message;});return;}
-  if(msg.type==='migration'){closeRtc();moved=msg;evidence?.mark('hostSwitchMs');return;}
+  if(msg.type==='migration'){closeRtc();moved=msg;evidence?.mark('hostSwitchMs');if(mobile)enqueue(async()=>{await recover();negotiate();});return;}
   const p=queue.get(msg.id);if(!p)return;queue.delete(msg.id);clearTimeout(p.t);
   msg.error?p.reject(Error(msg.error)):p.resolve(msg.value);
  };
@@ -51,13 +56,17 @@ export async function connect(invite=null){
   q.push(m.ice);pending.set(m.from,q);
  }
  function getLink(n,attach){
-  const pc=new RTCPeerConnection({iceServers:[]});const epoch=state.epoch, item={pc,dc:null,
+  const discovery=stun??ready.stun;
+  const pc=new RTCPeerConnection({iceServers:discovery?[{urls:discovery}]:[]});const epoch=state.epoch, item={pc,dc:null,
    ice:trickle(pc,{epoch,activeEpoch:()=>moved?.epoch??state.epoch,
     sendIce:ice=>rpc('ice',{message:{to:n,epoch,ice}}),onError:e=>{lastFailure=e.message;}})};
   if(peerLinks.has(n))throw Error('ICE_LINK_EXISTS');
   peerLinks.set(n,item);
   for(const c of pending.get(n)??[])void item.ice.receive(c).catch(e=>{lastFailure=e.message;});pending.delete(n);
-  const bind=dc=>{item.dc=dc;dc.onmessage=e=>{void accept(e.data).catch(e=>{lastFailure=e.message;});};};
+  const bind=dc=>{item.dc=dc;dc.onmessage=e=>{
+   if(mobile)enqueue(()=>traffic(e.data,'p2p'));
+   else void accept(e.data).catch(e=>{lastFailure=e.message;});
+  };};
   if(attach)bind(pc.createDataChannel('lucky-qa-receipt',{ordered:true}));else pc.ondatachannel=e=>bind(e.channel);
   return item;
  }
@@ -73,32 +82,64 @@ export async function connect(invite=null){
   }
  }
 
- return {
-  seat:ready.seat,state:()=>state,moved:()=>moved,err:()=>lastFailure,
-  close(){ws.close();closeRtc();},off(){appOn=false;},
-  async connectPeer(n){
+ async function connectPeer(n){
    const epoch=state.epoch,{pc,ice}=getLink(n,true);
    await ice.publish(await pc.createOffer(),desc=>rpc('signal',{description:{...desc,to:n,epoch}}));
-  },
-  rtcFacts(){
-   return [...peerLinks.values()].map(({pc,dc})=>({
-    gathering:pc.iceGatheringState, connection:pc.iceConnectionState, channel:dc?.readyState??'absent',
-    localCandidateCount:(pc.localDescription?.sdp.match(/^a=candidate:/mg)??[]).length
-   }));
-  },
-  open(n){return peerLinks.get(n)?.dc?.readyState==='open';},
-  forward(n,b){const dc=peerLinks.get(n)?.dc;if(!dc||dc.readyState!=='open')throw Error('DC_NOT_OPEN');dc.send(b);},
-  roll:()=>rpc('roll',{rev:state.rev,epoch:state.epoch}),
-  accept,
-  async repair(){const b=await rpc('repair',{rev:state.rev,epoch:state.epoch});await accept(b);evidence?.mark('wssRepairMs');return b;},
-  async recover(){
+ }
+ async function recover(){
    const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([state.deadline,state.game]))));
    const tag=Array.from(hash.subarray(0,16),i=>i.toString(16).padStart(2,'0')).join('');
    const next=await rpc('state',{rev:state.rev,epoch:state.epoch,tag});
    if(next.game){state=next;return 'full';}
    if(next.room!==state.room||next.rev!==state.rev||next.epoch!==state.epoch+1)throw Error('MIGRATION_SEQUENCE');
    state={...state,epoch:next.epoch,host:next.host};return 'compact';
+ }
+ function enqueue(fn){chain=chain.then(fn).catch(e=>{lastFailure=e.message;});return chain;}
+ async function traffic(packet,route){
+   const e=await decode(ready.ctx,byte(packet),key);
+   if(e.epoch!==state.epoch||e.rev!==state.rev+1)return false;
+   state=apply(rules,state,e);meter.received(e,route);return true;
+ }
+ function negotiate(){
+   if(!active||state.host!==ready.seat||negotiated===state.epoch)return;
+   negotiated=state.epoch;
+   for(const i of [0,1,2,3].filter(i=>i!==ready.seat))void connectPeer(i).catch(e=>{lastFailure=e.message;});
+ }
+ function notice(msg){
+   meter.notice(msg);
+   if(msg.host===ready.seat){
+    if(msg.packet)enqueue(async()=>{
+     if(await traffic(msg.packet,'wss'))for(const p of peerLinks.values())if(p.dc?.readyState==='open')p.dc.send(msg.packet);
+    });
+   }else {
+    setTimeout(()=>enqueue(async()=>{
+     if(msg.epoch!==state.epoch||state.rev>=msg.rev)return;
+     if(state.rev+1!==msg.rev){await recover();return;}
+     const value=await rpc('repair',{rev:state.rev,epoch:state.epoch});
+     await traffic(value,'wss');
+    }),240);
+   }
+ }
+ for(const evt of pendingEvents)ws.onmessage(evt);
+ if(mobile&&active)negotiate();
+ return {
+  seat:ready.seat,state:()=>state,moved:()=>moved,err:()=>lastFailure,roomActive:()=>active,routeReport:()=>meter.report(),
+  usable:()=>ws.readyState===WebSocket.OPEN,
+  close(){ws.close();closeRtc();},off(){appOn=false;},
+  connectPeer,
+  rtcFacts(){
+   return [...peerLinks.values()].map(({pc,dc})=>({
+    gathering:pc.iceGatheringState,connection:pc.iceConnectionState,channel:dc?.readyState??'absent',
+    localCandidateCount:(pc.localDescription?.sdp.match(/^a=candidate:/mg)??[]).length
+   }));
   },
+  open(n){return peerLinks.get(n)?.dc?.readyState==='open';},
+  forward(n,b){const dc=peerLinks.get(n)?.dc;if(!dc||dc.readyState!=='open')throw Error('DC_NOT_OPEN');dc.send(b);},
+  roll:()=>rpc('roll',{rev:state.rev,epoch:state.epoch}),
+  play:()=>rpc('play',{rev:state.rev,epoch:state.epoch}),
+  accept,
+  async repair(){const b=await rpc('repair',{rev:state.rev,epoch:state.epoch});await accept(b);evidence?.mark('wssRepairMs');return b;},
+  recover,
   begin(){verified=false;appProbes=0;evidence=browserEvidence({evidence:'synthetic',server:'isolated-local',os:'desktop-fixture',network:'unknown',
    peerNetwork:'unknown',scenario:'host-data-stall',routeBefore:'unknown'},{rev:state.rev,epoch:state.epoch});},
   markPlayable(){evidence?.mark('firstPlayableMs');},

@@ -1,0 +1,38 @@
+import {connect} from './page.mjs';
+const $=id=>document.getElementById(id);
+let current, busy=false, previous={p2p:0,wss:0,missing:0,expected:0};
+const status=message=>{$('status').textContent=message;};
+const counters=()=>{
+ const newer=current?.routeReport()??{}, result={};
+ for(const k of ['p2p','wss','missing','expected'])result[k]=previous[k]+(newer[k]??0);
+ return {...result,p2pShare:result.p2p+result.wss?result.p2p/(result.p2p+result.wss):null};
+};
+function paint(){
+ if(!current)return;
+ const state=current.state(), online=current.usable(), active=current.roomActive();
+ $('room').textContent='ที่นั่ง '+(current.seat+1)+' · Host '+(state.host+1)+' · ตาถัดไป '+(state.game.current+1)+' · revision '+state.rev;
+ $('score').textContent='ตำแหน่ง: '+state.game.players.map(p=>p.pos).join(' / ');
+ $('play').disabled=busy||!online||!active||state.game.current!==current.seat||state.game.over;
+ $('resume').disabled=busy||online;
+ const r=counters();
+ for(const k of ['p2p','wss','missing'])$(k).textContent=String(r[k]);
+ $('share').textContent=r.p2pShare===null?'ยังไม่มีข้อมูล':(100*r.p2pShare).toFixed(1)+'%';
+ if(!busy)status(!online?'การเชื่อมต่อขาด กดเชื่อมต่อที่นั่งเดิม':active?'พร้อมทดสอบ':'รอให้ครบ 4 ที่นั่ง');
+}
+async function join(invite){
+ if(busy)return;busy=true;
+ try{
+  if(current){const prior=counters();for(const k of Object.keys(previous))previous[k]=prior[k];current.close();current=null;}
+  current=await connect(invite,{mobile:true});$('join').hidden=true;$('game').hidden=false;paint();
+ }catch{status('เข้าห้องไม่ได้: ตรวจรหัสเชิญหรือสิทธิ์ที่นั่ง');}
+ finally{busy=false;}
+}
+$('join').onsubmit=e=>{e.preventDefault();const input=$('invite'),value=input.value.trim();input.value='';void join(value);};
+$('resume').onclick=()=>void join(null);
+$('play').onclick=async()=>{if(busy)return;busy=true;paint();try{await current.play();}catch{status('ยังเล่นตานี้ไม่ได้');}finally{busy=false;}};
+$('export').onclick=()=>{
+ const row={source:'private-qa-panel',transport:counters(),observedRevision:current?.state().rev??0};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(row,null,2)+'\n'],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='lucky-route-qa.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);
+};
+setInterval(paint,120);
