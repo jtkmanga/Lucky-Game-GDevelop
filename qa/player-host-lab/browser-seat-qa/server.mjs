@@ -13,8 +13,8 @@ import {digest} from '../v9/common.mjs';
 const require=createRequire(import.meta.url),rules=require(process.env.LUCKY_RULES_PATH);
 const {WebSocketServer}=require(process.env.LUCKY_WS_PATH??'ws');
 const token=()=>randomBytes(24).toString('hex');
-export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labAutoHostLoss=false}={}){
- if(scope&&(labDenyFirstSeat!==null||labAutoHostLoss))throw Error('LAB_ONLY');
+export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labAutoHostLoss=false,labDropFirstDirect=false}={}){
+ if(scope&&(labDenyFirstSeat!==null||labAutoHostLoss||labDropFirstDirect))throw Error('LAB_ONLY');
  const key=scope?null:await readFile(process.env.LUCKY_LAB_TLS_KEY),cert=scope?null:await readFile(process.env.LUCKY_LAB_TLS_CERT);
  const lifespan=scope?.ttl??90000;
  let start=null;
@@ -77,7 +77,7 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labA
    const event={type:'turn-notice',epoch:state.epoch,rev:state.rev,host:ready?state.host:-1};
    const encoded=Buffer.from(packet).toString('base64url');
    for(const [seat,p] of peers){
-    const path=turnRoute(seat,state.host,state.epoch,deliveryReady,ready);
+    const path=labDropFirstDirect&&ready&&state.rev===1&&seat===2?'notice-only':turnRoute(seat,state.host,state.epoch,deliveryReady,ready);
     if(path==='wss-push')metrics.pushed++;
     if(path==='notice-only')metrics.notices++;
     emit(p,path==='notice-only'?event:{...event,packet:encoded});

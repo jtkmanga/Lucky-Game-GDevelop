@@ -1,6 +1,13 @@
 import {connect} from './page.mjs';
 const $=id=>document.getElementById(id);
 let current, busy=false, previous={p2p:0,wss:0,missing:0,snapshot:0,expected:0};
+const priorTiming={repairRequested:0,repairRequestToVerifiedMs:[],pushArrivalToDomMs:[]};
+function timing(){
+ const n=current?.timingReport();
+ return {repairRequested:priorTiming.repairRequested+(n?.repairRequested??0),
+  repairRequestToVerifiedMs:[...priorTiming.repairRequestToVerifiedMs,...(n?.repairRequestToVerifiedMs??[])],
+  pushArrivalToDomMs:[...priorTiming.pushArrivalToDomMs,...(n?.pushArrivalToDomMs??[])]};
+}
 const status=message=>{$('status').textContent=message;};
 const counters=()=>{
  const newer=current?.routeReport()??{}, result={};
@@ -12,6 +19,7 @@ function paint(){
  const state=current.state(), online=current.usable(), active=current.roomActive();
  $('room').textContent='ที่นั่ง '+(current.seat+1)+' · Host '+(state.host+1)+' · ตาถัดไป '+(state.game.current+1)+' · revision '+state.rev;
  $('score').textContent='ตำแหน่ง: '+state.game.players.map(p=>p.pos).join(' / ');
+ current.rendered(state.rev);
  $('play').disabled=busy||!online||!active||state.game.current!==current.seat||state.game.over;
  $('resume').disabled=busy||online;
  const r=counters();
@@ -25,7 +33,7 @@ refreshResume();
 async function join(invite){
  if(busy)return;busy=true;
  try{
-  if(current){const prior=counters();for(const k of Object.keys(previous))previous[k]=prior[k];current.close();current=null;}
+  if(current){Object.assign(priorTiming,timing());const prior=counters();for(const k of Object.keys(previous))previous[k]=prior[k];current.close();current=null;}
   current=await connect(invite,{mobile:true});$('join').hidden=true;$('game').hidden=false;paint();
  }catch{status('เข้าห้องไม่ได้: ตรวจรหัสเชิญหรือสิทธิ์ที่นั่ง');}
  finally{busy=false;refreshResume();}
@@ -34,7 +42,7 @@ $('join').onsubmit=e=>{e.preventDefault();const input=$('invite'),value=input.va
 $('resume').onclick=()=>void join(null);
 $('play').onclick=async()=>{if(busy)return;busy=true;paint();try{await current.play();}catch{status('ยังเล่นตานี้ไม่ได้');}finally{busy=false;}};
 $('export').onclick=()=>{
- const row={source:'private-qa-panel',transport:counters(),observedRevision:current?.state().rev??0};
+ const row={source:'private-qa-panel',transport:counters(),timing:timing(),observedRevision:current?.state().rev??0};
  const url=URL.createObjectURL(new Blob([JSON.stringify(row,null,2)+'\n'],{type:'application/json'}));
  const a=document.createElement('a');a.href=url;a.download='lucky-route-qa.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);
 };

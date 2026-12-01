@@ -115,10 +115,10 @@ export async function connect(invite=null,{mobile=false,stun=null}={}){
    state={...state,epoch:next.epoch,host:next.host};return 'compact';
  }
  function enqueue(fn){chain=chain.then(fn).catch(e=>{lastFailure=e.message;});return chain;}
- async function traffic(packet,route){
+ async function traffic(packet,route,delivery,arrivedAt){
    const e=await decode(ready.ctx,byte(packet),key);
    if(e.epoch!==state.epoch||e.rev!==state.rev+1)return false;
-   state=apply(rules,state,e);meter.received(e,route);return true;
+   state=apply(rules,state,e);meter.received(e,route,delivery,arrivedAt);return true;
  }
  function negotiate(){
    if(!active||state.host!==ready.seat||negotiated===state.epoch)return;
@@ -126,12 +126,13 @@ export async function connect(invite=null,{mobile=false,stun=null}={}){
    for(const i of [0,1,2,3].filter(i=>i!==ready.seat))void connectPeer(i).catch(e=>{lastFailure=e.message;});
  }
  function notice(msg){
+   const arrivedAt=performance.now();
    meter.notice(msg);
    if(msg.packet){
     enqueue(async()=>{
      if(msg.epoch<state.epoch||msg.rev<=state.rev)return;
      if(msg.epoch!==state.epoch||msg.rev!==state.rev+1){await recover();negotiate();return;}
-     if(await traffic(msg.packet,'wss')&&msg.host===ready.seat){
+     if(await traffic(msg.packet,'wss','push',arrivedAt)&&msg.host===ready.seat){
       for(const p of peerLinks.values())if(p.dc?.readyState==='open'){
        try{p.dc.send(msg.packet);}catch{/* peer will use WSS after grace */}
       }
@@ -143,8 +144,9 @@ export async function connect(invite=null,{mobile=false,stun=null}={}){
     if(msg.epoch<state.epoch||state.rev>=msg.rev)return;
     if(msg.epoch!==state.epoch||state.rev+1!==msg.rev){await recover();negotiate();return;}
     try{
+     meter.repairRequested(msg);
      const value=await rpc('repair',{rev:state.rev,epoch:state.epoch});
-     await traffic(value,'wss');
+     await traffic(value,'wss','repair');
     }catch(e){
      if(e.message!=='REPAIR_RANGE')throw e;
      await recover();negotiate();
@@ -155,6 +157,7 @@ export async function connect(invite=null,{mobile=false,stun=null}={}){
  if(mobile&&active)negotiate();
  return {
   seat:ready.seat,state:()=>state,moved:()=>moved,err:()=>lastFailure,roomActive:()=>active,routeReport:()=>meter.report(),
+  timingReport:()=>meter.timing(),rendered:rev=>meter.rendered(rev),
   usable:()=>ws.readyState===WebSocket.OPEN,
   close(){ws.close();closeRtc();},off(){appOn=false;},
   connectPeer,

@@ -11,7 +11,7 @@ import {boot} from './server.mjs';
 const {WebSocket}=createRequire(import.meta.url)(process.env.LUCKY_WS_PATH??'ws');
 const chrome=process.env.LUCKY_CHROMIUM;
 assert.ok(chrome?.startsWith('/'));
-const lab=await boot({operator:true,labDenyFirstSeat:2,labAutoHostLoss:true}),dir=await mkdtemp(join(tmpdir(),'lucky-seat-game-'));
+const lab=await boot({operator:true,labDenyFirstSeat:2,labAutoHostLoss:true,labDropFirstDirect:true}),dir=await mkdtemp(join(tmpdir(),'lucky-seat-game-'));
 const spki=createHash('sha256').update(createPublicKey(lab.cert).export({type:'spki',format:'der'})).digest('base64');
 let browser,cdp;
 try{
@@ -66,18 +66,29 @@ try{
    if(i===2)await wait(async()=> (await lab.inspect()).metrics.migrations===1);
  }
  const routes=await Promise.all(s.map(i=>at(i,'Object.fromEntries(["p2p","wss","snapshot","missing"].map(k=>[k,Number(document.getElementById(k).textContent)]))')));
+ const timings=await Promise.all(s.map(i=>at(i,`new Promise((resolve,reject)=>{
+  const download=URL.createObjectURL; URL.createObjectURL=blob=>{
+   blob.text().then(t=>resolve(JSON.parse(t).timing),reject);
+   return download.call(URL,blob);
+  };
+  try{document.querySelector("#export").click();}finally{URL.createObjectURL=download;}
+ })`)));
  const boards=await Promise.all(s.map(i=>at(i,'document.querySelector("#score").textContent')));
  assert.equal(new Set(boards).size,1);
  const game=await lab.inspect();assert.equal(game.metrics.rolls,4);assert.equal(game.sockets,4);assert.equal(game.state.rev,4);
  assert.equal(game.metrics.migrations,1);assert.equal(game.state.host,1);
  assert.equal(game.metrics.denied,1);
+ assert.equal(game.metrics.repairs,1);
+ assert.equal(timings[2].repairRequested,1);
+ assert.equal(timings[2].repairRequestToVerifiedMs.length,1);
+ assert.equal(timings.flatMap(t=>t.pushArrivalToDomMs).length,13);
  assert.ok(game.metrics.pushed>=12);
  assert.ok(routes.every(x=>x.missing===0&&x.snapshot===0));
  const totals=routes.reduce((a,b)=>Object.fromEntries(Object.keys(a).map(k=>[k,a[k]+b[k]])),{p2p:0,wss:0,snapshot:0,missing:0});
  assert.equal(totals.wss+totals.p2p,14);
  console.log(JSON.stringify({scope:'four Chromium loopback browser seats; induced loss of host application while WSS stays live',seats:4,turns:4,
   oneTimeSeatRecoveredAfter503:true,hostMigrationCount:game.metrics.migrations,finalRevision:game.state.rev,boardAgrees:true,
-  lastPositions:game.state.game.players.map(x=>x.pos),wsPushFrames:game.metrics.pushed,convergenceWallMs:settleMs,totals}));
+  lastPositions:game.state.game.players.map(x=>x.pos),wsPushFrames:game.metrics.pushed,convergenceWallMs:settleMs,timings,totals}));
 
 }finally{
  cdp?.terminate();if(browser&&browser.exitCode===null){browser.kill('SIGTERM');await once(browser,'exit');}
