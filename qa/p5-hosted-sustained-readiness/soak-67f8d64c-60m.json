@@ -1,5 +1,5 @@
 {
-  "status": "PLAY_60M_PASS_CATALOG_CLEANUP_PENDING",
+  "status": "PLAY_60M_PASS_CATALOG_CLEANED_AFTER_WINDOW",
   "acceptance": {
     "status": "NOT_ACCEPTED",
     "missing": [
@@ -3915,5 +3915,14 @@
       "windowMs": 90000,
       "requestMs": 17000
     }
+  },
+  "catalogCleanupPostWindow": {
+    "verifiedAtUtc": "2026-12-01T06:18:07.138Z",
+    "testSchemas": 0,
+    "testRoles": 0,
+    "testSessions": 0,
+    "markerAbsent": true,
+    "inOriginal70MinuteWindow": false,
+    "originalAcceptanceUnchanged": true
   }
 }
