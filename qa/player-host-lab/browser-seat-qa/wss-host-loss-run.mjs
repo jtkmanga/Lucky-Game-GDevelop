@@ -78,8 +78,20 @@ try{
   assert.equal(after.state.rev,0);
   assert.equal(after.metrics.signals,6);
   const seatTraces=reports.map((r,i)=>({seat:i,...r.rtc}));
+  let browserDirect=null;
+  if(externalStun){
+   await at(0,'document.querySelector("#play").click()');
+   await wait(async()=> (await lab.inspect()).state.rev===1);
+   await wait(async()=> (await Promise.all(s.map(n=>at(n,'document.querySelector("#room").textContent')))).every(x=>x.endsWith('revision 1')));
+   const settled=await Promise.all(s.map(reportAt));
+   const boards=await Promise.all(s.map(n=>at(n,'document.querySelector("#score").textContent')));
+   assert.equal(new Set(boards).size,1);
+   browserDirect={p2p:0,wss:0,snapshot:0,missing:0};
+   for(const a of settled.slice(1))for(const k of Object.keys(browserDirect))browserDirect[k]+=a.transport[k];
+   if(seatTraces[0].links.every(x=>x.channel==='open'))assert.ok(browserDirect.p2p>0);
+  }
   console.log(JSON.stringify({scope:externalStun?'Chromium QA preflight with public STUN, app loopback only':'isolated Chromium operator host preflight; no STUN, no outbound traffic',offers:offers[0].rtc.offersSent,
-    signals:after.metrics.signals,iceFramesIncludingEnds:after.metrics.iceSignals,seatTraces}));
+    signals:after.metrics.signals,iceFramesIncludingEnds:after.metrics.iceSignals,seatTraces,browserDirect}));
  }else{
  let sameEpochReoffer=null;
  for(const i of s){
@@ -129,5 +141,5 @@ try{
 }
 }finally{
  cdp?.terminate();if(browser&&browser.exitCode===null){browser.kill('SIGTERM');await once(browser,'exit');}
- await lab.close();await rm(dir,{recursive:true,force:true});
+ await lab.close();await rm(dir,{recursive:true,force:true,maxRetries:8,retryDelay:100});
 }
