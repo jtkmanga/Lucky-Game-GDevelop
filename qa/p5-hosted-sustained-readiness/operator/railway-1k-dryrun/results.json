@@ -1,0 +1,37 @@
+{
+  "observedDateUtc":"2026-12-01",
+  "railway": {
+    "protectedStageObserved":true,
+    "existingStageStatus":"SUCCESS",
+    "existingStageSha":"56e41aa8b6d70fc024e59d97bcad47de6a558f88",
+    "existingStagePendingWork":0,
+    "previouslyRetiredTemporaryEnvironmentRead":"INVALID_ARGUMENT",
+    "candidateProviderTargetsVerified":0,
+    "stopMutations":0,
+    "deployMutations":0
+  },
+  "organizationDashboard": {
+    "scope":"all projects",
+    "periodStart":"2026-11-25",
+    "periodEnd":"2026-12-25",
+    "uncachedEgressUsedGb":8.676,
+    "uncachedEgressCapGb":5,
+    "cachedEgressUsedGb":0,
+    "databaseQuotaUsedGb":0.029,
+    "databaseQuotaCapGb":0.5,
+    "warningGraceThrough":"2026-12-31"
+  },
+  "stagingSql": {
+    "observedAtUtc":"2026-12-01T07:10:03.679Z",
+    "dbBytes":13358771,
+    "maxConnections":60,
+    "superuserReserved":3,
+    "dbClientBackends":5,
+    "oldQaSchemas":0,
+    "readOnlyMode":"off"
+  },
+  "unknown":["disk headroom","effective writer pool slots for the future role"],
+  "testsPassed":6,
+  "disposition":"HOLD_ORG_UNCACHED_EGRESS",
+  "additionalProviderSpendUsd":0
+}
