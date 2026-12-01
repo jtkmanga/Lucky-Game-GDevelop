@@ -12,7 +12,8 @@ import {digest} from '../v9/common.mjs';
 const require=createRequire(import.meta.url),rules=require(process.env.LUCKY_RULES_PATH);
 const {WebSocketServer}=require(process.env.LUCKY_WS_PATH??'ws');
 const token=()=>randomBytes(24).toString('hex');
-export async function boot({operator=false,scope=null}={}){
+export async function boot({operator=false,scope=null,labDenyFirstSeat=null}={}){
+ if(scope&&labDenyFirstSeat!==null)throw Error('LAB_ONLY');
  const key=scope?null:await readFile(process.env.LUCKY_LAB_TLS_KEY),cert=scope?null:await readFile(process.env.LUCKY_LAB_TLS_CERT);
  const lifespan=scope?.ttl??90000;
  let start=null;
@@ -84,6 +85,7 @@ export async function boot({operator=false,scope=null}={}){
    metrics.denied++;socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return;
   }
   const seat=session.seat,claim=claims[seat];
+  if(seat===labDenyFirstSeat){labDenyFirstSeat=null;metrics.denied++;socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');return;}
   wss.handleUpgrade(req,socket,head,async ws=>{
    peers.set(seat,ws);metrics.admitted++;
    ws.on('error',()=>{});ws.on('close',()=>{if(peers.get(seat)===ws)peers.delete(seat);});

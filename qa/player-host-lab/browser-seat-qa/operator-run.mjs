@@ -11,7 +11,7 @@ import {boot} from './server.mjs';
 const {WebSocket}=createRequire(import.meta.url)(process.env.LUCKY_WS_PATH??'ws');
 const chrome=process.env.LUCKY_CHROMIUM;
 assert.ok(chrome?.startsWith('/'));
-const lab=await boot({operator:true}),dir=await mkdtemp(join(tmpdir(),'lucky-seat-game-'));
+const lab=await boot({operator:true,labDenyFirstSeat:2}),dir=await mkdtemp(join(tmpdir(),'lucky-seat-game-'));
 const spki=createHash('sha256').update(createPublicKey(lab.cert).export({type:'spki',format:'der'})).digest('base64');
 let browser,cdp;
 try{
@@ -65,8 +65,8 @@ try{
  assert.deepEqual(routes[0],{p2p:0,wss:0,missing:0});
  for(const route of routes.slice(1))assert.equal(route.p2p+route.wss,2);
  assert.ok(routes.every(x=>x.missing===0));
- const game=await lab.inspect();assert.equal(game.metrics.rolls,2);assert.equal(game.sockets,4);assert.equal(game.state.rev,2);
- console.log(JSON.stringify({scope:'native Chromium UI with 390 px viewport on loopback; not physical mobiles',seats:4,rolledThroughUI:2,
+ const game=await lab.inspect();assert.equal(game.metrics.rolls,2);assert.equal(game.sockets,4);assert.equal(game.state.rev,2);assert.equal(game.metrics.denied,1);
+ console.log(JSON.stringify({scope:'native Chromium UI with 390 px viewport on loopback; not physical mobiles',seats:4,oneTimeSeatRecoveredAfter503:true,rolledThroughUI:2,
   routes,totals:routes.reduce((a,b)=>Object.fromEntries(Object.keys(a).map(k=>[k,a[k]+b[k]])),{p2p:0,wss:0,missing:0})}));
 
 }finally{

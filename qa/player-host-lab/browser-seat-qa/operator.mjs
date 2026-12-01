@@ -19,13 +19,16 @@ function paint(){
  $('share').textContent=r.p2pShare===null?'ยังไม่มีข้อมูล':(100*r.p2pShare).toFixed(1)+'%';
  if(!busy)status(!online?'การเชื่อมต่อขาด กดเชื่อมต่อที่นั่งเดิม':active?'พร้อมทดสอบ':'รอให้ครบ 4 ที่นั่ง');
 }
+function refreshResume(){ $('resume-entry').hidden=$('join').hidden||!/^[0-3]$/.test(sessionStorage.getItem('lucky-qa-seat')??''); }
+$('resume-entry').onclick=()=>void join(null);
+refreshResume();
 async function join(invite){
  if(busy)return;busy=true;
  try{
   if(current){const prior=counters();for(const k of Object.keys(previous))previous[k]=prior[k];current.close();current=null;}
   current=await connect(invite,{mobile:true});$('join').hidden=true;$('game').hidden=false;paint();
  }catch{status('เข้าห้องไม่ได้: ตรวจรหัสเชิญหรือสิทธิ์ที่นั่ง');}
- finally{busy=false;}
+ finally{busy=false;refreshResume();}
 }
 $('join').onsubmit=e=>{e.preventDefault();const input=$('invite'),value=input.value.trim();input.value='';void join(value);};
 $('resume').onclick=()=>void join(null);
