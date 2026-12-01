@@ -1,0 +1,2 @@
+{"mode":"steady","rooms":250,"sockets":1000,"windowMs":2999.82,"appChallenges":5000,"appChallengeHz":1666.77,"appDownBytes":45000,"appAcked":5000,"serverCpuMs":1053.24,"serverRSSMB":147.54,"migrations":0}
+{"mode":"steady-sparse","rooms":250,"sockets":1000,"windowMs":3001.01,"appChallenges":1750,"appChallengeHz":583.14,"appDownBytes":15750,"appAcked":1750,"serverCpuMs":937.45,"serverRSSMB":147.38,"migrations":0}
