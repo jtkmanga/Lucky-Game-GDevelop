@@ -11,9 +11,10 @@ import {boot} from './server.mjs';
 const {WebSocket}=createRequire(import.meta.url)(process.env.LUCKY_WS_PATH??'ws');
 const chrome=process.env.LUCKY_CHROMIUM;
 assert.ok(chrome?.startsWith('/'));
+const wssOnly=process.env.LUCKY_LAB_WSS_ONLY==='1';
 const externalStun=process.env.LUCKY_HOST_PUBLIC_STUN==='1';
 const reconnect=process.env.LUCKY_LAB_RECONNECT==='1', longOffline=process.env.LUCKY_LAB_RECONNECT==='long', stale=process.env.LUCKY_LAB_RECONNECT==='stale';
-const lab=await boot({operator:true,labDenyFirstSeat:2,labAutoHostLoss:true,labDropFirstDirect:!reconnect&&!longOffline,labDisconnectAfterFirst:reconnect,labOfflineSeatMs:longOffline?8500:0,labSuppressPong:stale,labExternalStun:externalStun}),dir=await mkdtemp(join(tmpdir(),'lucky-seat-game-'));
+const lab=await boot({operator:true,wssOnly,labDenyFirstSeat:2,labAutoHostLoss:true,labDropFirstDirect:!reconnect&&!longOffline,labDisconnectAfterFirst:reconnect,labOfflineSeatMs:longOffline?8500:0,labSuppressPong:stale,labExternalStun:externalStun}),dir=await mkdtemp(join(tmpdir(),'lucky-seat-game-'));
 const spki=createHash('sha256').update(createPublicKey(lab.cert).export({type:'spki',format:'der'})).digest('base64');
 let browser,cdp;
 try{
@@ -120,10 +121,10 @@ try{
  const game=await lab.inspect();assert.equal(game.metrics.rolls,4);assert.equal(game.sockets,4);assert.equal(game.state.rev,4);
  assert.equal(game.metrics.migrations,1);assert.equal(game.state.host,1);
  assert.equal(game.metrics.denied,1);
- assert.equal(game.metrics.repairs,reconnect||longOffline?0:1);
- assert.equal(timings[2].repairRequested,reconnect||longOffline?0:1);
- assert.equal(timings[2].repairRequestToVerifiedMs.length,reconnect||longOffline?0:1);
- assert.equal(timings.flatMap(t=>t.pushArrivalToDomMs).length,reconnect?14:13);
+ assert.equal(game.metrics.repairs,reconnect||longOffline||wssOnly?0:1);
+ assert.equal(timings[2].repairRequested,reconnect||longOffline||wssOnly?0:1);
+ assert.equal(timings[2].repairRequestToVerifiedMs.length,reconnect||longOffline||wssOnly?0:1);
+ assert.equal(timings.flatMap(t=>t.pushArrivalToDomMs).length,wssOnly?16:reconnect?14:13);
  assert.deepEqual(audits[0].resume,{recoveredConnections:reconnect?1:0,skippedWhileOffline:reconnect?1:0});
  if(stale)assert.deepEqual(audits[3].resume,{recoveredConnections:1,skippedWhileOffline:0});
  if(longOffline){
@@ -133,8 +134,9 @@ try{
  assert.ok(game.metrics.pushed>=12);
  assert.ok(routes.every(x=>x.missing===0&&x.snapshot===0));
  const totals=routes.reduce((a,b)=>Object.fromEntries(Object.keys(a).map(k=>[k,a[k]+b[k]])),{p2p:0,wss:0,snapshot:0,missing:0});
- assert.equal(totals.wss+totals.p2p,longOffline?13:14);
- console.log(JSON.stringify({scope:longOffline?'four Chromium loopback seats; web socket reconnect refused for 8.5 seconds':reconnect?'four Chromium loopback seats; actor disconnected after commit but before acknowledgment, then host app loss':'four Chromium loopback browser seats; induced loss of host application while WSS stays live',seats:4,turns:4,
+ assert.equal(totals.wss+totals.p2p,wssOnly?16:longOffline?13:14);
+ if(wssOnly){assert.equal(totals.p2p,0);assert.equal(game.metrics.signals,0);assert.equal(game.metrics.iceSignals,0);}
+ console.log(JSON.stringify({scope:wssOnly?'WSS-only QA; no browser ICE or P2P; host stall induced':longOffline?'four Chromium loopback seats; web socket reconnect refused for 8.5 seconds':reconnect?'four Chromium loopback seats; actor disconnected after commit but before acknowledgment, then host app loss':'four Chromium loopback browser seats; induced loss of host application while WSS stays live',seats:4,turns:4,
   oneTimeSeatRecoveredAfter503:true,hostMigrationCount:game.metrics.migrations,finalRevision:game.state.rev,boardAgrees:true,
   lastPositions:game.state.game.players.map(x=>x.pos),wsPushFrames:game.metrics.pushed,convergenceWallMs:settleMs,timings,totals,resume:audits[longOffline?3:0].resume,offlineUpgradeDenials:game.metrics.labOfflineDenials,sameEpochReoffer,staleSockets:game.metrics.staleSockets,staleResume:stale?audits[3].resume:undefined}));
 

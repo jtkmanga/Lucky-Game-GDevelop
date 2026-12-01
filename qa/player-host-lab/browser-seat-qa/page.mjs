@@ -159,7 +159,7 @@ export async function connect(invite=null,{mobile=false,stun=null,singleAttempt=
    state=apply(rules,state,e);meter.received(e,route,delivery,arrivedAt);return true;
  }
  function negotiate(){
-   if(!active||state.host!==ready.seat||moved?.epoch>state.epoch)return;
+   if(ready.p2pEnabled===false||!active||state.host!==ready.seat||moved?.epoch>state.epoch)return;
    for(const i of [0,1,2,3].filter(i=>i!==ready.seat&&pairFor(i)&&!peerLinks.has(i)))void connectPeer(i).catch(e=>{lastFailure=e.message;});
  }
  function notice(msg){

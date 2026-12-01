@@ -1,5 +1,7 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
+**D16 WSS-only baseline — ปิด ICE/P2P แล้วยังเล่นต่อ:** [หลักฐาน](qa/player-host-lab/browser-seat-qa/WSS_FIRST_BASELINE_TH.md). Chromium 4 ที่นั่ง ส่ง signed WSS 16/16, ไม่มี repair/missing/ICE, 4 ตา rev 4 ตรงแม้ Host ค้าง, 112–130ms ในเครื่อง. แยก QA toggle ไม่เปลี่ยน UI v12/main/Production/Supabase, เพิ่ม $0. พร้อมจริง 55.37%; NEXT: วัด DB/Auth/reconnect โดยไม่ใช้ headroom จริง.
+
 **D16 — WSS-first, เพดาน ฿1,000 รวมทุกค่าใช้จ่าย:** [หลักฐาน/สคริปต์](qa/player-host-lab/v3/WSS_FIRST_BUDGET_1000_TH.md). 31 วัน WSS-only 10s/turn, Supabase Free, VAT+FX buffer ~฿790–853; Pro เกินงบ; 5s/turn เกินงบ. Dashboard Free uncached 8.676/5 GB ที่ Staging, เตือน 31 ธ.ค. หากยังเกิน; hosted DB QA ยังหยุด. P2P ไม่เป็น release gate, ไม่ซื้อ TURN. ผลแล็บโมเดล 16 scenarios, $0 เพิ่ม, P0–P6 พร้อมจริง 55.37%. NEXT: วัด settlement/Auth/read/reconnect แยกด้วย fixture WSS-first และยืนยัน headroom ก่อนเทสต์ฐานจริง.
 
 **Hybrid D15 — ทดสอบ WAN จริง: WSS 6/6; P2P ไม่ผ่าน:** [หลักฐาน](qa/player-host-lab/browser-seat-qa/RAILWAY_WAN_P2P_TH.md). คนละ IPv4 /24, srflx ทั้งสอง, แต่ไม่มี selected pair หลังวัดต่อ ~38s. Rev 6 ตรงและ control P2P 12/12. ปิดเครื่อง/โดเมนทั้งสอง deploy ไม่ซ้อน; ~$0.010 เผื่อ. เพิ่ม ICE check diagnostics ในแล็บ 16/16, WSS regression ผ่าน. ไม่ใช้ Supabase/แตะ UI v12 หรือ Production. พร้อมจริง 55.37% คงเดิม; NEXT: ตรวจบนคู่คนละผู้ให้บริการ.

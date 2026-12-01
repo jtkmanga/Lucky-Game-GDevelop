@@ -14,7 +14,7 @@ import {digest} from '../v9/common.mjs';
 const require=createRequire(import.meta.url),rules=require(process.env.LUCKY_RULES_PATH);
 const {WebSocketServer}=require(process.env.LUCKY_WS_PATH??'ws');
 const token=()=>randomBytes(24).toString('hex');
-export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labAutoHostLoss=false,labDropFirstDirect=false,labDisconnectAfterFirst=false,labOfflineSeatMs=0,labSuppressPong=false,labExternalStun=false,wan=null}={}){
+export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labAutoHostLoss=false,labDropFirstDirect=false,labDisconnectAfterFirst=false,labOfflineSeatMs=0,labSuppressPong=false,labExternalStun=false,wan=null,wssOnly=false}={}){
  if(scope&&(labDenyFirstSeat!==null||labAutoHostLoss||labDropFirstDirect||labDisconnectAfterFirst||labOfflineSeatMs||labSuppressPong||labExternalStun))throw Error('LAB_ONLY');
  const key=scope?null:await readFile(process.env.LUCKY_LAB_TLS_KEY),cert=scope?null:await readFile(process.env.LUCKY_LAB_TLS_CERT);
  const lifespan=scope?.ttl??90000;
@@ -91,7 +91,7 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labA
  const server=scope?http.createServer(request):https.createServer({key,cert},request);
  server.requestTimeout=6000;server.headersTimeout=5000;
  function publish(packet,state){
-   const ready=!forceWss&&state.host!==frozenHost&&peers.get(state.host)?.readyState===1;
+   const ready=!wssOnly&&!forceWss&&state.host!==frozenHost&&peers.get(state.host)?.readyState===1;
    const event={type:'turn-notice',epoch:state.epoch,rev:state.rev,host:ready?state.host:-1};
    const encoded=Buffer.from(packet).toString('base64url');
    for(const [seat,p] of peers){
@@ -127,6 +127,7 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labA
     try{
      if(session.expiry<=performance.now())return ws.close(1008,'QA ended');
      j=JSON.parse(raw);
+     if(wssOnly&&['path','signal','ice'].includes(j.op))throw Error('QA_WSS_ONLY');
      let value;
      if(j.op==='probe'){
       if(seat===frozenHost)return;
@@ -187,7 +188,7 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labA
    });
    const initialState=await room.snapshot();
    if(peers.get(seat)!==ws)return;
-   emit(ws,{type:'ready',seat,ctx:room.ctx,key:room.publicKey,active:start!==null,stun:scope?.stun??(labExternalStun?'stun:stun.cloudflare.com:3478':null),state:initialState,generations:[...generations]});
+   emit(ws,{type:'ready',seat,ctx:room.ctx,key:room.publicKey,active:start!==null,p2pEnabled:!wssOnly,stun:wssOnly?null:(scope?.stun??(labExternalStun?'stun:stun.cloudflare.com:3478':null)),state:initialState,generations:[...generations]});
    if(operator&&generation>1){
     for(const p of peers.values())if(p!==ws)emit(p,{type:'peer-generation',seat,generation});
    }
