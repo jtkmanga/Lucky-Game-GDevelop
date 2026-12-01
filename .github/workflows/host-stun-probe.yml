@@ -19,7 +19,8 @@ jobs:
         run: |
           set +e
           node qa/player-host-lab/browser-seat-qa/host-stun-gate.mjs
-          test "$?" -ne 1
+          code=$?
+          test "$code" -eq 0 -o "$code" -eq 2
       - name: Observe Chromium candidate signaling in isolated room
         env:
           LUCKY_HOST_PREFLIGHT: '1'
