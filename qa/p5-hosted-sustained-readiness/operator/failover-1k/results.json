@@ -1,0 +1,214 @@
+{
+  "notHosted": true,
+  "database": "PostgreSQL 17.12",
+  "costUsd": 0,
+  "earlyStateNotPlayability": {
+    "event": "fault",
+    "routes": {
+      "a": 220,
+      "b": 210,
+      "c": 200,
+      "d": 190,
+      "e": 180
+    },
+    "finalRoutes": {
+      "b": 250,
+      "c": 250,
+      "d": 250,
+      "e": 250
+    },
+    "beforeLoss": 1000,
+    "afterLoss": 780,
+    "readyAfter": 1000,
+    "displaced": 220,
+    "roomsTouched": 160,
+    "resumed": 220,
+    "failed": 0,
+    "failures": {},
+    "resumptionMs": {
+      "n": 220,
+      "p50": 1292,
+      "p95": 2413,
+      "p99": 2543,
+      "max": 2551
+    },
+    "roomsWithResumedSeat": 160,
+    "leaseOwnerChanges": 0,
+    "receipts": {
+      "rooms": 250,
+      "receipts": 2,
+      "rolls": 2,
+      "timeouts": 0,
+      "revisions": 2,
+      "budget": 2
+    },
+    "postRecoveryRolls": 2,
+    "postRecoveryRollError": "roll not delivered to four seats",
+    "otherSocketErrors": 0,
+    "writerPeak": 10
+  },
+  "events": [
+    {
+      "event": "prepared",
+      "cells": 1,
+      "listeners": 5,
+      "ms": 661
+    },
+    {
+      "event": "ramp",
+      "cells": 1,
+      "sockets": 100,
+      "rooms": 25,
+      "readyMs": 1328,
+      "joinToFirstStateMs": {
+        "n": 100,
+        "p50": 850,
+        "p95": 1036,
+        "p99": 1091,
+        "max": 1092
+      }
+    },
+    {
+      "event": "ramp",
+      "cells": 1,
+      "sockets": 300,
+      "rooms": 75,
+      "readyMs": 2749,
+      "joinToFirstStateMs": {
+        "n": 200,
+        "p50": 1297,
+        "p95": 1649,
+        "p99": 1689,
+        "max": 1713
+      }
+    },
+    {
+      "event": "ramp",
+      "cells": 1,
+      "sockets": 600,
+      "rooms": 150,
+      "readyMs": 4476,
+      "joinToFirstStateMs": {
+        "n": 300,
+        "p50": 1375,
+        "p95": 1822,
+        "p99": 2144,
+        "max": 2188
+      }
+    },
+    {
+      "event": "ramp",
+      "cells": 1,
+      "sockets": 1000,
+      "rooms": 250,
+      "readyMs": 6104,
+      "joinToFirstStateMs": {
+        "n": 400,
+        "p50": 1586,
+        "p95": 1982,
+        "p99": 2111,
+        "max": 2201
+      }
+    },
+    {
+      "event": "fault",
+      "routes": {
+        "a": 220,
+        "b": 210,
+        "c": 200,
+        "d": 190,
+        "e": 180
+      },
+      "finalRoutes": {
+        "b": 250,
+        "c": 250,
+        "d": 250,
+        "e": 250
+      },
+      "beforeLoss": 1000,
+      "afterLoss": 780,
+      "readyAfter": 1000,
+      "displaced": 220,
+      "roomsTouched": 159,
+      "resumed": 220,
+      "failed": 0,
+      "failures": {},
+      "resumptionMs": {
+        "n": 220,
+        "p50": 1298,
+        "p95": 2457,
+        "p99": 2551,
+        "max": 2555
+      },
+      "roomsWithResumedSeat": 159,
+      "victimOwnedRooms": 53,
+      "leaseOwnerChanges": 53,
+      "ownerChangesAtFirstResume": 0,
+      "ownerDeadline": false,
+      "ownerHandoffMs": {
+        "n": 53,
+        "p50": 26190,
+        "p95": 29301,
+        "p99": 29747,
+        "max": 29747
+      },
+      "validRecoveredRolls": 53,
+      "validControlRolls": 12,
+      "receipts": {
+        "rooms": 250,
+        "receipts": 398,
+        "rolls": 65,
+        "timeouts": 333,
+        "revisions": 398,
+        "budget": 398
+      },
+      "postRecoveryRolls": 65,
+      "postRecoveryRollError": null,
+      "otherSocketErrors": 0,
+      "writerPeak": 10
+    },
+    {
+      "event": "checkout",
+      "survivingListeners": {
+        "d": {
+          "checkouts": 3059,
+          "checkoutErrors": 0,
+          "peakWaiting": 11,
+          "p95Ms": 25.63,
+          "p99Ms": 64.61,
+          "maxMs": 157.95
+        },
+        "e": {
+          "checkouts": 3062,
+          "checkoutErrors": 0,
+          "peakWaiting": 11,
+          "p95Ms": 16.19,
+          "p99Ms": 55.4,
+          "maxMs": 171.62
+        },
+        "c": {
+          "checkouts": 3026,
+          "checkoutErrors": 0,
+          "peakWaiting": 10,
+          "p95Ms": 23.03,
+          "p99Ms": 58.68,
+          "maxMs": 144.11
+        },
+        "b": {
+          "checkouts": 3108,
+          "checkoutErrors": 0,
+          "peakWaiting": 15,
+          "p95Ms": 22.47,
+          "p99Ms": 69.02,
+          "maxMs": 136.02
+        }
+      }
+    },
+    {
+      "event": "cleanup",
+      "cellsCleaned": 1,
+      "listenersStopped": 5,
+      "ordinarySentinelsKept": 1
+    }
+  ]
+}
