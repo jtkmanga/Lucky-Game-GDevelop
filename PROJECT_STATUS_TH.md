@@ -1,5 +1,7 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
+**ต้นทุนและโจทย์ 350 บาท:** [แยก meter จริงและจำลองค่าเครื่องเกม 100→10K](qa/p5-hosted-sustained-readiness/HOSTED_COST_SCENARIOS_TH.md). 100/60m เกม $0.0226 + runner $0.0008; เฉลี่ย 25 คนที่ peak 100 แบบจำลอง Railway ~171 บาทแต่ DB ~14 GB เกิน Free. เริ่ม A/B ลด wire bytes ผ่าน loopback −76.5% แต่ CPU เพิ่ม, ยังไม่เปิดจริง. ค่าใช้จ่ายเพิ่ม $0 และ HOLD เดิม.
+
 **Checkpoint ล่าสุด 1 ธ.ค. 2026 (D15, เวลาไทย):** [Railway `67f8d64c` เล่นครบ 60 นาที (100/25) และปิด Supabase QA](qa/p5-hosted-sustained-readiness/SOAK_67F8D64C_60MIN_TH.md). 225 rematches, 17,351 receipts, $0.0234 รอบนี้ / $0.0693 รวม. ปิดเครื่อง 3/3 ในกรอบ; ล้าง catalog แล้วหลังกรอบ 70 นาทีและไม่ได้แก้ผลเกณฑ์ย้อนหลัง. [ขอบเขต 1,000 คนและ P0–P6 ล่าสุด](qa/p5-hosted-sustained-readiness/NEXT_1K_GATE_TH.md); ยังไม่ผ่าน 1K/10K.
 
 **Railway pilot 1K: HOLD.** [Supabase ใช้ uncached egress 8.676/5 GB และ Railway dry-run แบบอ่าน](qa/p5-hosted-sustained-readiness/RAILWAY_1K_QUOTA_HOLD_TH.md). ไม่เริ่ม pilot หรืออัปเกรดแพ็กเกจ.

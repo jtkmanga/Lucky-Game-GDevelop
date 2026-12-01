@@ -1,0 +1,151 @@
+{
+  "actualSoak": {
+    "source": "soak-67f8d64c-60m.json",
+    "release": "67f8d64c",
+    "usd": {
+      "a": 0.0107,
+      "b": 0.0119,
+      "runner": 0.0008,
+      "thisRun": 0.0234,
+      "before": 0.0459,
+      "cumulative": 0.0693,
+      "remaining": 0.4307,
+      "approved": 0.5,
+      "basis": "Railway dashboard, not invoice"
+    },
+    "rolls": 17292,
+    "receipts": 17351,
+    "metrics": {
+      "a": {
+        "CPU_USAGE": {
+          "n": 59,
+          "mean": 0.029065452259887003,
+          "max": 0.036867050000000005,
+          "sum": 1.7148616833333332
+        },
+        "MEMORY_USAGE_GB": {
+          "n": 59,
+          "mean": 0.045826498644067806,
+          "max": 0.0550307835,
+          "sum": 2.7037634200000005
+        },
+        "NETWORK_TX_GB": {
+          "n": 59,
+          "mean": 0.003057869694915254,
+          "max": 0.003692158,
+          "sum": 0.180414312
+        },
+        "NETWORK_RX_GB": {
+          "n": 59,
+          "mean": 0.027479243728813555,
+          "max": 0.048619984,
+          "sum": 1.6212753799999997
+        }
+      },
+      "b": {
+        "CPU_USAGE": {
+          "n": 59,
+          "mean": 0.03061186807909605,
+          "max": 0.05815155,
+          "sum": 1.8061002166666669
+        },
+        "MEMORY_USAGE_GB": {
+          "n": 59,
+          "mean": 0.045089814627118655,
+          "max": 0.049965739,
+          "sum": 2.6602990630000005
+        },
+        "NETWORK_TX_GB": {
+          "n": 59,
+          "mean": 0.0034430089152542383,
+          "max": 0.004332496,
+          "sum": 0.20313752600000007
+        },
+        "NETWORK_RX_GB": {
+          "n": 59,
+          "mean": 0.016761323694915255,
+          "max": 0.032653262,
+          "sum": 0.988918098
+        }
+      },
+      "runner": {
+        "CPU_USAGE": {
+          "n": 59,
+          "mean": 0.011787868926553667,
+          "max": 0.020111366666666665,
+          "sum": 0.6954842666666664
+        },
+        "MEMORY_USAGE_GB": {
+          "n": 59,
+          "mean": 0.036033837779661015,
+          "max": 0.1108335505,
+          "sum": 2.1259964289999997
+        },
+        "NETWORK_TX_GB": {
+          "n": 59,
+          "mean": 9.90000000000001e-7,
+          "max": 9.9e-7,
+          "sum": 0.00005841000000000006
+        },
+        "NETWORK_RX_GB": {
+          "n": 59,
+          "mean": 9.90000000000001e-7,
+          "max": 9.9e-7,
+          "sum": 0.00005841000000000006
+        }
+      }
+    }
+  },
+  "scenario": {
+    "hoursPerMonth": 720,
+    "thbPerUSD": 34,
+    "railwayHobbyMinUsd": 5,
+    "cpuUsd": 20,
+    "ramUsd": 10,
+    "railwayPublicGbUsd": 0.05,
+    "supabaseFreeUncachedGb": 5,
+    "idleCpuAssumed": 0.02,
+    "meanFractions": [
+      1,
+      0.25,
+      0.1
+    ]
+  },
+  "anchors": {
+    "100": {
+      "cpu": 0.059677320338983056,
+      "ram": 0.09091631327118646,
+      "publicRailwayGbHour": 0.3900527166101696,
+      "pgDownMbPlayerHour": 0.7749592326666666,
+      "rollsHour": 17292,
+      "basis": "Railway old hosted means; public TX if minute bins; DB down is model from 5K per-turn normalization, not measured"
+    },
+    "1000": {
+      "cpu": 0.5481156888888888,
+      "ram": 0.781144064,
+      "wsMbPlayerHour": 2.98674256,
+      "pgUpMbPlayerHour": 3.2489056,
+      "pgDownMbPlayerHour": 1.08363456,
+      "rollsHour": 360000,
+      "basis": "concurrent local 45s at 100 opportunities/s; finish RSS"
+    },
+    "5000": {
+      "cpu": 0.7466,
+      "ram": 1.002336256,
+      "wsMbPlayerHour": 1.502081,
+      "pgUpMbPlayerHour": 1.699215,
+      "pgDownMbPlayerHour": 0.806689,
+      "rollsHour": 900000,
+      "basis": "optimized5 local 45s 250 opportunities/s; finish RSS"
+    },
+    "10000": {
+      "cpu": 0.9565,
+      "ram": 1.2587008,
+      "wsMbPlayerHour": 0.901424,
+      "pgUpMbPlayerHour": 1.020281,
+      "pgDownMbPlayerHour": 0.592809,
+      "rollsHour": 900000,
+      "basis": "allopt10 local 50s 250 opportunities/s; finish RSS"
+    }
+  }
+}

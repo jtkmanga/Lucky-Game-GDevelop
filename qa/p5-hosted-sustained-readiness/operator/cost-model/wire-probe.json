@@ -1,0 +1,1 @@
+{"loopback":true,"connections":64,"plain":{"frames":6400,"applicationBytes":23157312,"wireBytes":23182912,"p95LocalMs":2.42,"combinedProcessCpuMs":226.653},"deflate":{"frames":6400,"applicationBytes":23157312,"wireBytes":5449728,"p95LocalMs":8.03,"combinedProcessCpuMs":1339.96},"reduction":0.7649247859802945}
