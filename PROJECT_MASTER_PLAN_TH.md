@@ -2,8 +2,14 @@
 Baseline: 25 Nov 2026. Active repository: `jtkmanga/Lucky-Game-GDevelop`, branch `main`. **No new repo necessary.**
 This is the execution sequence to reach a playable, secure online launch without restarting work or expanding scope.
 
+## เป้าหมายสถาปัตยกรรมและงบปัจจุบัน (1 ธ.ค. 2026)
+- เป้าหมายรวมทุกแพลตฟอร์ม **447 บาท/เดือน** สำหรับ **10,000 ผู้เล่นพร้อมกันตลอด 24 ชั่วโมง ทุกวัน** (แบบจำลองเดือน 30 วัน) แทน 350 บาท/เดือน ไม่ลดคุณภาพเกม ความถูกต้องของคะแนน หรือเกณฑ์ความเสถียรเพื่อฝืนงบเดิม
+- แนวทางหลัก **Hybrid P2P + STUN ฟรี + Railway WebSocket แบบ TLS สำรองรายที่นั่ง**. ผู้เล่น Host ช่วยกระจายข้อมูลที่ตรวจสอบได้ แต่ Railway ยังยืนยันกติกา ลูกเต๋า การย้าย Host และผลคะแนน; Supabase ยังดูแล Google Auth และข้อมูลถาวร/สิทธิ์ VIP. ค่าเริ่มต้นไม่ใช้ TURN และเก็บระบบเดิมเป็น checkpoint สำหรับย้อนกลับ
+- **447 บาทเป็นเป้าหมายวางแผน ไม่ใช่ราคายืนยันหรือสิทธิ์ใช้เงิน**. [แบบจำลอง V3](qa/player-host-lab/v3/TURN_THAILAND_TH.md) ใช้ 720 ชั่วโมง, 34 บาท/USD, 10 วินาที/ตา/ห้อง, ลิงก์ต้องสำรอง 15% และ Supabase เข้าเงื่อนไข Free; ยังไม่รวมภาษี/ความพร้อมใช้งานหลายเครื่องที่ยังไม่ได้วัด และยังไม่ยืนยันอัตราสำรองบนมือถือไทย. ติดตามยอดรวมจริงและหลีกเลี่ยงการสรุปว่าหนึ่งวันแทนทั้งเดือนได้
+- รักษา UI v12 ไม่แตะ Production ไม่รับเงินจริง ไม่สมัครแพ็กเกจเสียเงินหรือเพิ่มค่าใช้จ่ายนอกขอบเขตเดิมโดยไม่ได้รับอนุมัติ
+
 ## Definition of done for the whole project
-A player opens the existing visual UI v12, signs in with Google via Supabase Auth, joins a server-owned Free 4 or authorized VIP 2 room, plays the authoritative 0→100 turn rules and one Lucky Box, reconnects safely, receives durable winner/box points, sees per-mode leaderboards and correct Bangkok resets; Admin can securely monitor/edit, and real VIP/item payment is verified and audited. Staging passes automated checks then a controlled production launch. The 10,000 CCU / 24h×30d study is a separate capacity and cost gate, NOT an untested launch guarantee.
+A player opens the existing visual UI v12, signs in with Google via Supabase Auth, joins a server-owned Free 4 or authorized VIP 2 room, plays the authoritative 0→100 turn rules and one Lucky Box, reconnects safely, receives durable winner/box points, sees per-mode leaderboards and correct Bangkok resets; Admin can securely monitor/edit, and optional VIP/item payment stays disabled unless separately approved. Staging passes automated checks before any separately authorized production launch. 10,000 CCU continuously at the monthly target is a capacity and all-platform cost gate, not a launch guarantee.
 
 ## Phase P0 — Preserve working foundation (DONE: evidence/read only)
 - Source HTML v12 and Node `ws` rules inside `Lucky_Game_Multiplayer_Test_v1.zip`, original server guest-only.
@@ -49,7 +55,7 @@ A player opens the existing visual UI v12, signs in with Google via Supabase Aut
 1. [ ] Measure 100 bots → 1K → 5K → 10K in separate gates; use original test evidence where still valid, no unnecessary reruns.
 2. [ ] Keep room coordinator stable across Railway replicas (sticky routing/Redis/message bus or room sharding). In-memory `Map` cannot independently span replicas.
 3. [ ] Measure websockets, room completion, turn latency p95/p99, disconnect/reconnect, CPU, RAM, DB, Railway egress per user and per turn, total cost.
-4. [ ] Soak 1h→6h→24h, then assess 10K for 24h×30d only with explicitly authorized budget and non-Codespaces sustained load generator.
+4. [ ] Verify Thai mobile direct/WSS fallback, host migration and score recovery privately; measure both failed-link hours and fallback copies. Soak 1h→6h→24h under scoped authorization with a separate load generator. Use 10K steady load evidence and actual meter data to model 24h×30d; a full month of live test traffic requires separate scoped authorization.
 5. [ ] Rollback plan, spending alarms, backups/restore and operational alerting.
 **Exit:** verified load evidence with documented environment and costs. 10K cannot be assumed because the platform advertises WebSocket support.
 

@@ -8,7 +8,7 @@
 >
 > **ต้องอ่านไฟล์จาก GitHub ตามลำดับ:** `AGENTS.md` → `PROJECT_STATUS_TH.md` → `PROJECT_MASTER_PLAN_TH.md` → `DECISIONS_TH.md` → `NEW_CHAT_HANDOFF_TH.md`. หากงานที่จะทำเกี่ยวกับ Backend/QA ให้เปิดเอกสารเฉพาะส่วน `RAILWAY_STAGING_AUTH_INTEGRATION_TH.md`, `backend/INTEGRATION_STATUS.md`, `qa/STATUS_2026-11-25.md` และไฟล์โค้ดที่เกี่ยวข้องเท่านั้น อ่านหลักฐานเก่าพอจำเป็นและนำผลที่ผ่านแล้วกลับมาใช้ **ไม่ต้องเริ่มตรวจซ้ำทั้งโปรเจกต์**
 >
-> **สถาปัตยกรรมที่ตกลงแล้ว:** GitHub/Codespaces = เกม UI v12 + Admin + งานพัฒนา; Railway = Multiplayer Node.js WebSocket; Supabase = Google Login ผ่าน Supabase Auth และ PostgreSQL คะแนน/VIP/ห้อง/ข้อมูลผู้เล่น ไม่มี Firebase เป็นบริการล็อกอินหลัก ไม่สร้าง Railway Postgres ซ้ำ ไม่ใช้ Render/GDevelop เป็นเส้นทางเปิดเกมหลัก
+> **สถาปัตยกรรมเป้าหมาย:** Hybrid P2P + STUN ฟรี + Railway WebSocket สำรองเฉพาะที่นั่งที่ต้องใช้ (ปิด TURN เป็นค่าเริ่มต้น). Railway ยังเป็นผู้ยืนยันกติกาและคะแนน; Supabase รับผิดชอบ Google Auth และข้อมูลถาวร. พัฒนาแยกโดยคงระบบเดิมและ UI v12. เป้าหมาย **447 บาท/เดือนรวมทุกแพลตฟอร์มสำหรับ 10,000 คนพร้อมกันตลอด 24 ชั่วโมง** เป็นแบบจำลอง ไม่ใช่ผลรับรองหรืออนุมัติค่าใช้จ่าย.
 >
 > **ทรัพยากรปัจจุบัน:** ใช้ Railway Staging เดิมและ Supabase Auth/PostgreSQL เดิมเท่านั้นตาม checkpoint ที่ตรวจล่าสุด; ดู SHA/migrations/ผล OAuth ที่ยืนยันใน `PROJECT_STATUS_TH.md` บน `docs/lucky-autonomous-backlog` ไม่ใช้ข้อมูลทรัพยากรเก่าจาก main.
 >
