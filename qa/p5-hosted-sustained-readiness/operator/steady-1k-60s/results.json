@@ -1,0 +1,935 @@
+{
+  "notHosted": true,
+  "costUsd": 0,
+  "database": "PostgreSQL 17.12",
+  "events": [
+    {
+      "event": "prepared",
+      "cells": 1,
+      "listeners": 5,
+      "ms": 390
+    },
+    {
+      "event": "ramp",
+      "cells": 1,
+      "sockets": 100,
+      "rooms": 25,
+      "readyMs": 1555,
+      "joinToFirstStateMs": {
+        "n": 100,
+        "p50": 905,
+        "p95": 1216,
+        "p99": 1224,
+        "max": 1225
+      }
+    },
+    {
+      "event": "ramp",
+      "cells": 1,
+      "sockets": 300,
+      "rooms": 75,
+      "readyMs": 2398,
+      "joinToFirstStateMs": {
+        "n": 200,
+        "p50": 1001,
+        "p95": 1316,
+        "p99": 1441,
+        "max": 1457
+      }
+    },
+    {
+      "event": "ramp",
+      "cells": 1,
+      "sockets": 600,
+      "rooms": 150,
+      "readyMs": 4026,
+      "joinToFirstStateMs": {
+        "n": 300,
+        "p50": 1290,
+        "p95": 1599,
+        "p99": 1685,
+        "max": 1723
+      }
+    },
+    {
+      "event": "ramp",
+      "cells": 1,
+      "sockets": 1000,
+      "rooms": 250,
+      "readyMs": 5943,
+      "joinToFirstStateMs": {
+        "n": 400,
+        "p50": 1562,
+        "p95": 1943,
+        "p99": 2149,
+        "max": 2285
+      }
+    },
+    {
+      "event": "steady",
+      "phaseLimit": 60000,
+      "verifiedMinimumSockets": 1000,
+      "peakWriter": 10,
+      "expectedRooms": 250,
+      "epochs": [
+        {
+          "opportunities": 250,
+          "sent": 250,
+          "completed": 250,
+          "late": 0,
+          "skippedNotReady": 0,
+          "skippedInFlight": 0,
+          "errors": 0
+        },
+        {
+          "opportunities": 250,
+          "sent": 250,
+          "completed": 250,
+          "late": 0,
+          "skippedNotReady": 0,
+          "skippedInFlight": 0,
+          "errors": 0
+        },
+        {
+          "opportunities": 250,
+          "sent": 250,
+          "completed": 250,
+          "late": 0,
+          "skippedNotReady": 0,
+          "skippedInFlight": 0,
+          "errors": 0
+        },
+        {
+          "opportunities": 250,
+          "sent": 250,
+          "completed": 250,
+          "late": 0,
+          "skippedNotReady": 0,
+          "skippedInFlight": 0,
+          "errors": 0
+        },
+        {
+          "opportunities": 250,
+          "sent": 250,
+          "completed": 250,
+          "late": 0,
+          "skippedNotReady": 0,
+          "skippedInFlight": 0,
+          "errors": 0
+        },
+        {
+          "opportunities": 250,
+          "sent": 250,
+          "completed": 250,
+          "late": 0,
+          "skippedNotReady": 0,
+          "skippedInFlight": 0,
+          "errors": 0
+        },
+        {
+          "opportunities": 250,
+          "sent": 250,
+          "completed": 250,
+          "late": 0,
+          "skippedNotReady": 0,
+          "skippedInFlight": 0,
+          "errors": 0
+        },
+        {
+          "opportunities": 250,
+          "sent": 250,
+          "completed": 250,
+          "late": 0,
+          "skippedNotReady": 0,
+          "skippedInFlight": 0,
+          "errors": 0
+        },
+        {
+          "opportunities": 250,
+          "sent": 250,
+          "completed": 250,
+          "late": 0,
+          "skippedNotReady": 0,
+          "skippedInFlight": 0,
+          "errors": 0
+        },
+        {
+          "opportunities": 250,
+          "sent": 250,
+          "completed": 250,
+          "late": 0,
+          "skippedNotReady": 0,
+          "skippedInFlight": 0,
+          "errors": 0
+        },
+        {
+          "opportunities": 250,
+          "sent": 250,
+          "completed": 250,
+          "late": 0,
+          "skippedNotReady": 0,
+          "skippedInFlight": 0,
+          "errors": 0
+        },
+        {
+          "opportunities": 250,
+          "sent": 250,
+          "completed": 241,
+          "late": 9,
+          "skippedNotReady": 0,
+          "skippedInFlight": 0,
+          "errors": 0
+        }
+      ],
+      "errors": [],
+      "rollToAllFourMs": {
+        "n": 3000,
+        "p50": 256,
+        "p95": 352,
+        "p99": 379,
+        "max": 435
+      },
+      "durable": {
+        "rooms": 250,
+        "receipts": 3000,
+        "rolls": 3000,
+        "timeouts": 0,
+        "wins": 0,
+        "revisions": 3000,
+        "budget": 3000
+      },
+      "dbSizeGrowth": "7725056",
+      "scopedSizeGrowth": "7725056",
+      "walBytes": "14457656",
+      "pgServerToListenersBytes": 58651140,
+      "pgListenersToServerBytes": 40954123,
+      "wsServerPayloadBytes": 21423057,
+      "wsFrames": 34013,
+      "wsProofFrames": 22044,
+      "wsProofBytes": 2229148,
+      "checkoutErrorsDuring": 0,
+      "checkoutCountDuring": 12102,
+      "listenerPoolAfter": {
+        "a": {
+          "checkouts": 4532,
+          "checkoutErrors": 0,
+          "peakWaiting": 11,
+          "p95Ms": 8.96,
+          "p99Ms": 44.91,
+          "maxMs": 124.44,
+          "pgReceived": 13296360,
+          "pgSent": 10684763,
+          "sampleId": "finish"
+        },
+        "b": {
+          "checkouts": 4596,
+          "checkoutErrors": 0,
+          "peakWaiting": 11,
+          "p95Ms": 5.86,
+          "p99Ms": 31.58,
+          "maxMs": 103.59,
+          "pgReceived": 14129229,
+          "pgSent": 11076319,
+          "sampleId": "finish"
+        },
+        "c": {
+          "checkouts": 4605,
+          "checkoutErrors": 0,
+          "peakWaiting": 13,
+          "p95Ms": 6.58,
+          "p99Ms": 38.48,
+          "maxMs": 124.26,
+          "pgReceived": 14536251,
+          "pgSent": 11187374,
+          "sampleId": "finish"
+        },
+        "d": {
+          "checkouts": 4471,
+          "checkoutErrors": 0,
+          "peakWaiting": 12,
+          "p95Ms": 9.24,
+          "p99Ms": 38.8,
+          "maxMs": 80.09,
+          "pgReceived": 13936111,
+          "pgSent": 10643957,
+          "sampleId": "finish"
+        },
+        "e": {
+          "checkouts": 4578,
+          "checkoutErrors": 0,
+          "peakWaiting": 11,
+          "p95Ms": 6.99,
+          "p99Ms": 40.04,
+          "maxMs": 76.17,
+          "pgReceived": 14104043,
+          "pgSent": 10951802,
+          "sampleId": "finish"
+        }
+      },
+      "samples": [
+        {
+          "ms": 0,
+          "open": 1000,
+          "db_size": "10868403",
+          "lsn": "0/1D2F080",
+          "writers": 10,
+          "scoped_size": "2572288",
+          "receipts": 0,
+          "pulses": 5
+        },
+        {
+          "ms": 1006,
+          "open": 1000,
+          "db_size": "11056819",
+          "lsn": "0/1D67260",
+          "writers": 10,
+          "scoped_size": "2760704",
+          "receipts": 49,
+          "pulses": 5
+        },
+        {
+          "ms": 2009,
+          "open": 1000,
+          "db_size": "11163315",
+          "lsn": "0/1DA2868",
+          "writers": 10,
+          "scoped_size": "2867200",
+          "receipts": 99,
+          "pulses": 5
+        },
+        {
+          "ms": 3012,
+          "open": 1000,
+          "db_size": "11302579",
+          "lsn": "0/1DDD7E0",
+          "writers": 10,
+          "scoped_size": "3006464",
+          "receipts": 149,
+          "pulses": 5
+        },
+        {
+          "ms": 4016,
+          "open": 1000,
+          "db_size": "11409075",
+          "lsn": "0/1E19190",
+          "writers": 10,
+          "scoped_size": "3112960",
+          "receipts": 200,
+          "pulses": 5
+        },
+        {
+          "ms": 5018,
+          "open": 1000,
+          "db_size": "11548339",
+          "lsn": "0/1E524A8",
+          "writers": 10,
+          "scoped_size": "3252224",
+          "receipts": 250,
+          "pulses": 5
+        },
+        {
+          "ms": 6021,
+          "open": 1000,
+          "db_size": "11777715",
+          "lsn": "0/1E8EA68",
+          "writers": 10,
+          "scoped_size": "3481600",
+          "receipts": 297,
+          "pulses": 5
+        },
+        {
+          "ms": 7028,
+          "open": 1000,
+          "db_size": "11974323",
+          "lsn": "0/1ED9E68",
+          "writers": 10,
+          "scoped_size": "3678208",
+          "receipts": 352,
+          "pulses": 5
+        },
+        {
+          "ms": 8031,
+          "open": 1000,
+          "db_size": "12162739",
+          "lsn": "0/1F1B790",
+          "writers": 10,
+          "scoped_size": "3866624",
+          "receipts": 402,
+          "pulses": 5
+        },
+        {
+          "ms": 9057,
+          "open": 1000,
+          "db_size": "12351155",
+          "lsn": "0/1F5D7E0",
+          "writers": 10,
+          "scoped_size": "4063232",
+          "receipts": 447,
+          "pulses": 5
+        },
+        {
+          "ms": 10068,
+          "open": 1000,
+          "db_size": "12531379",
+          "lsn": "0/1FAABC8",
+          "writers": 10,
+          "scoped_size": "4235264",
+          "receipts": 502,
+          "pulses": 5
+        },
+        {
+          "ms": 11075,
+          "open": 1000,
+          "db_size": "12727987",
+          "lsn": "0/1FEEEE8",
+          "writers": 10,
+          "scoped_size": "4431872",
+          "receipts": 552,
+          "pulses": 5
+        },
+        {
+          "ms": 12084,
+          "open": 1000,
+          "db_size": "12932787",
+          "lsn": "0/2036EF0",
+          "writers": 10,
+          "scoped_size": "4636672",
+          "receipts": 602,
+          "pulses": 5
+        },
+        {
+          "ms": 13086,
+          "open": 1000,
+          "db_size": "13162163",
+          "lsn": "0/207E920",
+          "writers": 10,
+          "scoped_size": "4866048",
+          "receipts": 655,
+          "pulses": 5
+        },
+        {
+          "ms": 14091,
+          "open": 1000,
+          "db_size": "13334195",
+          "lsn": "0/20C41E8",
+          "writers": 10,
+          "scoped_size": "5038080",
+          "receipts": 705,
+          "pulses": 5
+        },
+        {
+          "ms": 15095,
+          "open": 1000,
+          "db_size": "13498035",
+          "lsn": "0/2102078",
+          "writers": 10,
+          "scoped_size": "5201920",
+          "receipts": 753,
+          "pulses": 5
+        },
+        {
+          "ms": 16098,
+          "open": 1000,
+          "db_size": "13661875",
+          "lsn": "0/2145118",
+          "writers": 10,
+          "scoped_size": "5365760",
+          "receipts": 802,
+          "pulses": 5
+        },
+        {
+          "ms": 17101,
+          "open": 1000,
+          "db_size": "13842099",
+          "lsn": "0/21923B8",
+          "writers": 10,
+          "scoped_size": "5545984",
+          "receipts": 854,
+          "pulses": 5
+        },
+        {
+          "ms": 18104,
+          "open": 1000,
+          "db_size": "14030515",
+          "lsn": "0/21D8D48",
+          "writers": 10,
+          "scoped_size": "5734400",
+          "receipts": 905,
+          "pulses": 5
+        },
+        {
+          "ms": 19108,
+          "open": 1000,
+          "db_size": "14210739",
+          "lsn": "0/22269E0",
+          "writers": 10,
+          "scoped_size": "5914624",
+          "receipts": 955,
+          "pulses": 5
+        },
+        {
+          "ms": 20112,
+          "open": 1000,
+          "db_size": "14390963",
+          "lsn": "0/226D1D8",
+          "writers": 10,
+          "scoped_size": "6094848",
+          "receipts": 1003,
+          "pulses": 5
+        },
+        {
+          "ms": 21115,
+          "open": 1000,
+          "db_size": "14595763",
+          "lsn": "0/22B5930",
+          "writers": 10,
+          "scoped_size": "6299648",
+          "receipts": 1054,
+          "pulses": 5
+        },
+        {
+          "ms": 22124,
+          "open": 1000,
+          "db_size": "14743219",
+          "lsn": "0/22F9B38",
+          "writers": 10,
+          "scoped_size": "6447104",
+          "receipts": 1107,
+          "pulses": 5
+        },
+        {
+          "ms": 23173,
+          "open": 1000,
+          "db_size": "14866099",
+          "lsn": "0/2338338",
+          "writers": 10,
+          "scoped_size": "6578176",
+          "receipts": 1151,
+          "pulses": 5
+        },
+        {
+          "ms": 24179,
+          "open": 1000,
+          "db_size": "15095475",
+          "lsn": "0/2384188",
+          "writers": 10,
+          "scoped_size": "6799360",
+          "receipts": 1207,
+          "pulses": 5
+        },
+        {
+          "ms": 25182,
+          "open": 1000,
+          "db_size": "15283891",
+          "lsn": "0/23C7228",
+          "writers": 10,
+          "scoped_size": "6987776",
+          "receipts": 1257,
+          "pulses": 5
+        },
+        {
+          "ms": 26185,
+          "open": 1000,
+          "db_size": "15414963",
+          "lsn": "0/2405F68",
+          "writers": 10,
+          "scoped_size": "7118848",
+          "receipts": 1308,
+          "pulses": 5
+        },
+        {
+          "ms": 27189,
+          "open": 1000,
+          "db_size": "15570611",
+          "lsn": "0/2449440",
+          "writers": 10,
+          "scoped_size": "7274496",
+          "receipts": 1357,
+          "pulses": 5
+        },
+        {
+          "ms": 28194,
+          "open": 1000,
+          "db_size": "15718067",
+          "lsn": "0/248B798",
+          "writers": 10,
+          "scoped_size": "7421952",
+          "receipts": 1410,
+          "pulses": 5
+        },
+        {
+          "ms": 29197,
+          "open": 1000,
+          "db_size": "15849139",
+          "lsn": "0/24CD860",
+          "writers": 10,
+          "scoped_size": "7553024",
+          "receipts": 1459,
+          "pulses": 5
+        },
+        {
+          "ms": 30200,
+          "open": 1000,
+          "db_size": "15988403",
+          "lsn": "0/250CAA0",
+          "writers": 10,
+          "scoped_size": "7692288",
+          "receipts": 1506,
+          "pulses": 5
+        },
+        {
+          "ms": 31204,
+          "open": 1000,
+          "db_size": "16070323",
+          "lsn": "0/2541A38",
+          "writers": 10,
+          "scoped_size": "7774208",
+          "receipts": 1557,
+          "pulses": 5
+        },
+        {
+          "ms": 32207,
+          "open": 1000,
+          "db_size": "16135859",
+          "lsn": "0/25767E0",
+          "writers": 10,
+          "scoped_size": "7839744",
+          "receipts": 1610,
+          "pulses": 5
+        },
+        {
+          "ms": 33210,
+          "open": 1000,
+          "db_size": "16193203",
+          "lsn": "0/25A6528",
+          "writers": 10,
+          "scoped_size": "7897088",
+          "receipts": 1658,
+          "pulses": 5
+        },
+        {
+          "ms": 34213,
+          "open": 1000,
+          "db_size": "16275123",
+          "lsn": "0/25DB098",
+          "writers": 10,
+          "scoped_size": "7979008",
+          "receipts": 1709,
+          "pulses": 5
+        },
+        {
+          "ms": 35216,
+          "open": 1000,
+          "db_size": "16348851",
+          "lsn": "0/260AD40",
+          "writers": 10,
+          "scoped_size": "8052736",
+          "receipts": 1758,
+          "pulses": 5
+        },
+        {
+          "ms": 36219,
+          "open": 1000,
+          "db_size": "16357043",
+          "lsn": "0/263AD60",
+          "writers": 10,
+          "scoped_size": "8060928",
+          "receipts": 1810,
+          "pulses": 5
+        },
+        {
+          "ms": 37224,
+          "open": 1000,
+          "db_size": "16471731",
+          "lsn": "0/266D630",
+          "writers": 10,
+          "scoped_size": "8175616",
+          "receipts": 1859,
+          "pulses": 5
+        },
+        {
+          "ms": 38244,
+          "open": 1000,
+          "db_size": "16553651",
+          "lsn": "0/269FBD8",
+          "writers": 10,
+          "scoped_size": "8257536",
+          "receipts": 1911,
+          "pulses": 5
+        },
+        {
+          "ms": 39248,
+          "open": 1000,
+          "db_size": "16619187",
+          "lsn": "0/26D1DA0",
+          "writers": 10,
+          "scoped_size": "8323072",
+          "receipts": 1961,
+          "pulses": 5
+        },
+        {
+          "ms": 40252,
+          "open": 1000,
+          "db_size": "16733875",
+          "lsn": "0/2704B40",
+          "writers": 10,
+          "scoped_size": "8437760",
+          "receipts": 2010,
+          "pulses": 5
+        },
+        {
+          "ms": 41263,
+          "open": 1000,
+          "db_size": "16856755",
+          "lsn": "0/2738790",
+          "writers": 10,
+          "scoped_size": "8560640",
+          "receipts": 2061,
+          "pulses": 5
+        },
+        {
+          "ms": 42268,
+          "open": 1000,
+          "db_size": "16914099",
+          "lsn": "0/2769E78",
+          "writers": 10,
+          "scoped_size": "8617984",
+          "receipts": 2113,
+          "pulses": 5
+        },
+        {
+          "ms": 43271,
+          "open": 1000,
+          "db_size": "17004211",
+          "lsn": "0/2798410",
+          "writers": 10,
+          "scoped_size": "8708096",
+          "receipts": 2163,
+          "pulses": 5
+        },
+        {
+          "ms": 44275,
+          "open": 1000,
+          "db_size": "17077939",
+          "lsn": "0/27C7978",
+          "writers": 10,
+          "scoped_size": "8781824",
+          "receipts": 2212,
+          "pulses": 5
+        },
+        {
+          "ms": 45278,
+          "open": 1000,
+          "db_size": "17184435",
+          "lsn": "0/27F8AA8",
+          "writers": 10,
+          "scoped_size": "8888320",
+          "receipts": 2263,
+          "pulses": 5
+        },
+        {
+          "ms": 46281,
+          "open": 1000,
+          "db_size": "17266355",
+          "lsn": "0/2831300",
+          "writers": 10,
+          "scoped_size": "8970240",
+          "receipts": 2312,
+          "pulses": 5
+        },
+        {
+          "ms": 47285,
+          "open": 1000,
+          "db_size": "17364659",
+          "lsn": "0/28664B0",
+          "writers": 10,
+          "scoped_size": "9068544",
+          "receipts": 2363,
+          "pulses": 5
+        },
+        {
+          "ms": 48289,
+          "open": 1000,
+          "db_size": "17479347",
+          "lsn": "0/289C0D0",
+          "writers": 10,
+          "scoped_size": "9183232",
+          "receipts": 2413,
+          "pulses": 5
+        },
+        {
+          "ms": 49293,
+          "open": 1000,
+          "db_size": "17602227",
+          "lsn": "0/28D5748",
+          "writers": 10,
+          "scoped_size": "9306112",
+          "receipts": 2464,
+          "pulses": 5
+        },
+        {
+          "ms": 50295,
+          "open": 1000,
+          "db_size": "17675955",
+          "lsn": "0/2905528",
+          "writers": 10,
+          "scoped_size": "9379840",
+          "receipts": 2512,
+          "pulses": 5
+        },
+        {
+          "ms": 51300,
+          "open": 1000,
+          "db_size": "17774259",
+          "lsn": "0/2937D70",
+          "writers": 10,
+          "scoped_size": "9486336",
+          "receipts": 2562,
+          "pulses": 5
+        },
+        {
+          "ms": 52303,
+          "open": 1000,
+          "db_size": "17847987",
+          "lsn": "0/296C0C0",
+          "writers": 10,
+          "scoped_size": "9551872",
+          "receipts": 2614,
+          "pulses": 5
+        },
+        {
+          "ms": 53306,
+          "open": 1000,
+          "db_size": "17938099",
+          "lsn": "0/299D6B8",
+          "writers": 10,
+          "scoped_size": "9641984",
+          "receipts": 2664,
+          "pulses": 5
+        },
+        {
+          "ms": 54309,
+          "open": 1000,
+          "db_size": "18011827",
+          "lsn": "0/29CFC00",
+          "writers": 10,
+          "scoped_size": "9715712",
+          "receipts": 2715,
+          "pulses": 5
+        },
+        {
+          "ms": 55313,
+          "open": 1000,
+          "db_size": "18085555",
+          "lsn": "0/29FDBE0",
+          "writers": 10,
+          "scoped_size": "9789440",
+          "receipts": 2763,
+          "pulses": 5
+        },
+        {
+          "ms": 56317,
+          "open": 1000,
+          "db_size": "18159283",
+          "lsn": "0/2A307F0",
+          "writers": 10,
+          "scoped_size": "9863168",
+          "receipts": 2816,
+          "pulses": 5
+        },
+        {
+          "ms": 57320,
+          "open": 1000,
+          "db_size": "18282163",
+          "lsn": "0/2A69288",
+          "writers": 10,
+          "scoped_size": "9986048",
+          "receipts": 2866,
+          "pulses": 5
+        },
+        {
+          "ms": 58324,
+          "open": 1000,
+          "db_size": "18421427",
+          "lsn": "0/2A9EA38",
+          "writers": 10,
+          "scoped_size": "10125312",
+          "receipts": 2917,
+          "pulses": 5
+        },
+        {
+          "ms": 59330,
+          "open": 1000,
+          "db_size": "18527923",
+          "lsn": "0/2AD3CA8",
+          "writers": 10,
+          "scoped_size": "10231808",
+          "receipts": 2966,
+          "pulses": 5
+        }
+      ],
+      "runnerEventLoopP99Ms": 23
+    },
+    {
+      "event": "checkout",
+      "listeners": {
+        "e": {
+          "checkouts": 4578,
+          "checkoutErrors": 0,
+          "peakWaiting": 11,
+          "p95Ms": 6.99,
+          "p99Ms": 40.04,
+          "maxMs": 76.17,
+          "pgReceived": 14104043,
+          "pgSent": 10951802
+        },
+        "d": {
+          "checkouts": 4472,
+          "checkoutErrors": 0,
+          "peakWaiting": 12,
+          "p95Ms": 9.24,
+          "p99Ms": 38.8,
+          "maxMs": 80.09,
+          "pgReceived": 13936337,
+          "pgSent": 10644500
+        },
+        "a": {
+          "checkouts": 4532,
+          "checkoutErrors": 0,
+          "peakWaiting": 11,
+          "p95Ms": 8.96,
+          "p99Ms": 44.91,
+          "maxMs": 124.44,
+          "pgReceived": 13296360,
+          "pgSent": 10684763
+        },
+        "c": {
+          "checkouts": 4605,
+          "checkoutErrors": 0,
+          "peakWaiting": 13,
+          "p95Ms": 6.58,
+          "p99Ms": 38.48,
+          "maxMs": 124.26,
+          "pgReceived": 14536251,
+          "pgSent": 11187374
+        },
+        "b": {
+          "checkouts": 4596,
+          "checkoutErrors": 0,
+          "peakWaiting": 11,
+          "p95Ms": 5.86,
+          "p99Ms": 31.58,
+          "maxMs": 103.59,
+          "pgReceived": 14129229,
+          "pgSent": 11076319
+        }
+      }
+    },
+    {
+      "event": "cleanup",
+      "cellsCleaned": 1,
+      "listenersStopped": 5,
+      "ordinarySentinelsKept": 1
+    }
+  ]
+}
