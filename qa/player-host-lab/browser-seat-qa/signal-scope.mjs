@@ -21,7 +21,7 @@ export function routeCandidate(message,sender,current){
  if(ice!==null){
   const keys=['candidate','sdpMid','sdpMLineIndex','usernameFragment'];
   if(!ice||typeof ice!=='object'||Object.keys(ice).length!==keys.length||keys.some(k=>!Object.hasOwn(ice,k))||
-    typeof ice.candidate!=='string'||!ice.candidate.startsWith('candidate:')||ice.candidate.length>2048||
+    typeof ice.candidate!=='string'||(ice.candidate!==''&&!ice.candidate.startsWith('candidate:'))||ice.candidate.length>2048||
     !(ice.sdpMid===null||typeof ice.sdpMid==='string'&&ice.sdpMid.length<=80)||
     !(ice.sdpMLineIndex===null||Number.isInteger(ice.sdpMLineIndex)&&ice.sdpMLineIndex>=0&&ice.sdpMLineIndex<=128)||
     (ice.sdpMid===null&&ice.sdpMLineIndex===null)||

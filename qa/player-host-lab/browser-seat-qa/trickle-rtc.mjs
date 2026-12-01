@@ -13,7 +13,7 @@ const setup=performance.now(),state={host:0,epoch:2,seats:[0,1]};
 const send=(from,to,remote)=>async ice=>{
  const value=routeCandidate({to,epoch:2,ice},from,state);
  await wait(150);
- if(ice){forwarded++;earliestCandidate??=performance.now();}else ends++;
+ if(ice?.candidate){forwarded++;earliestCandidate??=performance.now();}else ends++;
  await remote().receive(value.ice);
 };
 left=trickle(a,{epoch:2,activeEpoch:()=>2,sendIce:send(0,1,()=>right),onError:e=>issues.push(e.name)});

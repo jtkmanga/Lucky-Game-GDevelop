@@ -88,8 +88,10 @@ export async function connect(invite=null,{mobile=false,stun=null,singleAttempt=
  function getLink(n,attach){
   const discovery=stun??ready.stun, pair=pairFor(n);
   const pc=new RTCPeerConnection({iceServers:discovery?[{urls:discovery}]:[]});const epoch=state.epoch, item={pc,dc:null,pair,localTypes:new Set(),remoteTypes:new Set(),stunErrors:new Set(),
+   trace:{local:0,acked:0,applied:0},selected:null,
    ice:trickle(pc,{epoch,activeEpoch:()=>moved?.epoch??state.epoch,
-    sendIce:ice=>{const type=candidateType(ice);if(type)item.localTypes.add(type);return rpc('ice',{pair,message:{to:n,epoch,ice}});},onError:e=>{lastFailure=e.message;}})};
+    sendIce:ice=>rpc('ice',{pair,message:{to:n,epoch,ice}}),
+    onTrace:(stage,ice)=>{const type=candidateType(ice);if(type){item.trace[stage]++;if(stage==='local')item.localTypes.add(type);}},onError:e=>{lastFailure=e.message;}})};
   if(peerLinks.has(n))throw Error('ICE_LINK_EXISTS');
   peerLinks.set(n,item);
   pc.onicecandidateerror=e=>{if(Number.isInteger(e.errorCode)&&item.stunErrors.size<8)item.stunErrors.add(e.errorCode);};
@@ -97,7 +99,16 @@ export async function connect(invite=null,{mobile=false,stun=null,singleAttempt=
   const bind=dc=>{
    item.dc=dc;
    const mark=open=>{if(mobile&&n===state.host&&n!==ready.seat&&state.epoch===epoch&&peerLinks.get(n)===item&&ws.readyState===1)void rpc('path',{epoch,open,pair}).catch(()=>{});};
-   const updatePath=()=>mark(dc.readyState==='open'&&['connected','completed'].includes(pc.iceConnectionState));
+   const updatePath=()=>{
+    const connected=['connected','completed'].includes(pc.iceConnectionState);
+    mark(dc.readyState==='open'&&connected);
+    if(connected)void pc.getStats().then(report=>{
+     const transport=[...report.values()].find(x=>x.type==='transport'&&x.selectedCandidatePairId);
+     const selected=report.get(transport?.selectedCandidatePairId);
+     const type=id=>{const x=report.get(id)?.candidateType;return ['host','srflx','prflx','relay'].includes(x)?x:null;};
+     if(peerLinks.get(n)===item&&selected)item.selected={local:type(selected.localCandidateId),remote:type(selected.remoteCandidateId)};
+    }).catch(()=>{});
+   };
    dc.onopen=updatePath;dc.onclose=updatePath;pc.oniceconnectionstatechange=updatePath;
    if(dc.readyState==='open')updatePath();
    dc.onmessage=e=>{
@@ -183,7 +194,7 @@ export async function connect(invite=null,{mobile=false,stun=null,singleAttempt=
   connectPeer,
   rtcDiagnostics:()=>({stunConfigured:Boolean(stun??ready.stun),...rtcCounts,links:[...peerLinks.entries()].map(([seat,p])=>({
    seat,gathering:p.pc.iceGatheringState,connection:p.pc.iceConnectionState,channel:p.dc?.readyState??'absent',
-   localTypes:[...p.localTypes].sort(),remoteTypes:[...p.remoteTypes].sort(),iceErrorCodes:[...p.stunErrors].sort()
+   localTypes:[...p.localTypes].sort(),remoteTypes:[...p.remoteTypes].sort(),candidates:{...p.trace},selectedPair:p.selected,iceErrorCodes:[...p.stunErrors].sort()
   }))}),
   rtcFacts(){
    return [...peerLinks.values()].map(({pc,dc})=>({

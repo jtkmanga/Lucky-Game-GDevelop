@@ -12,7 +12,7 @@ test('send SDP immediately; next candidate arrives after it',async()=>{
  await ice.publish(sdp,d=>events.push(d));
  pc.onicecandidate({candidate});pc.onicecandidate({candidate:{...candidate,candidate:''}});
  pc.onicecandidate({candidate:null});await tick();
- assert.deepEqual(events,[sdp,candidate,null]);
+ assert.deepEqual(events,[sdp,candidate,{...candidate,candidate:''}]);
 });
 test('queue early remote ICE in order, then add candidates after remote SDP',async()=>{
  const pc=peer(),events=[];
@@ -50,4 +50,20 @@ test('diagnostic keeps candidate category only, excluding addresses and ICE payl
  assert.equal(candidateType({candidate:'candidate:1 1 udp 2122260223 192.0.2.7 59999 typ srflx raddr 198.51.100.7 rport 1234'}),'srflx');
  assert.equal(candidateType({candidate:'candidate:2 typ attacker'}),null);
  assert.equal(candidateType(null),null);
+});
+
+test('passes a scoped end marker once without losing its generation or blocking other transports',async()=>{
+ const {trickle}=await import('./trickle.mjs');
+ const pc={setLocalDescription:async()=>{},close(){}},sent=[];
+ const x=trickle(pc,{epoch:1,activeEpoch:()=>1,sendIce:ice=>sent.push(ice)});
+ await x.publish({type:'offer',sdp:'v=0'},async()=>{});
+ const end={candidate:'',sdpMid:'0',sdpMLineIndex:0,usernameFragment:'u1'};
+ pc.onicecandidate({candidate:end});
+ pc.onicecandidate({candidate:end});
+ pc.onicecandidate({candidate:{candidate:'candidate:2 1 udp 100 192.0.2.2 4000 typ host',sdpMid:'1',sdpMLineIndex:1}});
+ pc.onicecandidate({candidate:null});
+ await new Promise(r=>setImmediate(r));
+ assert.deepEqual(sent[0],end);
+ assert.equal(sent.length,2);
+ assert.equal(sent[1].sdpMid,'1');
 });

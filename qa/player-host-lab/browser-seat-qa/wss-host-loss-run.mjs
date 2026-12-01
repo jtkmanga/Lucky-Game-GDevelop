@@ -63,8 +63,23 @@ try{
    blob.text().then(t=>resolve(JSON.parse(t)),reject);
    return download.call(URL,blob);
   };
-  try{document.querySelector("#export").click();}finally{URL.createObjectURL=download;}
+  try{document.querySelector("#export").click();}
+ finally{URL.createObjectURL=download;}
  })`);
+ if(process.env.LUCKY_HOST_PREFLIGHT==='1'){
+  const offers=await wait(async()=>{
+   const a=await Promise.all(s.map(reportAt));
+   return a[0].rtc?.offersSent===3&&a[0].rtc?.answersReceived===3?a:null;
+  });
+  await sleep(3200);
+  const reports=await Promise.all(s.map(reportAt));
+  const after=await lab.inspect();
+  assert.equal(after.state.rev,0);
+  assert.equal(after.metrics.signals,6);
+  const seatTraces=reports.map((r,i)=>({seat:i,...r.rtc}));
+  console.log(JSON.stringify({scope:'isolated Chromium operator host preflight; no STUN, no outbound traffic',offers:offers[0].rtc.offersSent,
+    signals:after.metrics.signals,iceFramesIncludingEnds:after.metrics.iceSignals,seatTraces}));
+ }else{
  let sameEpochReoffer=null;
  for(const i of s){
    await wait(async()=>await at(i,'!document.querySelector("#play").disabled'));
@@ -110,6 +125,7 @@ try{
   oneTimeSeatRecoveredAfter503:true,hostMigrationCount:game.metrics.migrations,finalRevision:game.state.rev,boardAgrees:true,
   lastPositions:game.state.game.players.map(x=>x.pos),wsPushFrames:game.metrics.pushed,convergenceWallMs:settleMs,timings,totals,resume:audits[longOffline?3:0].resume,offlineUpgradeDenials:game.metrics.labOfflineDenials,sameEpochReoffer,staleSockets:game.metrics.staleSockets,staleResume:stale?audits[3].resume:undefined}));
 
+}
 }finally{
  cdp?.terminate();if(browser&&browser.exitCode===null){browser.kill('SIGTERM');await once(browser,'exit');}
  await lab.close();await rm(dir,{recursive:true,force:true});
