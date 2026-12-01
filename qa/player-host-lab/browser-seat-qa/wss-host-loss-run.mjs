@@ -17,7 +17,7 @@ const lab=await boot({operator:true,labDenyFirstSeat:2,labAutoHostLoss:true,labD
 const spki=createHash('sha256').update(createPublicKey(lab.cert).export({type:'spki',format:'der'})).digest('base64');
 let browser,cdp;
 try{
- browser=spawn(chrome,['--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--remote-debugging-port=0',
+ browser=spawn(chrome,[...(externalStun?['--headless=new']:[]),'--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--remote-debugging-port=0',
   '--user-data-dir='+dir,'--ignore-certificate-errors-spki-list='+spki,'about:blank'],{stdio:['ignore','ignore','pipe']});
  browser.stderr.resume();let endpoints;
  for(let i=0;i<100;i++){
