@@ -1,6 +1,8 @@
 import {connect} from './page.mjs';
+import {resumeRetry} from './resume-retry.mjs';
 const $=id=>document.getElementById(id);
-let current, busy=false, autoAttempts=0, retryAfter=0, offlineSeen=false, skippedWhileOffline=0, recoveredConnections=0, previous={p2p:0,wss:0,missing:0,snapshot:0,expected:0};
+const retry=resumeRetry();
+let current, busy=false, skippedWhileOffline=0, recoveredConnections=0, previous={p2p:0,wss:0,missing:0,snapshot:0,expected:0};
 const priorTiming={repairRequested:0,repairRequestToVerifiedMs:[],pushArrivalToDomMs:[]};
 function timing(){
  const n=current?.timingReport();
@@ -14,10 +16,6 @@ const counters=()=>{
  for(const k of ['p2p','wss','missing','snapshot','expected'])result[k]=previous[k]+(newer[k]??0);
  return {...result,p2pShare:result.p2p+result.wss?result.p2p/(result.p2p+result.wss):null};
 };
-const retryDelays=[0,800,1500,2400,3500,5000,6500,8000];
-function resetRetry(){
- autoAttempts=0;retryAfter=0;
-}
 function paint(){
  if(!current)return;
  const network=navigator.onLine!==false, state=current.state(), online=current.usable()&&network, active=current.roomActive();
@@ -26,14 +24,12 @@ function paint(){
  current.rendered(state.rev);
  $('play').disabled=busy||!online||!active||state.game.current!==current.seat||state.game.over;
  $('resume').disabled=busy||online;
+ retry.network(network);
  const r=counters();
  for(const k of ['p2p','wss','missing','snapshot'])$(k).textContent=String(r[k]);
  $('share').textContent=r.p2pShare===null?'ยังไม่มีข้อมูล':(100*r.p2pShare).toFixed(1)+'%';
- if(!busy)status(!network?'กำลังรอให้เครือข่ายกลับมา':!online?(autoAttempts<retryDelays.length?'กำลังเชื่อมต่อที่นั่งเดิมอัตโนมัติ':'การเชื่อมต่อขาด กดเชื่อมต่อที่นั่งเดิม'):active?'พร้อมทดสอบ':'รอให้ครบ 4 ที่นั่ง');
- if(!online&&network&&!busy&&autoAttempts<retryDelays.length&&performance.now()>=retryAfter){
-  autoAttempts++;
-  void join(null,true);
- }
+ if(!busy)status(!network?'กำลังรอให้เครือข่ายกลับมา':!online?(!retry.exhausted()?'กำลังเชื่อมต่อที่นั่งเดิมอัตโนมัติ':'การเชื่อมต่อขาด กดเชื่อมต่อที่นั่งเดิม'):active?'พร้อมทดสอบ':'รอให้ครบ 4 ที่นั่ง');
+ if(!online&&network&&!busy&&retry.take())void join(null,true);
 }
 function refreshResume(){ $('resume-entry').hidden=$('join').hidden||!/^[0-3]$/.test(sessionStorage.getItem('lucky-qa-seat')??''); }
 $('resume-entry').onclick=()=>void join(null);
@@ -55,23 +51,23 @@ async function join(invite,automatic=false){
    recoveredConnections++;
    old.close();
   }
-  current=replacement;resetRetry();
+  current=replacement;retry.reset();
   $('join').hidden=true;$('game').hidden=false;paint();
  }catch{
   if(!automatic)status('เข้าห้องไม่ได้: ตรวจรหัสเชิญหรือสิทธิ์ที่นั่ง');
-  else retryAfter=performance.now()+(retryDelays[autoAttempts]??0);
+  else retry.failed();
  }
  finally{busy=false;refreshResume();}
 }
 $('join').onsubmit=e=>{e.preventDefault();const input=$('invite'),value=input.value.trim();input.value='';void join(value);};
-$('resume').onclick=()=>{resetRetry();void join(null);};
+$('resume').onclick=()=>{retry.reset();void join(null);};
 addEventListener('offline',()=>{
- offlineSeen=true;
+ retry.network(false);
  current?.close();
  paint();
 });
 addEventListener('online',()=>{
- if(offlineSeen){offlineSeen=false;resetRetry();}
+ retry.network(true);
  paint();
 });
 $('play').onclick=async()=>{if(busy)return;busy=true;paint();try{await current.play();}catch{status('ยังเล่นตานี้ไม่ได้');}finally{busy=false;}};

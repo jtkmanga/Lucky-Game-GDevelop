@@ -32,7 +32,7 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labA
   '/packed-receipt.mjs':new URL('../packed-receipt.mjs',import.meta.url),
   '/protocol.mjs':new URL('../protocol.mjs',import.meta.url),
  };
- for(const name of ['operator.html','operator.css','operator.mjs','route-meter.mjs','signal-scope.mjs'])assetPaths['/browser-seat-qa/'+name]=new URL('./'+name,import.meta.url);
+ for(const name of ['operator.html','operator.css','operator.mjs','route-meter.mjs','signal-scope.mjs','resume-retry.mjs'])assetPaths['/browser-seat-qa/'+name]=new URL('./'+name,import.meta.url);
  for(const [path,url] of Object.entries(assetPaths))assetPaths[path]=await readFile(url);
  assetPaths['/rules.js']=await readFile(process.env.LUCKY_RULES_PATH);
  const generations=[0,0,0,0];
