@@ -1,0 +1,110 @@
+// Four-seat disposable loopback fixture, never deployed by this module.
+import https from 'node:https';
+import {once} from 'node:events';
+import {randomBytes} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {createRoom} from '../v2/host-authority.mjs';
+import {digest} from '../v9/common.mjs';
+const require=createRequire(import.meta.url),rules=require(process.env.LUCKY_RULES_PATH);
+const {WebSocketServer}=require(process.env.LUCKY_WS_PATH??'ws');
+const token=()=>randomBytes(24).toString('hex');
+export async function boot(){
+ const key=await readFile(process.env.LUCKY_LAB_TLS_KEY),cert=await readFile(process.env.LUCKY_LAB_TLS_CERT);
+ let start=null;
+ const room=await createRoom({rules,room:'browser-free4-qa',members:['qa-a','qa-b','qa-c','qa-d'],
+  leaseMs:1600,progressLeaseMs:720,mono:()=>start===null?0:performance.now()-start,rng:x=>x===6?2:17});
+ const invitations=new Map(), sessions=new Map(), peers=new Map(), claims=[];
+ for(const [i,uid] of ['qa-a','qa-b','qa-c','qa-d'].entries()){
+  invitations.set(token(),i);claims[i]=await room.join(uid);
+ }
+ const assetPaths={
+  '/browser-seat-qa/page.mjs':new URL('./page.mjs',import.meta.url),
+  '/v11/browser-evidence.mjs':new URL('../v11/browser-evidence.mjs',import.meta.url),
+  '/v10/mobile-evidence.mjs':new URL('../v10/mobile-evidence.mjs',import.meta.url),
+  '/packed-receipt.mjs':new URL('../packed-receipt.mjs',import.meta.url),
+  '/protocol.mjs':new URL('../protocol.mjs',import.meta.url),
+ };
+ for(const [path,url] of Object.entries(assetPaths))assetPaths[path]=await readFile(url);
+ assetPaths['/rules.js']=await readFile(process.env.LUCKY_RULES_PATH);
+ const lastPing=new WeakMap();
+ let origin, stopped=false, host=0, epoch=1, challenge=null, lastAck=0, busy=false, fatal;
+ const metrics={admitted:0,denied:0,rolls:0,repairs:0,compact:0,full:0,migrations:0,probeAck:0,pongs:0};
+ const emit=(ws,data)=>{if(ws.readyState===1)ws.send(JSON.stringify(data));};
+ const server=https.createServer({key,cert},async(req,res)=>{
+  res.setHeader('Cache-Control','no-store');
+  res.setHeader('Referrer-Policy','no-referrer');
+  if(req.method==='GET'&&req.url==='/')return res.writeHead(200,{'Content-Type':'text/html'}).end('<title>Lucky QA</title><main>Private loopback test</main>');
+  if(req.method==='GET'&&Object.hasOwn(assetPaths,req.url))return res.writeHead(200,{'Content-Type':'text/javascript'}).end(assetPaths[req.url]);
+  if(req.method==='POST'&&req.url==='/admit'&&req.headers.origin===origin&&!stopped){
+   let body='';for await(const b of req){body+=b;if(body.length>48)return res.writeHead(413).end();}
+   if(invitations.has(body)){
+    const seat=invitations.get(body);invitations.delete(body);const session=token();
+    sessions.set(session,{seat,expiry:performance.now()+90000});
+    return res.writeHead(204,{'Set-Cookie':'__Host-luckyQA='+session+'; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age=90'}).end();
+   }
+  }
+  res.writeHead(403).end();
+ });
+ const wss=new WebSocketServer({noServer:true,maxPayload:1024,perMessageDeflate:false});
+ server.on('upgrade',(req,socket,head)=>{
+  const id=req.headers.cookie?.match(/^__Host-luckyQA=([0-9a-f]{48})$/)?.[1], session=sessions.get(id);
+  if(stopped||req.url!=='/game'||req.headers.origin!==origin||!session||session.expiry<=performance.now()||peers.has(session.seat)){
+   metrics.denied++;socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return;
+  }
+  const seat=session.seat,claim=claims[seat];
+  wss.handleUpgrade(req,socket,head,async ws=>{
+   peers.set(seat,ws);metrics.admitted++;
+   ws.on('error',()=>{});ws.on('close',()=>{if(peers.get(seat)===ws)peers.delete(seat);});
+   ws.on('pong',()=>{metrics.pongs++;room.heartbeat(claim).catch(e=>{fatal=e;});});
+   ws.on('message',async raw=>{
+    let j;
+    try{
+     if(session.expiry<=performance.now())return ws.close(1008,'QA ended');
+     j=JSON.parse(raw);
+     let value;
+     if(j.op==='probe'){
+      if(challenge?.ws!==ws||challenge.epoch!==epoch||challenge.until<performance.now()||challenge.nonce!==j.nonce)return;
+      challenge=null;await room.hostProgress(claim,epoch);lastAck=performance.now();metrics.probeAck++;return;
+     }else if(j.op==='roll'){
+      const b=await room.roll(claim,{epoch:j.epoch,rev:j.rev});metrics.rolls++;
+      value=Buffer.from(b).toString('base64url');
+     }else if(j.op==='repair'){
+      const {packets}=await room.repair(claim,{epoch:j.epoch,rev:j.rev});
+      if(packets?.length!==1)throw Error('REPAIR_RANGE');
+      metrics.repairs++;value=Buffer.from(packets[0]).toString('base64url');
+     }else if(j.op==='state'){
+      const {snapshot}=await room.repair(claim,{epoch:0,rev:0});
+      if(j.epoch+1===snapshot.epoch&&j.rev===snapshot.rev&&j.tag===digest(snapshot).toString('hex')){
+       const {room,epoch,rev,host}=snapshot;metrics.compact++;value={room,epoch,rev,host};
+      }else{metrics.full++;value=snapshot;}
+     }else throw Error('QA_OP');
+     emit(ws,{id:j.id,value});
+    }catch(e){emit(ws,{id:j?.id,error:e.message});}
+   });
+   emit(ws,{type:'ready',seat,ctx:room.ctx,key:room.publicKey,state:await room.snapshot()});
+  });
+ });
+ const pulse=setInterval(async()=>{
+  if(start===null||busy)return;busy=true;
+  try{
+   for(const p of peers.values())if(p.readyState===1&&performance.now()-(lastPing.get(p)??-Infinity)>=150){lastPing.set(p,performance.now());p.ping();}
+   const t=await room.tick();
+   if(t.type==='migrated'){
+    epoch=t.state.epoch;host=t.state.host;metrics.migrations++;challenge=null;lastAck=0;
+    for(const p of peers.values())emit(p,{type:'migration',epoch,host,rev:t.state.rev});
+   }
+   const now=performance.now(),p=peers.get(host);
+   if(p?.readyState===1&&(!challenge||challenge.until<=now)&&now-lastAck>=280){
+    const nonce=token();challenge={ws:p,epoch,nonce,until:now+200};emit(p,{type:'probe',nonce});
+   }
+  }catch(e){fatal=e;}finally{busy=false;}
+ },30);
+ const cutoff=setTimeout(()=>{stopped=true;for(const p of peers.values())p.terminate();},90000);
+ server.listen(0,'127.0.0.1');await once(server,'listening');origin='https://127.0.0.1:'+server.address().port;
+ return {origin,cert,invitations:[...invitations.keys()],
+  start(){if(peers.size!==4)throw Error('FOUR_SEATS');start=performance.now();},
+  async inspect(){if(fatal)throw fatal;return {metrics:{...metrics},state:await room.snapshot(),sockets:peers.size};},
+  async close(){clearTimeout(cutoff);clearInterval(pulse);for(const p of peers.values())p.terminate();await new Promise(r=>server.close(r));}
+ };
+}
