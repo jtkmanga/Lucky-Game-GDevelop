@@ -4,7 +4,7 @@
 
 **Railway pilot 1K: HOLD.** [Supabase ใช้ uncached egress 8.676/5 GB และ Railway dry-run แบบอ่าน](qa/p5-hosted-sustained-readiness/RAILWAY_1K_QUOTA_HOLD_TH.md). ไม่เริ่ม pilot หรืออัปเกรดแพ็กเกจ.
 
-**P5 ล่าสุด ลดภาระคิวและค้นหาห้อง:** [รุ่นรวมผ่าน 5K/250, p95 210ms](qa/p5-hosted-sustained-readiness/QUEUE_REGISTRATION_TH.md). 11,233/11,250 ทัน cutoff, Lucky Box 27/27 ตรง ledger; พบ registration ถือ connection และลด lookup แบบสแกนตารางซ้ำด้วย single-pass. เริ่ม native 10K, ยังไม่มีผล. $0 เพิ่ม.
+**P5 ล่าสุด ลดภาระคิวและค้นหาห้อง:** [รุ่นรวมผ่าน 5K/250, p95 210ms](qa/p5-hosted-sustained-readiness/QUEUE_REGISTRATION_TH.md). 11,233/11,250 ทัน cutoff, Lucky Box 27/27 ตรง ledger; พบ registration ถือ connection และลด lookup แบบสแกนตารางซ้ำด้วย single-pass. ปรับ registration ให้สแกนครั้งเดียวเพิ่มเติมและ **ผ่าน 10K ในเครื่อง 50s/250 ตา/วินาที**, 12,458/12,500 ทัน cutoff, p95 534ms, 7/7 Lucky Box ตรง ledger. ยังไม่ยืนยัน 500/s, เกมยาว, โฮสต์จริง หรือ 350 บาท/เดือน. $0 เพิ่ม.
 
 **P5 เสริม trace join:** [จับ timeout ที่ค้นหาห้องเดิมและแยก timer ภายนอก](qa/p5-hosted-sustained-readiness/JOIN_CHECKOUT_TH.md). 4K→5K พบ ROSTER_DEADLINE 3 ครั้ง; รอบเปิดตัววัดครบผ่าน 5K แต่ timeout ไม่เกิดซ้ำ จึงยังไม่ยืนยันผู้ถือ connection เมื่อ timeout. ไม่มีผล 10K ใหม่หรือค่าใช้จ่ายเพิ่ม.
 
@@ -24,7 +24,7 @@
 - **นโยบาย D15 ใช้งานอยู่**: ไม่ได้พักเทสต์ทั้งหมด ทำงานแยกและ Staging ตามสิทธิ์เดิมได้ แต่ยัง **HOLD สำหรับ hosted write acceptance** จนกว่าจะยืนยันการแยกฐาน/สิทธิ์เขียนเฉพาะข้อมูลทดสอบ. ไม่แตะ Production/เงินจริง/ค่าใช้จ่ายนอกงบ และไม่ตั้ง Scheduled Task.
 - **Railway Staging:** active `acdfb803-64a3-42b9-8287-c52ebd640a55` exact `56e41aa8`, online Virginia 1/1; Singapore candidate `d8532028-dbbc-4897-a4d0-647ead17788b` REMOVED. Desired metadata ยัง QA/Singapore 2 replicas; flags off, scoped vars blank, skipDeploys, no patch. **ห้าม Redeploy desired ตรง.**
 - **หลักฐานผ่าน:** Free4 (Google สี่บัญชี, ชนะ +10), Lucky Box fixture (+50 ครั้งเดียว), อันดับ Free หน้า v12, VIP2 จับคู่และชนะ +10 ผ่าน writer guard, archive UI/สิทธิ์ VIP และ Free แบบจำลองบน Staging. ยังไม่มี official archive/epoch/reset บน hosted.
-- **งานถัดไป:** ใช้ stage trace ย่อยของ join ที่เตรียมแล้วแยก resumable UID, profile และ durable registration ไปแก้ checkout 1,200ms ที่ ramp; คงหลักฐาน 5K/250 เดิมและทดสอบ 10K ใหม่เมื่อรุ่นแก้ผ่าน gate. ไม่เริ่ม pilot จนโควตา/สถานะ Fair Use และ release/owner approval ผ่าน.
+- **งานถัดไป:** งาน 10K ระยะสั้นในเครื่องผ่านแล้ว; เริ่ม cost input แยก WebSocket, PG, IPC และวางขอบเขต soak ตามเพดาน receipt ที่ตรวจได้. ทดสอบเกมยาวและภาระ 500/s แยกเมื่อ scope พร้อม ไม่เริ่ม pilot จนโควตา/สถานะ Fair Use และ release/owner approval ผ่าน.
 
 ---
 

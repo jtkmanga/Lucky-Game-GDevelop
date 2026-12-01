@@ -23,7 +23,19 @@
 **ผ่าน 5,000 sockets / 1,250 ห้อง / 45s / 250 opportunities/s**: ส่ง 11,245 ตาและถึงครบสี่ที่นั่งทุกตาที่ส่ง, 11,233/11,250 (99.85%) ทัน cutoff, 12 ผลหลัง cutoff และ 5 ข้ามเพราะยังไม่พร้อม. p95/p99/สูงสุด **210/386/1,014ms** เทียบรอบอ้างอิง 5K ที่ p95 356ms; เป็นคนละรอบและหลายการเปลี่ยนแปลง จึงไม่แยกผลของแต่ละ patch. Trace คิว p95 170.1ms, ธุรกรรม 22.7ms. เปรียบเทียบ 15,832 receipts=revisions=counter, 27/27 Lucky Box, 0 error, ล้างครบ. ตลอดรอบมี applied registration 5,000, defer 14,458 intents รวม retry, และ 3,891 batches/attempts; ไม่สับสน defer กับเวลารอ DB หรือผล admit.
 
 ช่วงวัด PG ขาลง/ขึ้น **50.42/106.20 MB**, peer IPC **9.78 MB** และ WebSocket ไปผู้เล่น **93.88 MB** (~1.50 MB ต่อ player-hour ตาม workload แล็บ). ตัวเลขไม่ใช่ billing. 
-เริ่มรอบ 10K ด้วย runtime รุ่นนี้แล้ว ณ checkpoint นี้ยังไม่มีผล 10K.
+### Ramp 10K
+
+รุ่นที่ผ่าน 5K ขยายขึ้นและยืนยันได้ **9,000 sockets / 2,250 ห้อง** จากนั้นหยุดก่อนครบ 10,000 ที่ `unexpected socket close`, ไม่พบ checkout หรือ WS action error ในรายงานรอบนั้น. ยังไม่เก็บ close code ใน runner รุ่นนั้น จึงไม่สมมติว่าปิดเพราะ heartbeat, DB หรือข้อจำกัดระบบ. ไม่มี steady 10K จากรอบนี้.
+
+เริ่มทดสอบการลด scan **ภายใน** registration lock ต่อ: native 1,100 ห้อง, 16 registrations ต่อชุด, จาก **188.5 → 30.9ms** เวลา batch end-to-end ใน fixture, FIFO/generation ตรง 32/32. ยังคง try-lock ขอบเขตเดิม. นำ query นี้ไปรอบ ramp 10K ถัดไปภายใต้เกณฑ์เดิม และเพิ่มบันทึก close code/ประเภท reason/จำนวนที่ยังเปิด/child exit; ไม่ข้ามหรือซ่อน disconnect.
+
+### รุ่น single-scan ทั้งสองจุด: ผ่าน 10K ในแล็บ
+
+**10,000 WebSocket / 2,500 ห้อง / 50s / 250 opportunities/s** หลัง warmup แยก (2,192 ตาที่ส่งก่อนช่วงวัด). ส่ง **12,498** ตาและทั้งสี่ที่นั่งรับครบทุกตาที่ส่ง. **12,458/12,500 (99.66%)** ทัน cutoff; 40 หลัง cutoff และ 2 ข้ามเพราะยังไม่พร้อม. p95/p99/สูงสุด **534/755/1,175ms**, ไม่มี unexpected close, client/checkout error, pool deadline/overflow หรือผลเกิน 2.8s. Peak 10 writers; ยืนยัน **31,532 receipts=revisions=counter**, 7/7 Lucky Box ตรง ledger, ไม่มี missing/extra. ตลอดรอบ applied 10,000, deferred intents 27,324 และ registration batches/attempts 7,753. Listener ทั้งห้าปิดและล้างครบ.
+
+นี่เป็น **capacity gate ระยะสั้นในเครื่อง** ไม่ใช่โหลดผู้เล่นจริงหรือรับรอง 24h. 250 คือผลรวมทุกห้อง (ที่ 10K โอกาสประมาณทุก 10 วินาทีต่อห้อง), จึงไม่ใช่หลักฐานว่ารองรับ 500 ตา/วินาทีหรือ workload สูงสุด. การเพิ่มกลุ่มสุดท้าย 1,000 สายมี join→สถานะเกม p95 5.73s. ช่วงวัดไม่มีหลักฐาน rematch ตามธรรมชาติ ให้คง gate เกมยาวแยก.
+
+**เริ่มวัดต้นทุนต่อ player-hour แล้ว:** [ข้อมูลจากรอบจริง](operator/tail-latency/capacity-inputs.json): WebSocket payload **125.20 MB**, PG ขาลง **82.33 MB** / ขาขึ้น **141.71 MB**, peer JSON **11.03 MB**; คิดต่อ player-hour ใน workload นี้ประมาณ 0.90/0.59/1.02/0.079 MB ตามลำดับ. Listener ใช้ CPU เฉลี่ย ~0.96 local cores (รวมทั้ง 5 process, ไม่รวม PostgreSQL) และ RSS ท้ายรอบ ~1.26 GB. ไม่รวม idle, DB CPU, TLS/forwarding, ค่าโฮสต์ หรือช่วงพีค จึงไม่คูณเป็นบิล 350 บาท. ตัวคุม fixture 200,000 receipts ต่ำกว่าขั้นต่ำ **900,000** สำหรับ 1h ที่ 250/s (ก่อน ramp/timeout); ต้องวางกรอบ soak แยกก่อนรันจริง ไม่ขยายขอบเขตเดิมย้อนหลัง.
 
 ## ขอบเขต / ความพร้อม
 
