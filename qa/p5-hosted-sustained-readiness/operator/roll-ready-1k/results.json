@@ -1,0 +1,172 @@
+{
+  "notHosted": true,
+  "database": "PostgreSQL 17.12",
+  "domTestsPassed": 10,
+  "costUsd": 0,
+  "events": [
+    {
+      "event": "prepared",
+      "cells": 1,
+      "listeners": 5,
+      "ms": 509
+    },
+    {
+      "event": "ramp",
+      "cells": 1,
+      "sockets": 100,
+      "rooms": 25,
+      "readyMs": 1730,
+      "joinToFirstStateMs": {
+        "n": 100,
+        "p50": 1110,
+        "p95": 1428,
+        "p99": 1464,
+        "max": 1467
+      }
+    },
+    {
+      "event": "ramp",
+      "cells": 1,
+      "sockets": 300,
+      "rooms": 75,
+      "readyMs": 2293,
+      "joinToFirstStateMs": {
+        "n": 200,
+        "p50": 967,
+        "p95": 1398,
+        "p99": 1435,
+        "max": 1470
+      }
+    },
+    {
+      "event": "ramp",
+      "cells": 1,
+      "sockets": 600,
+      "rooms": 150,
+      "readyMs": 4080,
+      "joinToFirstStateMs": {
+        "n": 300,
+        "p50": 1338,
+        "p95": 1773,
+        "p99": 1817,
+        "max": 1852
+      }
+    },
+    {
+      "event": "ramp",
+      "cells": 1,
+      "sockets": 1000,
+      "rooms": 250,
+      "readyMs": 5909,
+      "joinToFirstStateMs": {
+        "n": 400,
+        "p50": 1515,
+        "p95": 1969,
+        "p99": 2067,
+        "max": 2094
+      }
+    },
+    {
+      "event": "fault",
+      "routes": {
+        "a": 220,
+        "b": 210,
+        "c": 200,
+        "d": 190,
+        "e": 180
+      },
+      "finalRoutes": {
+        "b": 250,
+        "c": 250,
+        "d": 250,
+        "e": 250
+      },
+      "beforeLoss": 1000,
+      "afterLoss": 780,
+      "readyAfter": 1000,
+      "displaced": 220,
+      "roomsTouched": 156,
+      "resumed": 220,
+      "failed": 0,
+      "failures": {},
+      "resumptionMs": {
+        "n": 220,
+        "p50": 1291,
+        "p95": 2414,
+        "p99": 2545,
+        "max": 2552
+      },
+      "roomsWithResumedSeat": 156,
+      "victimOwnedRooms": 51,
+      "leaseOwnerChanges": 51,
+      "ownerChangesAtFirstResume": 0,
+      "ownerDeadline": false,
+      "ownerHandoffMs": {
+        "n": 51,
+        "p50": 27094,
+        "p95": 29754,
+        "p99": 29754,
+        "max": 29754
+      },
+      "validRecoveredRolls": 51,
+      "validControlRolls": 12,
+      "receipts": {
+        "rooms": 250,
+        "receipts": 390,
+        "rolls": 63,
+        "timeouts": 327,
+        "revisions": 390,
+        "budget": 390
+      },
+      "postRecoveryRolls": 63,
+      "postRecoveryRollError": null,
+      "otherSocketErrors": 0,
+      "writerPeak": 10,
+      "victimResumeStatesNotReady": 49,
+      "victimResumeStates": 49
+    },
+    {
+      "event": "checkout",
+      "survivingListeners": {
+        "b": {
+          "checkouts": 3043,
+          "checkoutErrors": 0,
+          "peakWaiting": 11,
+          "p95Ms": 21.18,
+          "p99Ms": 58.78,
+          "maxMs": 112.45
+        },
+        "d": {
+          "checkouts": 3177,
+          "checkoutErrors": 0,
+          "peakWaiting": 8,
+          "p95Ms": 10.15,
+          "p99Ms": 38.71,
+          "maxMs": 66.16
+        },
+        "c": {
+          "checkouts": 3090,
+          "checkoutErrors": 0,
+          "peakWaiting": 9,
+          "p95Ms": 16.41,
+          "p99Ms": 47.5,
+          "maxMs": 96.75
+        },
+        "e": {
+          "checkouts": 3107,
+          "checkoutErrors": 0,
+          "peakWaiting": 9,
+          "p95Ms": 13,
+          "p99Ms": 41.91,
+          "maxMs": 68.25
+        }
+      }
+    },
+    {
+      "event": "cleanup",
+      "cellsCleaned": 1,
+      "listenersStopped": 5,
+      "ordinarySentinelsKept": 1
+    }
+  ]
+}
