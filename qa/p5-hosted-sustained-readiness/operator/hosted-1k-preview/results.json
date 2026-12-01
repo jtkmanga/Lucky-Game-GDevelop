@@ -1,0 +1,267 @@
+{
+  "notHosted": true,
+  "railwayMutations": 0,
+  "costUsd": 0,
+  "unitPassed": 12,
+  "runnerLoopback": [
+    {
+      "event": "prepared",
+      "cells": 1,
+      "listeners": 5,
+      "ms": 398
+    },
+    {
+      "event": "hosted_runner_loopback_only",
+      "ready": {
+        "duration": 20000,
+        "opportunities": 1000,
+        "sent": 1000,
+        "completed": 987,
+        "late": 13,
+        "skipped": 0,
+        "p95": 347,
+        "p99": 370,
+        "minSockets": 1000,
+        "wsActive": 5610350,
+        "rematches": 0,
+        "finishes": 0
+      },
+      "durable": {
+        "receipts": 1000,
+        "revisions": 1000,
+        "budget": 1000
+      }
+    },
+    {
+      "event": "checkout",
+      "listeners": {
+        "a": {
+          "checkouts": 3009,
+          "checkoutErrors": 0,
+          "peakWaiting": 178,
+          "p95Ms": 17.66,
+          "p99Ms": 42.26,
+          "maxMs": 108.19,
+          "pgReceived": 3826943,
+          "pgSent": 5606695,
+          "rowGroups": {
+            "other": {
+              "rows": 978,
+              "bytes": 24513
+            },
+            "roomWrite": {
+              "rows": 571,
+              "bytes": 127553
+            },
+            "queueOther": {
+              "rows": 1904,
+              "bytes": 151828
+            },
+            "roomLoad": {
+              "rows": 51,
+              "bytes": 61749
+            },
+            "feed_one_with_state": {
+              "rows": 220,
+              "bytes": 180296
+            },
+            "feed_batch_with_state": {
+              "rows": 1145,
+              "bytes": 1203099
+            },
+            "feed_batch_unchanged": {
+              "rows": 15541,
+              "bytes": 1394310
+            },
+            "relayOther": {
+              "rows": 408,
+              "bytes": 52412
+            }
+          }
+        },
+        "c": {
+          "checkouts": 2982,
+          "checkoutErrors": 0,
+          "peakWaiting": 175,
+          "p95Ms": 16.87,
+          "p99Ms": 39.78,
+          "maxMs": 117.77,
+          "pgReceived": 3835236,
+          "pgSent": 5537305,
+          "rowGroups": {
+            "other": {
+              "rows": 957,
+              "bytes": 24125
+            },
+            "roomWrite": {
+              "rows": 558,
+              "bytes": 122796
+            },
+            "queueOther": {
+              "rows": 1865,
+              "bytes": 148670
+            },
+            "feed_one_with_state": {
+              "rows": 212,
+              "bytes": 173544
+            },
+            "roomLoad": {
+              "rows": 49,
+              "bytes": 59330
+            },
+            "feed_batch_unchanged": {
+              "rows": 15614,
+              "bytes": 1397518
+            },
+            "feed_batch_with_state": {
+              "rows": 1180,
+              "bytes": 1237141
+            },
+            "relayOther": {
+              "rows": 392,
+              "bytes": 50355
+            }
+          }
+        },
+        "d": {
+          "checkouts": 3008,
+          "checkoutErrors": 0,
+          "peakWaiting": 189,
+          "p95Ms": 19.33,
+          "p99Ms": 43.74,
+          "maxMs": 107.96,
+          "pgReceived": 3949928,
+          "pgSent": 5666171,
+          "rowGroups": {
+            "other": {
+              "rows": 949,
+              "bytes": 23961
+            },
+            "roomWrite": {
+              "rows": 549,
+              "bytes": 120351
+            },
+            "queueOther": {
+              "rows": 1887,
+              "bytes": 149673
+            },
+            "feed_one_with_state": {
+              "rows": 218,
+              "bytes": 178379
+            },
+            "roomLoad": {
+              "rows": 48,
+              "bytes": 58137
+            },
+            "feed_batch_with_state": {
+              "rows": 1204,
+              "bytes": 1267914
+            },
+            "feed_batch_unchanged": {
+              "rows": 16445,
+              "bytes": 1471987
+            },
+            "relayOther": {
+              "rows": 384,
+              "bytes": 49326
+            }
+          }
+        },
+        "e": {
+          "checkouts": 3073,
+          "checkoutErrors": 0,
+          "peakWaiting": 183,
+          "p95Ms": 18.04,
+          "p99Ms": 46.3,
+          "maxMs": 116.04,
+          "pgReceived": 3818657,
+          "pgSent": 5712575,
+          "rowGroups": {
+            "other": {
+              "rows": 1033,
+              "bytes": 25581
+            },
+            "roomWrite": {
+              "rows": 620,
+              "bytes": 142271
+            },
+            "queueOther": {
+              "rows": 1940,
+              "bytes": 156481
+            },
+            "roomLoad": {
+              "rows": 57,
+              "bytes": 68993
+            },
+            "feed_one_with_state": {
+              "rows": 208,
+              "bytes": 170164
+            },
+            "feed_batch_unchanged": {
+              "rows": 15316,
+              "bytes": 1365352
+            },
+            "feed_batch_with_state": {
+              "rows": 1130,
+              "bytes": 1186140
+            },
+            "relayOther": {
+              "rows": 456,
+              "bytes": 58571
+            }
+          }
+        },
+        "b": {
+          "checkouts": 2946,
+          "checkoutErrors": 0,
+          "peakWaiting": 166,
+          "p95Ms": 19.09,
+          "p99Ms": 44.91,
+          "maxMs": 90.92,
+          "pgReceived": 3872726,
+          "pgSent": 5517835,
+          "rowGroups": {
+            "other": {
+              "rows": 922,
+              "bytes": 23433
+            },
+            "roomWrite": {
+              "rows": 527,
+              "bytes": 113035
+            },
+            "queueOther": {
+              "rows": 1879,
+              "bytes": 147941
+            },
+            "feed_one_with_state": {
+              "rows": 212,
+              "bytes": 173579
+            },
+            "roomLoad": {
+              "rows": 45,
+              "bytes": 54485
+            },
+            "feed_batch_with_state": {
+              "rows": 1157,
+              "bytes": 1227635
+            },
+            "feed_batch_unchanged": {
+              "rows": 16476,
+              "bytes": 1475192
+            },
+            "relayOther": {
+              "rows": 360,
+              "bytes": 46243
+            }
+          }
+        }
+      }
+    },
+    {
+      "event": "cleanup",
+      "cellsCleaned": 1,
+      "listenersStopped": 5,
+      "ordinarySentinelsKept": 1
+    }
+  ]
+}
