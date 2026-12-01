@@ -1,0 +1,1 @@
+{"scope":"localhost TLS client stalled without close frame; not carrier/hosted test","leaseMs":750,"heartbeatCycleMs":160,"shortStallsMs":[110,205,140],"shortFalseMigrations":0,"socketsAtMigration":4,"migratedMs":749.96,"firstSignedTurnAfterStallMs":762.29,"epoch":2,"revision":1,"heartbeat":{"pings":46,"pongs":45,"refreshes":45,"ignored":1,"errors":0}}

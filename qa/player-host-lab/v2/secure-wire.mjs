@@ -91,7 +91,11 @@ export async function openWire({room,tls,claims,broadcast=false,heartbeat=null})
    clients[i].send(Buffer.concat([rollHeader(state),Buffer.from([snapshot?2:1])]),{binary:true});
    return checked;
  }
- return {add,drop,run,repair,heartbeatCounts:()=>pulse?.counts()??null,setFallback(on){fallback=Boolean(on);},counts:()=>({...counts}),async close(){
+ return {add,drop,run,repair,
+   setClientStalledForLab(i,on){if(!pulse||clients[i]?.readyState!==WebSocket.OPEN)throw Error('LAB_CLIENT_STATE');
+     if(on)clients[i].pause();else clients[i].resume();},
+   activeCountForLab:()=>wsPeers.size,
+   heartbeatCounts:()=>pulse?.counts()??null,setFallback(on){fallback=Boolean(on);},counts:()=>({...counts}),async close(){
    pulse?.stop();
    for(const c of clients)if(c)c.terminate();
    for(const s of [...downstream,...upstream])s.destroy();
