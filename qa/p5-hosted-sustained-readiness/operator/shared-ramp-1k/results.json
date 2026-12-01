@@ -1,0 +1,146 @@
+{
+  "notHosted": true,
+  "database": "PostgreSQL 17.12",
+  "writerPoolPerListener": 2,
+  "costUsd": 0,
+  "events": [
+    {
+      "event": "prepared",
+      "cells": 1,
+      "listeners": 5,
+      "ms": 476
+    },
+    {
+      "event": "ramp",
+      "cells": 1,
+      "sockets": 100,
+      "rooms": 25,
+      "readyMs": 1839,
+      "joinToFirstStateMs": {
+        "n": 100,
+        "p50": 1177,
+        "p95": 1490,
+        "p99": 1509,
+        "max": 1532
+      }
+    },
+    {
+      "event": "ramp",
+      "cells": 1,
+      "sockets": 300,
+      "rooms": 75,
+      "readyMs": 2552,
+      "joinToFirstStateMs": {
+        "n": 200,
+        "p50": 1071,
+        "p95": 1531,
+        "p99": 1625,
+        "max": 1651
+      }
+    },
+    {
+      "event": "ramp",
+      "cells": 1,
+      "sockets": 600,
+      "rooms": 150,
+      "readyMs": 3982,
+      "joinToFirstStateMs": {
+        "n": 300,
+        "p50": 1283,
+        "p95": 1609,
+        "p99": 1728,
+        "max": 1737
+      }
+    },
+    {
+      "event": "ramp",
+      "cells": 1,
+      "sockets": 1000,
+      "rooms": 250,
+      "readyMs": 7023,
+      "joinToFirstStateMs": {
+        "n": 400,
+        "p50": 1775,
+        "p95": 2326,
+        "p99": 2574,
+        "max": 2607
+      }
+    },
+    {
+      "event": "steady",
+      "cells": 1,
+      "verifiedMinimumSockets": 1000,
+      "activeRooms": 250,
+      "phaseMs": 15249,
+      "rollToAllFourMs": {
+        "n": 500,
+        "p50": 246,
+        "p95": 342,
+        "p99": 366,
+        "max": 380
+      },
+      "durable": {
+        "rooms": 250,
+        "receipts": 500,
+        "rolls": 500,
+        "timeouts": 0,
+        "revisions": 500,
+        "budget": 500
+      },
+      "peakWriterConnections": 10,
+      "runnerRssBytes": 107597824,
+      "eventLoopP99Ms": 28
+    },
+    {
+      "event": "checkout",
+      "listeners": {
+        "b": {
+          "checkouts": 2594,
+          "checkoutErrors": 0,
+          "peakWaiting": 14,
+          "p95Ms": 37.28,
+          "p99Ms": 81.62,
+          "maxMs": 196.54
+        },
+        "a": {
+          "checkouts": 2597,
+          "checkoutErrors": 0,
+          "peakWaiting": 15,
+          "p95Ms": 33.4,
+          "p99Ms": 82.81,
+          "maxMs": 241.88
+        },
+        "c": {
+          "checkouts": 2612,
+          "checkoutErrors": 0,
+          "peakWaiting": 12,
+          "p95Ms": 38.62,
+          "p99Ms": 84.54,
+          "maxMs": 191.56
+        },
+        "d": {
+          "checkouts": 2592,
+          "checkoutErrors": 0,
+          "peakWaiting": 13,
+          "p95Ms": 34.35,
+          "p99Ms": 92.18,
+          "maxMs": 148.28
+        },
+        "e": {
+          "checkouts": 2614,
+          "checkoutErrors": 0,
+          "peakWaiting": 12,
+          "p95Ms": 31.05,
+          "p99Ms": 73.41,
+          "maxMs": 176.16
+        }
+      }
+    },
+    {
+      "event": "cleanup",
+      "cellsCleaned": 1,
+      "listenersStopped": 5,
+      "ordinarySentinelsKept": 1
+    }
+  ]
+}
