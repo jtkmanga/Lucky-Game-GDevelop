@@ -1,0 +1,87 @@
+{
+  "baseline": {
+    "version": 170012,
+    "dbPhases": {
+      "steady": {
+        "turns": 0,
+        "up": 0,
+        "down": 0
+      },
+      "checkpoint": {
+        "turns": 54,
+        "up": 154968,
+        "down": 157116
+      },
+      "settle": {
+        "turns": 1,
+        "up": 3757,
+        "down": 3791
+      }
+    },
+    "calls": 55,
+    "reads": 55,
+    "tx": 55,
+    "up": 158725,
+    "down": 160907,
+    "out": 604100,
+    "cpuUs": 113892,
+    "rssBytes": 51605504,
+    "elapsedMs": 345.8191099999999,
+    "revision": 55,
+    "allFourSeatsP95Ms": 13.441757999999993
+  },
+  "candidate": {
+    "version": 170012,
+    "dbPhases": {
+      "steady": {
+        "turns": 51,
+        "up": 4783,
+        "down": 1331
+      },
+      "checkpoint": {
+        "turns": 3,
+        "up": 9374,
+        "down": 78
+      },
+      "settle": {
+        "turns": 1,
+        "up": 3692,
+        "down": 26
+      }
+    },
+    "calls": 55,
+    "reads": 0,
+    "tx": 55,
+    "up": 17849,
+    "down": 1435,
+    "out": 5552,
+    "cpuUs": 57331,
+    "rssBytes": 50114560,
+    "elapsedMs": 138.72801299999998,
+    "revision": 55,
+    "allFourSeatsP95Ms": 4.290364999999838
+  },
+  "turns": 55,
+  "statesVerified": 220,
+  "points": [
+    {
+      "seat": 3,
+      "points": 10
+    },
+    {
+      "seat": 4,
+      "points": 10
+    }
+  ],
+  "recovery": {
+    "lastSent": 18,
+    "checkpoint": 16,
+    "committedBeforeKill": 19,
+    "recovered": 19,
+    "replayedActions": 3,
+    "dbRecoveryUpBytes": 266,
+    "dbRecoveryDownBytes": 2553,
+    "rejoinedSeats": 4
+  },
+  "scope": "Loopback plain WebSocket, native rules.js + PG17; not application route/auth, hosted traffic, or billing"
+}

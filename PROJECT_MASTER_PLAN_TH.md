@@ -6,6 +6,7 @@ This is the execution sequence to reach a playable, secure online launch without
 - เพดาน **1,000 บาท/เดือนรวมทุกแพลตฟอร์ม ภาษี และค่าใช้จ่ายประกอบ** สำหรับ **10,000 ผู้เล่นพร้อมกัน 24 ชั่วโมงทุกวันเต็มเดือน**; ประเมิน 30 และ 31 วัน. แทน 447 บาท ไม่ใช่สิทธิ์ใช้เงินจริง.
 - แนวทางหลัก **Hybrid แบบ Railway WebSocket (TLS) เป็นเส้นทางหลัก** ใช้ authority ฝั่งเซิร์ฟเวอร์สำหรับกติกา ลูกเต๋า คะแนน และ reconnect; Supabase สำหรับ Google Auth/ข้อมูลถาวร/VIP. เก็บ P2P เป็น opt-in เพื่อลดต้นทุนในอนาคต ไม่เป็น gate เปิดเกม; ไม่สมัคร TURN.
 - [ตรวจต้นทุนและ Supabase headroom](qa/player-host-lab/v3/WSS_FIRST_BUDGET_1000_TH.md): โมเดล WSS-only อยู่ในงบได้เฉพาะเมื่อ Free ใช้งานได้และ throughput/cadence/overheads ตามสมมติฐาน; ปัจจุบัน egress Free เกิน ห้ามถือว่า launch ผ่าน.
+- ลำดับประสิทธิภาพ: **Supabase Egress → Railway Egress → CPU → RAM**. ลดการอ่าน DB ระหว่างเล่นให้ต่ำสุดและส่งเฉพาะข้อมูลจำเป็น/ที่เปลี่ยน โดยรักษาคะแนน ความคงทนก่อนตอบ และการกู้เกม. Supabase Free ใช้เป็นหลัก (5 GB uncached ต่อรอบระดับองค์กร); เปรียบเทียบทางเลือกแบบไม่สมัคร/ไม่ย้ายเมื่อโมเดลหรือการวัดบอกว่าไม่พอ. ไม่ลดคุณภาพเพิ่มหากอยู่ในงบและผ่านเกณฑ์แล้ว. [หลักฐานต้นแบบและตัวเลือก](qa/player-host-lab/compact-replay-qa/COMPACT_REPLAY_TH.md)
 - รักษา UI v12 ไม่แตะ Production ไม่รับเงินจริง ไม่สมัครแพ็กเกจเสียเงินหรือใช้จ่ายใหม่โดยไม่ได้รับอนุมัติ.
 
 ## Definition of done for the whole project
