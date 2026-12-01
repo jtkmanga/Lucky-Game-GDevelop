@@ -1,0 +1,3 @@
+{"check": "seal-restart-and-retry", "passed": true, "remainingBalance": 30, "oldRetriesApplied": 0}
+{"rows": 24000, "oldWal": 33193376, "relations": {"old_award": {"heap": 1449984, "total": 3563520, "indexes": 2080768}, "old_result": {"heap": 24576000, "total": 25894912, "indexes": 1286144}, "size_award": {"heap": 1449984, "total": 3055616, "indexes": 1581056}, "size_detail": {"heap": 24576000, "total": 25673728, "indexes": 1064960}, "size_ticket": {"heap": 2031616, "total": 3227648, "indexes": 1163264}}, "ticketWal": 4542248, "detailAndAwardWal": 30455760, "walLiveFilesBytes": 83886080, "meanSyntheticJsonbBytes": 906.3331666666666667}
+{"check":"concurrent-same-ticket","passed":true,"applied":1,"duplicate":1,"remainingBalance":40}
