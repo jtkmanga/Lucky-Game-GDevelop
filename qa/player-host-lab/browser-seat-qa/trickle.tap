@@ -1,0 +1,17 @@
+✔ routes descriptions between the current host and one peer (1.250049ms)
+✔ old epoch cannot forward after migration (0.636999ms)
+✔ room peers cannot send descriptions outside host direction and scope (0.332947ms)
+✔ rejects unexpected fields and oversized descriptions (0.336434ms)
+✔ send SDP immediately; next candidate arrives after it (4.381437ms)
+✔ queue early remote ICE in order, then add candidates after remote SDP (0.675466ms)
+✔ changed epoch discards queued and later candidates (2.960822ms)
+✔ never grows candidate buffers past their bounded scope (1.567577ms)
+✔ route only host-to-peer, validate structured candidate or end marker (0.426272ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 233.260453

@@ -5,7 +5,7 @@ import {randomBytes} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {createRoom} from '../v2/host-authority.mjs';
-import {routeDescription} from './signal-scope.mjs';
+import {routeDescription,routeCandidate} from './signal-scope.mjs';
 import {digest} from '../v9/common.mjs';
 const require=createRequire(import.meta.url),rules=require(process.env.LUCKY_RULES_PATH);
 const {WebSocketServer}=require(process.env.LUCKY_WS_PATH??'ws');
@@ -20,6 +20,7 @@ export async function boot(){
   invitations.set(token(),i);claims[i]=await room.join(uid);
  }
  const assetPaths={
+  '/browser-seat-qa/trickle.mjs':new URL('./trickle.mjs',import.meta.url),
   '/browser-seat-qa/page.mjs':new URL('./page.mjs',import.meta.url),
   '/v11/browser-evidence.mjs':new URL('../v11/browser-evidence.mjs',import.meta.url),
   '/v10/mobile-evidence.mjs':new URL('../v10/mobile-evidence.mjs',import.meta.url),
@@ -30,7 +31,7 @@ export async function boot(){
  assetPaths['/rules.js']=await readFile(process.env.LUCKY_RULES_PATH);
  const lastPing=new WeakMap();
  let origin, stopped=false, host=0, epoch=1, challenge=null, lastAck=0, busy=false, fatal;
- const metrics={admitted:0,denied:0,rolls:0,repairs:0,compact:0,full:0,migrations:0,probeAck:0,pongs:0,signals:0};
+ const metrics={admitted:0,denied:0,rolls:0,repairs:0,compact:0,full:0,migrations:0,probeAck:0,pongs:0,signals:0,iceSignals:0};
  const emit=(ws,data)=>{if(ws.readyState===1)ws.send(JSON.stringify(data));};
  const server=https.createServer({key,cert},async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
@@ -58,6 +59,7 @@ export async function boot(){
    peers.set(seat,ws);metrics.admitted++;
    ws.on('error',()=>{});ws.on('close',()=>{if(peers.get(seat)===ws)peers.delete(seat);});
    ws.on('pong',()=>{metrics.pongs++;room.heartbeat(claim).catch(e=>{fatal=e;});});
+   let iceEpoch=0,iceCount=0;
    ws.on('message',async raw=>{
     let j;
     try{
@@ -74,6 +76,13 @@ export async function boot(){
       if(recipient?.readyState!==1)throw Error('SIGNAL_PEER_OFFLINE');
       emit(recipient,{type:'signal',message});metrics.signals++;
       value=true;
+     }else if(j.op==='ice'){
+      const state=await room.snapshot();
+      const message=routeCandidate(j.message,seat,{host:state.host,epoch:state.epoch,seats:[...peers.keys()]});
+      if(iceEpoch!==state.epoch){iceEpoch=state.epoch;iceCount=0;}
+      if(++iceCount>100)throw Error('ICE_BOUNDED');
+      const other=peers.get(message.to);if(other?.readyState!==1)throw Error('SIGNAL_PEER_OFFLINE');
+      emit(other,{type:'ice',message});metrics.iceSignals++;value=true;
      }else if(j.op==='roll'){
       const b=await room.roll(claim,{epoch:j.epoch,rev:j.rev});metrics.rolls++;
       value=Buffer.from(b).toString('base64url');

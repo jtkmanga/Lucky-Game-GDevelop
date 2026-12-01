@@ -11,3 +11,21 @@ export function routeDescription(message,sender,current){
  // Send only to the recipient's active connection. Never return SDP to logs/evidence.
  return {from:sender,to,epoch,type,sdp};
 }
+
+export function routeCandidate(message,sender,current){
+ if(!message||Object.keys(message).length!==3||!Object.hasOwn(message,'ice'))throw Error('ICE_FIELDS');
+ const {to,epoch,ice}=message;
+ if(!current?.seats?.includes(to)||!current.seats.includes(sender)||sender===to)throw Error('SIGNAL_SEAT');
+ if(epoch!==current.epoch)throw Error('SIGNAL_EPOCH');
+ if(sender!==current.host&&to!==current.host)throw Error('SIGNAL_DIRECTION');
+ if(ice!==null){
+  const keys=['candidate','sdpMid','sdpMLineIndex','usernameFragment'];
+  if(!ice||typeof ice!=='object'||Object.keys(ice).length!==keys.length||keys.some(k=>!Object.hasOwn(ice,k))||
+    typeof ice.candidate!=='string'||!ice.candidate.startsWith('candidate:')||ice.candidate.length>2048||
+    !(ice.sdpMid===null||typeof ice.sdpMid==='string'&&ice.sdpMid.length<=80)||
+    !(ice.sdpMLineIndex===null||Number.isInteger(ice.sdpMLineIndex)&&ice.sdpMLineIndex>=0&&ice.sdpMLineIndex<=128)||
+    (ice.sdpMid===null&&ice.sdpMLineIndex===null)||
+    !(ice.usernameFragment===null||typeof ice.usernameFragment==='string'&&ice.usernameFragment.length<=256))throw Error('ICE_VALUE');
+ }
+ return {from:sender,to,epoch,ice};
+}
