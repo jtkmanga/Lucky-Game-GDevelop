@@ -1,0 +1,85 @@
+{
+  "scope": "ACK includes fixture terminal transaction; no Auth, rank, resume, connections/TLS or meter calibration. Costs reuse assumed CPU/RAM/rate and replace old settlement upload with batched upload. Two writers is sensitivity only. Not bills or load proof.",
+  "rows": [
+    {
+      "tps": 250,
+      "holdMs": 40,
+      "checkpointEvery": 16,
+      "turns": 669600000,
+      "ackGb": 1.715,
+      "pgUpGb": 52.287,
+      "remainingUnder3Gb": 1.285,
+      "remainingUnder5Gb": 3.285,
+      "illustrativeWith1GbForOther": 2.715,
+      "ackGbTwoWritersSameFlushRateEach": 3.429,
+      "projectedRailwayThbIfSupabaseFree": [
+        866.99,
+        929.82
+      ]
+    },
+    {
+      "tps": 250,
+      "holdMs": 80,
+      "checkpointEvery": 16,
+      "turns": 669600000,
+      "ackGb": 0.864,
+      "pgUpGb": 50.585,
+      "remainingUnder3Gb": 2.136,
+      "remainingUnder5Gb": 4.136,
+      "illustrativeWith1GbForOther": 1.864,
+      "ackGbTwoWritersSameFlushRateEach": 1.728,
+      "projectedRailwayThbIfSupabaseFree": [
+        863.79,
+        926.63
+      ]
+    },
+    {
+      "tps": 375,
+      "holdMs": 80,
+      "checkpointEvery": 16,
+      "turns": 1004400000,
+      "ackGb": 0.862,
+      "pgUpGb": 70.26,
+      "remainingUnder3Gb": 2.138,
+      "remainingUnder5Gb": 4.138,
+      "illustrativeWith1GbForOther": 1.862,
+      "ackGbTwoWritersSameFlushRateEach": 1.724,
+      "projectedRailwayThbIfSupabaseFree": [
+        930.58,
+        1017.85
+      ]
+    },
+    {
+      "tps": 375,
+      "holdMs": 120,
+      "checkpointEvery": 16,
+      "turns": 1004400000,
+      "ackGb": 0.576,
+      "pgUpGb": 69.688,
+      "remainingUnder3Gb": 2.424,
+      "remainingUnder5Gb": 4.424,
+      "illustrativeWith1GbForOther": 1.576,
+      "ackGbTwoWritersSameFlushRateEach": 1.153,
+      "projectedRailwayThbIfSupabaseFree": [
+        929.51,
+        1016.78
+      ]
+    },
+    {
+      "tps": 375,
+      "holdMs": 80,
+      "checkpointEvery": 32,
+      "turns": 1004400000,
+      "ackGb": 0.867,
+      "pgUpGb": 47.155,
+      "remainingUnder3Gb": 2.133,
+      "remainingUnder5Gb": 4.133,
+      "illustrativeWith1GbForOther": 1.867,
+      "ackGbTwoWritersSameFlushRateEach": 1.734,
+      "projectedRailwayThbIfSupabaseFree": [
+        887.22,
+        974.49
+      ]
+    }
+  ]
+}

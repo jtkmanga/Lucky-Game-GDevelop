@@ -1,0 +1,45 @@
+{
+  "version": 170012,
+  "variants": [
+    {
+      "tps": 375,
+      "holdMs": 80,
+      "mix": true,
+      "turns": 5664,
+      "batches": 188,
+      "confirmed": 5664,
+      "checkpointEvery": 32,
+      "batchSize": {
+        "mean": 30.127659574468087,
+        "p95": 31,
+        "max": 40
+      },
+      "acceptedToDurableP95ms": 79.98426499999914,
+      "maxMs": 110.01175400000102,
+      "pgUpPerTurn": 46.94862288135593,
+      "pgDownPerTurn": 0.8629943502824858,
+      "checkpointUpPerTurn": 26.087040960451976,
+      "roomsSettled": 96,
+      "awardRows": 128
+    }
+  ],
+  "checkpoints": {
+    "rawBytes": {
+      "mean": 3360.90625,
+      "p95": 3584,
+      "max": 3584
+    },
+    "encodedBytes": {
+      "mean": 769.5677083333334,
+      "p95": 810,
+      "max": 813
+    },
+    "roundTrips": 192
+  },
+  "faults": [
+    "whole batch rolled back on stale epoch",
+    "uncertain ACK withheld for both rooms",
+    "fresh client replay exact actions",
+    "duplicate rejected"
+  ]
+}
