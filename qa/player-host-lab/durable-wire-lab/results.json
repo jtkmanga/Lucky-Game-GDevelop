@@ -1,0 +1,61 @@
+{
+  "version": 170012,
+  "fixture": "Loopback PostgreSQL, synthetic 85-byte packets, no settlement/Auth/TLS/WSS",
+  "checks": [
+    "row counts and final revisions",
+    "committed response ignored; fresh connection read/replay",
+    "same revision payload conflict",
+    "batch rollback on skipped revision",
+    "stale epoch rejected"
+  ],
+  "arms": [
+    {
+      "batchSize": 1,
+      "turns": 4096,
+      "pgUpBytesPerTurn": 148,
+      "pgDownBytesPerTurn": 26,
+      "clusterWalBytesPerTurn": 399.684,
+      "sequentialCallAckP95ms": 0.334
+    },
+    {
+      "batchSize": 4,
+      "turns": 4096,
+      "pgUpBytesPerTurn": 105.25,
+      "pgDownBytesPerTurn": 6.5,
+      "clusterWalBytesPerTurn": 369.637,
+      "sequentialCallAckP95ms": 0.498
+    },
+    {
+      "batchSize": 8,
+      "turns": 4096,
+      "pgUpBytesPerTurn": 98.125,
+      "pgDownBytesPerTurn": 3.25,
+      "clusterWalBytesPerTurn": 364.623,
+      "sequentialCallAckP95ms": 0.532
+    },
+    {
+      "batchSize": 16,
+      "turns": 4096,
+      "pgUpBytesPerTurn": 94.563,
+      "pgDownBytesPerTurn": 1.625,
+      "clusterWalBytesPerTurn": 362.111,
+      "sequentialCallAckP95ms": 0.816
+    },
+    {
+      "batchSize": 32,
+      "turns": 4096,
+      "pgUpBytesPerTurn": 92.781,
+      "pgDownBytesPerTurn": 0.813,
+      "clusterWalBytesPerTurn": 360.865,
+      "sequentialCallAckP95ms": 1.422
+    },
+    {
+      "batchSize": 64,
+      "turns": 4096,
+      "pgUpBytesPerTurn": 91.891,
+      "pgDownBytesPerTurn": 0.406,
+      "clusterWalBytesPerTurn": 361.82,
+      "sequentialCallAckP95ms": 2.407
+    }
+  ]
+}

@@ -1,0 +1,320 @@
+{
+  "note": "Excludes TLS, underfilled batches, storage retention, recovery, DB compute and non-modeled Auth. WAL generation is not retained disk.",
+  "rows": [
+    {
+      "vipPlayerShare": 0,
+      "batch": 0,
+      "turnsPerSecond": 250.0,
+      "turns": 669600000,
+      "allowedExtraPgDownBytesPerTurn": 3.347,
+      "dbDownWithSettlementAnd1GBReserve": 2.7588,
+      "incrementalRailwayPublicPgUpGB": 0.0,
+      "localWalProjectionGB": 0.0,
+      "idealBatchFillMs": null,
+      "conditionalRailwayThbRange": [
+        790.38,
+        853.21
+      ]
+    },
+    {
+      "vipPlayerShare": 0,
+      "batch": 1,
+      "turnsPerSecond": 250.0,
+      "turns": 669600000,
+      "allowedExtraPgDownBytesPerTurn": 3.347,
+      "dbDownWithSettlementAnd1GBReserve": 20.1684,
+      "incrementalRailwayPublicPgUpGB": 99.1008,
+      "localWalProjectionGB": 267.628,
+      "idealBatchFillMs": 0.0,
+      "conditionalRailwayThbRange": [
+        976.36,
+        1039.2
+      ]
+    },
+    {
+      "vipPlayerShare": 0,
+      "batch": 4,
+      "turnsPerSecond": 250.0,
+      "turns": 669600000,
+      "allowedExtraPgDownBytesPerTurn": 3.347,
+      "dbDownWithSettlementAnd1GBReserve": 7.1112,
+      "incrementalRailwayPublicPgUpGB": 70.4754,
+      "localWalProjectionGB": 247.509,
+      "idealBatchFillMs": 12.0,
+      "conditionalRailwayThbRange": [
+        922.64,
+        985.47
+      ]
+    },
+    {
+      "vipPlayerShare": 0,
+      "batch": 8,
+      "turnsPerSecond": 250.0,
+      "turns": 669600000,
+      "allowedExtraPgDownBytesPerTurn": 3.347,
+      "dbDownWithSettlementAnd1GBReserve": 4.935,
+      "incrementalRailwayPublicPgUpGB": 65.7045,
+      "localWalProjectionGB": 244.152,
+      "idealBatchFillMs": 28.0,
+      "conditionalRailwayThbRange": [
+        913.69,
+        976.52
+      ]
+    },
+    {
+      "vipPlayerShare": 0,
+      "batch": 16,
+      "turnsPerSecond": 250.0,
+      "turns": 669600000,
+      "allowedExtraPgDownBytesPerTurn": 3.347,
+      "dbDownWithSettlementAnd1GBReserve": 3.8469,
+      "incrementalRailwayPublicPgUpGB": 63.3194,
+      "localWalProjectionGB": 242.47,
+      "idealBatchFillMs": 60.0,
+      "conditionalRailwayThbRange": [
+        909.21,
+        972.04
+      ]
+    },
+    {
+      "vipPlayerShare": 0,
+      "batch": 32,
+      "turnsPerSecond": 250.0,
+      "turns": 669600000,
+      "allowedExtraPgDownBytesPerTurn": 3.347,
+      "dbDownWithSettlementAnd1GBReserve": 3.3032,
+      "incrementalRailwayPublicPgUpGB": 62.1262,
+      "localWalProjectionGB": 241.635,
+      "idealBatchFillMs": 124.0,
+      "conditionalRailwayThbRange": [
+        906.97,
+        969.8
+      ]
+    },
+    {
+      "vipPlayerShare": 0,
+      "batch": 64,
+      "turnsPerSecond": 250.0,
+      "turns": 669600000,
+      "allowedExtraPgDownBytesPerTurn": 3.347,
+      "dbDownWithSettlementAnd1GBReserve": 3.0306,
+      "incrementalRailwayPublicPgUpGB": 61.5302,
+      "localWalProjectionGB": 242.275,
+      "idealBatchFillMs": 252.0,
+      "conditionalRailwayThbRange": [
+        905.85,
+        968.69
+      ]
+    },
+    {
+      "vipPlayerShare": 0.5,
+      "batch": 0,
+      "turnsPerSecond": 375.0,
+      "turns": 1004400000,
+      "allowedExtraPgDownBytesPerTurn": 1.356,
+      "dbDownWithSettlementAnd1GBReserve": 3.6382,
+      "incrementalRailwayPublicPgUpGB": 0.0,
+      "localWalProjectionGB": 0.0,
+      "idealBatchFillMs": null,
+      "conditionalRailwayThbRange": [
+        831.0,
+        918.27
+      ]
+    },
+    {
+      "vipPlayerShare": 0.5,
+      "batch": 1,
+      "turnsPerSecond": 375.0,
+      "turns": 1004400000,
+      "allowedExtraPgDownBytesPerTurn": 1.356,
+      "dbDownWithSettlementAnd1GBReserve": 29.7526,
+      "incrementalRailwayPublicPgUpGB": 148.6512,
+      "localWalProjectionGB": 401.443,
+      "idealBatchFillMs": 0.0,
+      "conditionalRailwayThbRange": [
+        1109.98,
+        1197.25
+      ]
+    },
+    {
+      "vipPlayerShare": 0.5,
+      "batch": 4,
+      "turnsPerSecond": 375.0,
+      "turns": 1004400000,
+      "allowedExtraPgDownBytesPerTurn": 1.356,
+      "dbDownWithSettlementAnd1GBReserve": 10.1668,
+      "incrementalRailwayPublicPgUpGB": 105.7131,
+      "localWalProjectionGB": 371.263,
+      "idealBatchFillMs": 8.0,
+      "conditionalRailwayThbRange": [
+        1029.4,
+        1116.66
+      ]
+    },
+    {
+      "vipPlayerShare": 0.5,
+      "batch": 8,
+      "turnsPerSecond": 375.0,
+      "turns": 1004400000,
+      "allowedExtraPgDownBytesPerTurn": 1.356,
+      "dbDownWithSettlementAnd1GBReserve": 6.9025,
+      "incrementalRailwayPublicPgUpGB": 98.5567,
+      "localWalProjectionGB": 366.227,
+      "idealBatchFillMs": 18.67,
+      "conditionalRailwayThbRange": [
+        1015.97,
+        1103.23
+      ]
+    },
+    {
+      "vipPlayerShare": 0.5,
+      "batch": 16,
+      "turnsPerSecond": 375.0,
+      "turns": 1004400000,
+      "allowedExtraPgDownBytesPerTurn": 1.356,
+      "dbDownWithSettlementAnd1GBReserve": 5.2703,
+      "incrementalRailwayPublicPgUpGB": 94.9791,
+      "localWalProjectionGB": 363.704,
+      "idealBatchFillMs": 40.0,
+      "conditionalRailwayThbRange": [
+        1009.25,
+        1096.52
+      ]
+    },
+    {
+      "vipPlayerShare": 0.5,
+      "batch": 32,
+      "turnsPerSecond": 375.0,
+      "turns": 1004400000,
+      "allowedExtraPgDownBytesPerTurn": 1.356,
+      "dbDownWithSettlementAnd1GBReserve": 4.4547,
+      "incrementalRailwayPublicPgUpGB": 93.1892,
+      "localWalProjectionGB": 362.453,
+      "idealBatchFillMs": 82.67,
+      "conditionalRailwayThbRange": [
+        1005.89,
+        1093.16
+      ]
+    },
+    {
+      "vipPlayerShare": 0.5,
+      "batch": 64,
+      "turnsPerSecond": 375.0,
+      "turns": 1004400000,
+      "allowedExtraPgDownBytesPerTurn": 1.356,
+      "dbDownWithSettlementAnd1GBReserve": 4.046,
+      "incrementalRailwayPublicPgUpGB": 92.2953,
+      "localWalProjectionGB": 363.412,
+      "idealBatchFillMs": 168.0,
+      "conditionalRailwayThbRange": [
+        1004.21,
+        1091.48
+      ]
+    },
+    {
+      "vipPlayerShare": 1,
+      "batch": 0,
+      "turnsPerSecond": 500.0,
+      "turns": 1339200000,
+      "allowedExtraPgDownBytesPerTurn": 0.36,
+      "dbDownWithSettlementAnd1GBReserve": 4.5176,
+      "incrementalRailwayPublicPgUpGB": 0.0,
+      "localWalProjectionGB": 0.0,
+      "idealBatchFillMs": null,
+      "conditionalRailwayThbRange": [
+        871.62,
+        983.33
+      ]
+    },
+    {
+      "vipPlayerShare": 1,
+      "batch": 1,
+      "turnsPerSecond": 500.0,
+      "turns": 1339200000,
+      "allowedExtraPgDownBytesPerTurn": 0.36,
+      "dbDownWithSettlementAnd1GBReserve": 39.3368,
+      "incrementalRailwayPublicPgUpGB": 198.2016,
+      "localWalProjectionGB": 535.257,
+      "idealBatchFillMs": 0.0,
+      "conditionalRailwayThbRange": [
+        1243.6,
+        1355.3
+      ]
+    },
+    {
+      "vipPlayerShare": 1,
+      "batch": 4,
+      "turnsPerSecond": 500.0,
+      "turns": 1339200000,
+      "allowedExtraPgDownBytesPerTurn": 0.36,
+      "dbDownWithSettlementAnd1GBReserve": 13.2224,
+      "incrementalRailwayPublicPgUpGB": 140.9508,
+      "localWalProjectionGB": 495.018,
+      "idealBatchFillMs": 6.0,
+      "conditionalRailwayThbRange": [
+        1136.15,
+        1247.86
+      ]
+    },
+    {
+      "vipPlayerShare": 1,
+      "batch": 8,
+      "turnsPerSecond": 500.0,
+      "turns": 1339200000,
+      "allowedExtraPgDownBytesPerTurn": 0.36,
+      "dbDownWithSettlementAnd1GBReserve": 8.87,
+      "incrementalRailwayPublicPgUpGB": 131.409,
+      "localWalProjectionGB": 488.303,
+      "idealBatchFillMs": 14.0,
+      "conditionalRailwayThbRange": [
+        1118.24,
+        1229.95
+      ]
+    },
+    {
+      "vipPlayerShare": 1,
+      "batch": 16,
+      "turnsPerSecond": 500.0,
+      "turns": 1339200000,
+      "allowedExtraPgDownBytesPerTurn": 0.36,
+      "dbDownWithSettlementAnd1GBReserve": 6.6938,
+      "incrementalRailwayPublicPgUpGB": 126.6388,
+      "localWalProjectionGB": 484.939,
+      "idealBatchFillMs": 30.0,
+      "conditionalRailwayThbRange": [
+        1109.29,
+        1221.0
+      ]
+    },
+    {
+      "vipPlayerShare": 1,
+      "batch": 32,
+      "turnsPerSecond": 500.0,
+      "turns": 1339200000,
+      "allowedExtraPgDownBytesPerTurn": 0.36,
+      "dbDownWithSettlementAnd1GBReserve": 5.6063,
+      "incrementalRailwayPublicPgUpGB": 124.2523,
+      "localWalProjectionGB": 483.27,
+      "idealBatchFillMs": 62.0,
+      "conditionalRailwayThbRange": [
+        1104.81,
+        1216.52
+      ]
+    },
+    {
+      "vipPlayerShare": 1,
+      "batch": 64,
+      "turnsPerSecond": 500.0,
+      "turns": 1339200000,
+      "allowedExtraPgDownBytesPerTurn": 0.36,
+      "dbDownWithSettlementAnd1GBReserve": 5.0613,
+      "incrementalRailwayPublicPgUpGB": 123.0604,
+      "localWalProjectionGB": 484.549,
+      "idealBatchFillMs": 126.0,
+      "conditionalRailwayThbRange": [
+        1102.58,
+        1214.28
+      ]
+    }
+  ]
+}

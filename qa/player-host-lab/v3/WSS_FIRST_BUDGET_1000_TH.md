@@ -1,5 +1,8 @@
 # WSS-first — ต้นทุนรวม 10,000 CCU และเพดาน 1,000 บาท
 
+> **ขอบเขตสำคัญ:** ฿790–853 สำหรับ 31 วันใช้ PG ตอนจบแมตช์เท่านั้น ไม่รวมการบันทึกทุกตาก่อน broadcast ตาม Master Plan. ดู [ผลวัด durable journal และสัดส่วน VIP2](../durable-wire-lab/DURABLE_WIRE_BUDGET_TH.md); ยังยืนยันงบ ฿1,000 สำหรับเส้นทาง durable จริงไม่ได้.
+
+
 ## ตัวเลขที่ยืนยันได้
 - Supabase organization เป็น Free. Usage อ่านอย่างเดียว 1 ธ.ค. 2026 รอบ 25 พ.ย.–25 ธ.ค. 2026: uncached egress **8.676/5 GB (174%)**; ตัวกรองแสดง 8.676 GB ที่ Staging ตามความละเอียดหน้า. Cached egress 0/5 GB, Auth 9/50,000 MAU. แบนเนอร์เตือนอาจจำกัดโครงการ **31 ธ.ค. 2026** หากองค์กรยังเกินโควตา (อาจตอบ 402). ไม่ query ข้อมูลเกม, ไม่ deploy, ไม่เปลี่ยน Billing และไม่มีค่าใช้จ่ายเพิ่ม. ค่าที่เกินไปแล้วไม่ลดลงย้อนหลัง; ต้องดู cycle ใหม่และสถานะ grace ก่อนเปิดงาน hosted ที่แตะ DB.
 - [Supabase pricing](https://supabase.com/pricing) / [egress rules](https://supabase.com/kb/faqs/platform/egress-cost): Free $0, 5 GB uncached + 5 GB cached (แยกกันและแชร์ทั้งองค์กร), DB 500 MB ต่อโปรเจกต์, Auth 50,000 MAU; ไม่มี auto-pay overage บน Free แต่ใช้เกินอาจถูกจำกัด. Pro เริ่ม $25/เดือน ยังไม่รวม overage/compute/add-ons ที่อาจเกิด.
