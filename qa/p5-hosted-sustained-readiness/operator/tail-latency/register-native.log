@@ -1,0 +1,1 @@
+{"pass":true,"registeredInOneTx":4,"guardDeferred":true,"noWriteWhileLocked":true,"fifo":true,"replacementKeepsPosition":true,"expiredGoesToTail":true,"oldCancelRejected":true,"assignedRoomPreserved":true}
