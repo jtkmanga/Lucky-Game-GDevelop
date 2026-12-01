@@ -1,0 +1,16 @@
+--- a/backend/railway/secure-server.cjs
++++ b/backend/railway/secure-server.cjs
+@@ -839,7 +839,12 @@
+  let expectedRevision=null,expectedGame=null,expectedAwards=[];
+  try{
+   const now=Date.now();
+-  if(roll===null && now<room.deadline)return;
++  if(roll===null && now<room.deadline){
++   // Relative timers may wake before the authoritative wall deadline after a
++   // backward clock adjustment. Do not drop the still-current turn timer.
++   if(rooms.get(room.id)===room)schedule(room);
++   return;
++  }
+   if(roll!==null && now>=room.deadline){
+    // A late roll must not consume the turn. Explicitly trigger the timeout
+    // instead of relying on a timer that may have fired while a turn was busy.
