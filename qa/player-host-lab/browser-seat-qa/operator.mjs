@@ -1,6 +1,6 @@
 import {connect} from './page.mjs';
 const $=id=>document.getElementById(id);
-let current, busy=false, previous={p2p:0,wss:0,missing:0,snapshot:0,expected:0};
+let current, busy=false, autoAttempts=0, retryAfter=0, skippedWhileOffline=0, recoveredConnections=0, previous={p2p:0,wss:0,missing:0,snapshot:0,expected:0};
 const priorTiming={repairRequested:0,repairRequestToVerifiedMs:[],pushArrivalToDomMs:[]};
 function timing(){
  const n=current?.timingReport();
@@ -25,7 +25,11 @@ function paint(){
  const r=counters();
  for(const k of ['p2p','wss','missing','snapshot'])$(k).textContent=String(r[k]);
  $('share').textContent=r.p2pShare===null?'ยังไม่มีข้อมูล':(100*r.p2pShare).toFixed(1)+'%';
- if(!busy)status(!online?'การเชื่อมต่อขาด กดเชื่อมต่อที่นั่งเดิม':active?'พร้อมทดสอบ':'รอให้ครบ 4 ที่นั่ง');
+ if(!busy)status(!online?(autoAttempts<2?'กำลังเชื่อมต่อที่นั่งเดิมอัตโนมัติ':'การเชื่อมต่อขาด กดเชื่อมต่อที่นั่งเดิม'):active?'พร้อมทดสอบ':'รอให้ครบ 4 ที่นั่ง');
+ if(!online&&!busy&&autoAttempts<2&&performance.now()>=retryAfter){
+  autoAttempts++;
+  void join(null);
+ }
 }
 function refreshResume(){ $('resume-entry').hidden=$('join').hidden||!/^[0-3]$/.test(sessionStorage.getItem('lucky-qa-seat')??''); }
 $('resume-entry').onclick=()=>void join(null);
@@ -33,16 +37,30 @@ refreshResume();
 async function join(invite){
  if(busy)return;busy=true;
  try{
-  if(current){Object.assign(priorTiming,timing());const prior=counters();for(const k of Object.keys(previous))previous[k]=prior[k];current.close();current=null;}
-  current=await connect(invite,{mobile:true});$('join').hidden=true;$('game').hidden=false;paint();
+  const old=current;
+  if(old?.usable())return;
+  const replacement=await connect(invite,{mobile:true});
+  if(old){
+   const before=old.state(), after=replacement.state();
+   if(replacement.seat!==old.seat||after.room!==before.room||after.rev<before.rev||after.epoch<before.epoch){
+    replacement.close();throw Error('RESUME_REWIND');
+   }
+   Object.assign(priorTiming,timing());
+   const prior=counters();for(const k of Object.keys(previous))previous[k]=prior[k];
+   skippedWhileOffline+=after.rev-before.rev;
+   recoveredConnections++;
+   old.close();
+  }
+  current=replacement;autoAttempts=0;retryAfter=0;
+  $('join').hidden=true;$('game').hidden=false;paint();
  }catch{status('เข้าห้องไม่ได้: ตรวจรหัสเชิญหรือสิทธิ์ที่นั่ง');}
- finally{busy=false;refreshResume();}
+ finally{busy=false;retryAfter=performance.now()+1100;refreshResume();}
 }
 $('join').onsubmit=e=>{e.preventDefault();const input=$('invite'),value=input.value.trim();input.value='';void join(value);};
-$('resume').onclick=()=>void join(null);
+$('resume').onclick=()=>{autoAttempts=0;void join(null);};
 $('play').onclick=async()=>{if(busy)return;busy=true;paint();try{await current.play();}catch{status('ยังเล่นตานี้ไม่ได้');}finally{busy=false;}};
 $('export').onclick=()=>{
- const row={source:'private-qa-panel',transport:counters(),timing:timing(),observedRevision:current?.state().rev??0};
+ const row={source:'private-qa-panel',transport:counters(),timing:timing(),resume:{recoveredConnections,skippedWhileOffline},observedRevision:current?.state().rev??0};
  const url=URL.createObjectURL(new Blob([JSON.stringify(row,null,2)+'\n'],{type:'application/json'}));
  const a=document.createElement('a');a.href=url;a.download='lucky-route-qa.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);
 };

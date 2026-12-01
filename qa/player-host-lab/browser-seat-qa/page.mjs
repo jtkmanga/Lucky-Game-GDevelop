@@ -36,6 +36,11 @@ export async function connect(invite=null,{mobile=false,stun=null}={}){
  const meter=routeMeter(ready.seat);let active=ready.active, chain=Promise.resolve(), negotiated=-1;
  const queue=new Map(),peerLinks=new Map(),pending=new Map();
  let id=0,state=ready.state,appOn=true,moved=null,evidence,verified=false,appProbes=0,lastFailure=null;
+ ws.addEventListener('close',()=>{
+  closeRtc();
+  for(const p of queue.values()){clearTimeout(p.t);p.reject(Error('WS_CLOSED'));}
+  queue.clear();
+ });
  ws.onmessage=({data})=>{
   const msg=JSON.parse(data);
   if(mobile&&msg.type==='armed'){state=msg.state;active=true;negotiate();return;}
@@ -48,6 +53,7 @@ export async function connect(invite=null,{mobile=false,stun=null}={}){
   msg.error?p.reject(Error(msg.error)):p.resolve(msg.value);
  };
  const rpc=(op,fields={})=>new Promise((resolve,reject)=>{
+  if(ws.readyState!==WebSocket.OPEN)return reject(Error('WS_CLOSED'));
   const current=++id,t=setTimeout(()=>{queue.delete(current);reject(Error('RPC_TIMEOUT'));},2800);
   queue.set(current,{t,resolve,reject});
   ws.send(JSON.stringify({op,id:current,...fields}));

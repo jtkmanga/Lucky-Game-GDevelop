@@ -13,8 +13,8 @@ import {digest} from '../v9/common.mjs';
 const require=createRequire(import.meta.url),rules=require(process.env.LUCKY_RULES_PATH);
 const {WebSocketServer}=require(process.env.LUCKY_WS_PATH??'ws');
 const token=()=>randomBytes(24).toString('hex');
-export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labAutoHostLoss=false,labDropFirstDirect=false}={}){
- if(scope&&(labDenyFirstSeat!==null||labAutoHostLoss||labDropFirstDirect))throw Error('LAB_ONLY');
+export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labAutoHostLoss=false,labDropFirstDirect=false,labDisconnectAfterFirst=false}={}){
+ if(scope&&(labDenyFirstSeat!==null||labAutoHostLoss||labDropFirstDirect||labDisconnectAfterFirst))throw Error('LAB_ONLY');
  const key=scope?null:await readFile(process.env.LUCKY_LAB_TLS_KEY),cert=scope?null:await readFile(process.env.LUCKY_LAB_TLS_CERT);
  const lifespan=scope?.ttl??90000;
  let start=null;
@@ -134,6 +134,7 @@ export async function boot({operator=false,scope=null,labDenyFirstSeat=null,labA
       value=await flow(async()=>{
        const {packet,state}=await room.roll(claim,{epoch:j.epoch,rev:j.rev},{wssRouteEpoch:true,includeState:true});
        metrics.rolls++;
+       if(labDisconnectAfterFirst&&metrics.rolls===1)peers.get(seat)?.terminate();
        if(labAutoHostLoss&&metrics.rolls===2)frozenHost=state.host;
        publish(packet,state);return {epoch:state.epoch,rev:state.rev};
       });
