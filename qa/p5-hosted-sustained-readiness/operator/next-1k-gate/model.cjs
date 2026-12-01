@@ -21,7 +21,7 @@ function compare({slots=1000,minutes=60,rollPeriod=5,legacyReceipts,legacyRooms,
 }
 module.exports={compare};
 if(require.main===module){
- const raw=require(process.argv[2]),v=raw.input,db=v.db,runner=v.runner;
+ const raw=require(require('node:path').resolve(process.argv[2])),v=raw.input,db=v.db,runner=v.runner;
  if(runner.durationMs!==3600000||db.receipts!==db.revisionSum||db.receipts!==db.rolls+db.timeouts||
   runner.initialRooms+runner.rematches!==db.roomsTotal||runner.coverage.length!==12)
   throw Error('Unexpected 100-seat source evidence');
