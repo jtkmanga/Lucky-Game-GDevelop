@@ -1,0 +1,13 @@
+✔ validated synthetic result remains synthetic (1.493066ms)
+✔ blocks unknown fields and raw network identity (0.899949ms)
+✔ cannot label synthetic evidence Railway (0.298213ms)
+✔ timeouts, stale state and duplicate score remain non-pass (0.488503ms)
+✔ repair before migration and P2P unavailable can still resume (0.301338ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 196.163006

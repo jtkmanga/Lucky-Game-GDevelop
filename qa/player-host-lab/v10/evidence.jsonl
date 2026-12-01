@@ -1,0 +1,1 @@
+{"scope":"split process, local TLS WSS and actual WebRTC host candidates, four seats","rolls":5,"switchMs":850.34,"playableMs":858.85,"rtcRebindMs":186.82,"finalRevision":5,"epoch":2,"iceSamples":[["host","host","host"],["host","host","host"]],"wssRepairs":3,"compactResponses":2,"fullSnapshots":2,"repairDownBytes":1738,"probes":5,"appAcks":3,"nativePongs":43}

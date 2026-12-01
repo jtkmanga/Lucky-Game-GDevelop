@@ -11,7 +11,7 @@ const require=createRequire(import.meta.url),rules=require(process.env.LUCKY_RUL
 const {WebSocketServer}=require(process.env.LUCKY_WS_PATH??'ws');
 const tls={key:await readFile(process.env.LUCKY_LAB_TLS_KEY),cert:await readFile(process.env.LUCKY_LAB_TLS_CERT)};
 const server=https.createServer(tls,(_req,res)=>res.writeHead(404).end());
-const count=250, lease=760, divisions=8;
+const count=process.argv.includes('--one-room')?1:250, lease=760, divisions=8;
 const sparse=process.argv.includes('--sparse');
 const hub=new WebSocketServer({noServer:true,perMessageDeflate:false,maxPayload:25});
 const tickets=new Map(), rooms=[], groups=Array.from({length:divisions},()=>[]);
@@ -93,7 +93,7 @@ process.on('message',async (m)=>{
     })};
    }));
   }else if(m.action==='start'){
-   if(hub.clients.size!==1000||tickets.size)throw Error('SOCKET_SCOPE');
+   if(hub.clients.size!==4*count||tickets.size)throw Error('SOCKET_SCOPE');
    global.gc?.();lag.enable();
    measurement={running:true,t:performance.now(),cpu:process.cpuUsage(),rssMB:process.memoryUsage().rss/1e6,initial:{...counters},p:pulse.counts()};
    timer=beginTick();value=true;
