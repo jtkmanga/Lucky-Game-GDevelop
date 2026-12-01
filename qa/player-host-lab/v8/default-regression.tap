@@ -1,0 +1,10 @@
+✔ two peers cannot acquire Free4 host lease; recovery is monotonic, old session fenced (16.762991ms)
+✔ concurrent duplicate turn requests only get one commit and repair is read-only (37.168433ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 225.353942

@@ -7,9 +7,10 @@ export const makeSerial=()=>{let tail=Promise.resolve();return job=>{const done=
 // Isolated room prototype. Bind identity and VIP entitlement through a trusted
 // callback; neither host nor client packets can write an account or points.
 export async function createRoom({rules,room,mode='free',members,checkVip=async()=>false,
-  leaseMs=250, mono=()=>performance.now(), now=()=>Date.now(),seed=13,
+  leaseMs=250, progressLeaseMs=0, mono=()=>performance.now(), now=()=>Date.now(),seed=13,
   saveResult=async()=>{throw Error('PERSISTENCE_REQUIRED');}, rng=randomInt}){
   deny(/^[a-zA-Z0-9-]{8,72}$/.test(room),'ROOM');
+  deny(Number.isFinite(progressLeaseMs)&&progressLeaseMs>=0,'PROGRESS_SETTINGS');
   const size=mode==='free'?4:mode==='vip'?2:0;
   deny(members.length===size&&new Set(members).size===size&&size>0,'ROOM_MEMBERS');
   if(mode==='vip')for(const id of members)deny(await checkVip(id),'VIP_REQUIRED');
@@ -19,6 +20,7 @@ export async function createRoom({rules,room,mode='free',members,checkVip=async(
   const min=size===4?3:1;
   let state={room,epoch:1,rev:0,host:0,deadline:origin+TURN_MS,
     game:rules.create(members.map((_u,i)=>'QA '+(i+1)),mode,entropy(seed))};
+  let deadlineForProgress=mono()+progressLeaseMs;
   const copied=()=>structuredClone(state);
   const session=({uid,gen})=>{
     const seat=seatsByUid.get(uid),claim=sessions.get(seat);
@@ -69,6 +71,11 @@ export async function createRoom({rules,room,mode='free',members,checkVip=async(
       return {uid,seat,gen,state:copied()};
     });},
     heartbeat(claim){return serial(()=>{session(claim).claim.heard=mono();return {e:state.epoch,h:state.host,r:state.rev};});},
+    hostProgress(claim,epoch){return serial(()=>{
+      const {seat}=session(claim);
+      deny(progressLeaseMs>0&&seat===state.host&&epoch===state.epoch,'HOST_EPOCH');
+      deadlineForProgress=mono()+progressLeaseMs;
+    });},
     repair(claim,{epoch,rev}){return serial(()=>{
       session(claim);
       if(epoch===state.epoch&&Number.isInteger(rev)&&rev>=0&&rev<=state.rev){
@@ -89,9 +96,11 @@ export async function createRoom({rules,room,mode='free',members,checkVip=async(
       if(state.game.over)return {type:'finished'};
       if(terminalPending)return {type:'settled',packet:await flushTerminal(),state:copied()};
       const peers=live();
-      if(!peers.includes(state.host)){
-        if(peers.length<min){metrics.stalls++;return {type:'paused'};}
-        state={...state,epoch:state.epoch+1,host:peers[0]};
+      if(!peers.includes(state.host)||(progressLeaseMs&&mono()>=deadlineForProgress)){
+        const candidates=peers.filter(seat=>seat!==state.host);
+        if(candidates.length<min){metrics.stalls++;return {type:'paused'};}
+        state={...state,epoch:state.epoch+1,host:candidates[0]};
+        deadlineForProgress=mono()+progressLeaseMs;
         metrics.migrations++;return {type:'migrated',state:copied()};
       }
       if(peers.length<min){metrics.stalls++;return {type:'paused'};}
