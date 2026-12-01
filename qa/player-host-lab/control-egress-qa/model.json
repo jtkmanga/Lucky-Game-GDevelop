@@ -1,0 +1,79 @@
+{
+  "scenarios": [
+    {
+      "label": "per_match_remote_and_vip_precheck",
+      "egressGB": {
+        "gameAckAndSettle": 0.867,
+        "gatewayUserSyntheticBody": 39.475495,
+        "googleFlowAssumption": 0.3,
+        "browserRefreshAssumption": 0.625,
+        "profile": 0.0088,
+        "vipPairBooleanOnly": 0.782917,
+        "vipInitialOrEachSeat": 4.182425,
+        "ranking": 8.2708,
+        "scoreRead": 0.0695,
+        "adminCounts": 0.000722,
+        "coldResume": 0.4068
+      },
+      "totalGB": 54.989459,
+      "noRefreshTotalGB": 54.364459,
+      "availableForHourlyRefreshBytesPerResponseAt5GB": 0,
+      "measuredRailwayCostPriorRangeExcludesControlPlane": [
+        887.22,
+        974.49
+      ]
+    },
+    {
+      "label": "target_bounded_gateway_and_refresh_not_achieved",
+      "egressGB": {
+        "gameAckAndSettle": 0.867,
+        "gatewayUserSyntheticBody": 0.145482,
+        "googleFlowAssumption": 0.3,
+        "browserRefreshAssumption": 0.625,
+        "profile": 0.0088,
+        "vipPairBooleanOnly": 0.782917,
+        "vipInitialOrEachSeat": 0.01015,
+        "ranking": 0.476398,
+        "scoreRead": 0.0695,
+        "adminCounts": 0.000722,
+        "coldResume": 0.4068
+      },
+      "totalGB": 3.692769,
+      "noRefreshTotalGB": 3.067769,
+      "availableForHourlyRefreshBytesPerResponseAt5GB": 259.71,
+      "measuredRailwayCostPriorRangeExcludesControlPlane": [
+        887.22,
+        974.49
+      ]
+    },
+    {
+      "label": "same_but_hourly_browser_refresh",
+      "egressGB": {
+        "gameAckAndSettle": 0.867,
+        "gatewayUserSyntheticBody": 0.145482,
+        "googleFlowAssumption": 0.3,
+        "browserRefreshAssumption": 18.6,
+        "profile": 0.0088,
+        "vipPairBooleanOnly": 0.782917,
+        "vipInitialOrEachSeat": 0.01015,
+        "ranking": 0.476398,
+        "scoreRead": 0.0695,
+        "adminCounts": 0.000722,
+        "coldResume": 0.4068
+      },
+      "totalGB": 21.667769,
+      "noRefreshTotalGB": 3.067769,
+      "availableForHourlyRefreshBytesPerResponseAt5GB": 259.71,
+      "measuredRailwayCostPriorRangeExcludesControlPlane": [
+        887.22,
+        974.49
+      ]
+    }
+  ],
+  "seatJoinsIfPerMatch": 41206154,
+  "vipPairs": 10301538,
+  "playerHours": 7440000.0,
+  "minimumMeanHoursPerMau": 148.8,
+  "currentPlan5Gb": "uncached shared across organization; positive scenario not a capacity proof",
+  "rawRefreshAsAssumptionBytes": 2500
+}

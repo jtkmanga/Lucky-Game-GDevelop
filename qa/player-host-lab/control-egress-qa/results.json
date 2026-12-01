@@ -1,0 +1,125 @@
+{
+  "ops": [
+    {
+      "label": "join_identity_existing_profile",
+      "pgUp": 345,
+      "pgDown": 170,
+      "syntheticAuthBodyBytes": 958,
+      "authCalls": 1,
+      "result": true
+    },
+    {
+      "label": "first_identity_new_profile",
+      "pgUp": 351,
+      "pgDown": 176,
+      "syntheticAuthBodyBytes": 958,
+      "authCalls": 1,
+      "result": true
+    },
+    {
+      "label": "vip_eligibility",
+      "pgUp": 156,
+      "pgDown": 203,
+      "syntheticAuthBodyBytes": 958,
+      "authCalls": 1,
+      "result": true
+    },
+    {
+      "label": "vip_denied",
+      "pgUp": 156,
+      "pgDown": 204,
+      "syntheticAuthBodyBytes": 958,
+      "authCalls": 1,
+      "result": true
+    },
+    {
+      "label": "rank_top_10",
+      "pgUp": 420,
+      "pgDown": 1136,
+      "syntheticAuthBodyBytes": 0,
+      "authCalls": 0,
+      "result": 10
+    },
+    {
+      "label": "rank_top_50",
+      "pgUp": 420,
+      "pgDown": 5336,
+      "syntheticAuthBodyBytes": 0,
+      "authCalls": 0,
+      "result": 50
+    },
+    {
+      "label": "rank_top_100",
+      "pgUp": 421,
+      "pgDown": 10588,
+      "syntheticAuthBodyBytes": 0,
+      "authCalls": 0,
+      "result": 100
+    },
+    {
+      "label": "resume_fast_identity_only",
+      "pgUp": 0,
+      "pgDown": 0,
+      "syntheticAuthBodyBytes": 958,
+      "authCalls": 1,
+      "result": true
+    },
+    {
+      "label": "resume_cold_uid_plus_lease_snapshot",
+      "pgUp": 892,
+      "pgDown": 8136,
+      "syntheticAuthBodyBytes": 958,
+      "authCalls": 1,
+      "result": true
+    },
+    {
+      "label": "resume_no_owned_room",
+      "pgUp": 241,
+      "pgDown": 63,
+      "syntheticAuthBodyBytes": 958,
+      "authCalls": 1,
+      "result": true
+    },
+    {
+      "label": "admin_room_counts",
+      "pgUp": 391,
+      "pgDown": 388,
+      "syntheticAuthBodyBytes": 958,
+      "authCalls": 1,
+      "result": 6
+    },
+    {
+      "label": "admin_denied",
+      "pgUp": 391,
+      "pgDown": 73,
+      "syntheticAuthBodyBytes": 958,
+      "authCalls": 1,
+      "result": true
+    },
+    {
+      "label": "vip_pair_lock_eligible",
+      "pgUp": 186,
+      "pgDown": 76,
+      "syntheticAuthBodyBytes": 0,
+      "authCalls": 0,
+      "result": true
+    },
+    {
+      "label": "vip_pair_lock_denied",
+      "pgUp": 186,
+      "pgDown": 76,
+      "syntheticAuthBodyBytes": 0,
+      "authCalls": 0,
+      "result": true
+    },
+    {
+      "label": "score_own_ledger_page_20_fixture",
+      "pgUp": 201,
+      "pgDown": 1390,
+      "syntheticAuthBodyBytes": 0,
+      "authCalls": 0,
+      "result": 20
+    }
+  ],
+  "scope": "disposable PG 17 wire after handshake; actual DB adapter; synthetic Auth JSON only, not GoTrue/OAuth/full HTTP"
+}

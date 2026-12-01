@@ -1,0 +1,15 @@
+{
+  "backend/admin/pg-room-counts.cjs": "7bb72ceb85424a4b640a0018c216bdfc810d1534",
+  "backend/admin/room-counts.cjs": "04d38d57e8df9ed9a37bf3fefb8eb2275cdd8986",
+  "backend/auth/room-access.cjs": "04c69e75a915e824bbb72060fbbf5d73e8e873c0",
+  "backend/auth/supabase-access-token.cjs": "4e3dbdedecc2da550b4607fbf5423d75ed39bdb2",
+  "backend/railway/rules.js": "e5436edac8fe597b726a166e7fcd08df09a73bd8",
+  "backend/supabase/001_game_private_schema.sql": "b7439dfb87b1ed4d90d0d9d2a63a5749ee5070f6",
+  "backend/supabase/002_room_lease_draft.sql": "1e0f66daf316c839ba7c92acf83bd8602802fedf",
+  "backend/supabase/003_turn_receipts_draft.sql": "bf63b6ec4c7ed916833d8a886c59bf8d199ea0af",
+  "backend/supabase/004_railway_runtime_access_PROPOSAL.sql": "1a50dd0da9b2ac2e8a2399d5cbac77dab2c141b7",
+  "backend/supabase/005_restricted_login_no_password.sql": "baa14f19ae0b2d912b6ccd96d432fdcc5787c9a7",
+  "backend/supabase/game-store.cjs": "17d983eac7d52c866721f907412ce4f19d7fdd00",
+  "backend/supabase/pg-tls-config.cjs": "98ee71060c0f17605ee6426c34e584d3aae31f30",
+  "backend/supabase/room-lease-store.cjs": "1b48f367bee92d8777823f43607f017a234ac8fa"
+}
