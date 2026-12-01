@@ -1,0 +1,12 @@
+✔ delivery to the actor is never duplicated, disconnected seats excluded (4.969853ms)
+✔ at most three extra seats and only sockets in the fixture room (0.486131ms)
+✔ does not issue eligibility without explicit opt-in, known all-account usage and recent meter (9.833705ms)
+✔ all-account usage, reservations and proposed allocation must fit below 70% ceiling (12.099283ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 409.82092
