@@ -1,0 +1,30 @@
+{
+  "hours": 7440000.0,
+  "leaseHours": 8,
+  "minimumLeaseIssuesAtFullUtilization": 930000.0,
+  "fixedWithoutRefreshGb": 3.067769,
+  "models": [
+    {
+      "replicas": 1,
+      "pollGb": 0.09428,
+      "issuePlusBindGb": 0.23343,
+      "addedAuthHttpGb": 1.62184,
+      "totalGb": 5.017319
+    },
+    {
+      "replicas": 2,
+      "pollGb": 0.188559,
+      "issuePlusBindGb": 0.23343,
+      "addedAuthHttpGb": 1.62184,
+      "totalGb": 5.111598
+    },
+    {
+      "replicas": 4,
+      "pollGb": 0.377119,
+      "issuePlusBindGb": 0.23343,
+      "addedAuthHttpGb": 1.62184,
+      "totalGb": 5.300158
+    }
+  ],
+  "notes": "Assumes PG in Supabase, 5s polls, fixture final HTTP reauth response only, no partial sessions, no outage or rechecks. Does not measure upstream revocation or bill."
+}

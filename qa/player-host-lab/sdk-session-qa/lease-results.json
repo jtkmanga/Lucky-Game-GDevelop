@@ -1,0 +1,37 @@
+{
+  "proofs": [
+    "hash only at rest",
+    "cross-replica reconnect",
+    "1,000 verified active plays",
+    "VIP grant freshness",
+    "no Admin",
+    "new bind denied after persisted revoke",
+    "previous socket denied after feed refresh",
+    "stale feed denied",
+    "restart denies old credential",
+    "absolute expiry",
+    "lost revocation event detected from head mismatch"
+  ],
+  "issue": {
+    "pgUp": 400,
+    "pgDown": 37
+  },
+  "reconnect": {
+    "pgUp": 351,
+    "pgDown": 214
+  },
+  "idlePoll": {
+    "pgUp": 68,
+    "pgDown": 176
+  },
+  "oneRevoke": {
+    "pgUp": 68,
+    "pgDown": 262
+  },
+  "perPlay": {
+    "pgUp": 0,
+    "pgDown": 0
+  },
+  "providerVerificationAttemptsIncludingRevokedIssue": 2,
+  "ttlHoursForModeledProof": 8
+}

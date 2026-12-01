@@ -1,0 +1,26 @@
+{
+  "sha": "d214ec64e0f146157fa06452d9698180c838ffc24ba9b3760a90dd34d9e8ef53",
+  "sdk": "2.48.1",
+  "tabs": [
+    {
+      "visible": "visible",
+      "locks": true
+    },
+    {
+      "visible": "visible",
+      "locks": true
+    }
+  ],
+  "validGetSessionCalls": 12,
+  "networkRefreshForValidGetSession": 0,
+  "firstRotationAfter59m": 1,
+  "secondRotationAfterAnother60m": 2,
+  "whileSchedulersStopped": 2,
+  "afterExplicitNearExpiryRead": 3,
+  "providerCalls": 0,
+  "fixtureHttp": {
+    "refresh": 3,
+    "user": 0,
+    "refreshBodyBytes": 1335
+  }
+}
