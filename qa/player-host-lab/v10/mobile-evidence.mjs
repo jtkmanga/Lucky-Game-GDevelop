@@ -7,7 +7,7 @@ export const scenarios=['foreground','lock-return','wifi-to-mobile','mobile-to-w
 const schema={
  evidence:v=>choice(v,['synthetic','private-device']),
  server:v=>choice(v,['isolated-local','railway-private-qa']),
- os:v=>choice(v,['android','ios']),
+ os:v=>choice(v,['android','ios','desktop-fixture']),
  network:v=>choice(v,['wifi','4g','5g','mixed','unknown']),
  peerNetwork:v=>choice(v,['same-carrier','cross-carrier','wifi-mixed','unknown']),
  scenario:v=>choice(v,scenarios),
@@ -28,6 +28,7 @@ export function acceptEvidence(row){
  if(Object.keys(row).length!==fields.length||fields.some(k=>!Object.hasOwn(row,k)))throw Error('EVIDENCE_FIELDS');
  for(const k of fields)if(!schema[k](row[k]))throw Error('EVIDENCE_VALUE:'+k);
  if(row.server==='railway-private-qa'&&row.evidence==='synthetic')throw Error('SYNTHETIC_NOT_HOSTED');
+ if(row.os==='desktop-fixture'&&row.evidence!=='synthetic')throw Error('DESKTOP_NOT_MOBILE');
  const switched=row.epochAfter===row.epochBefore+1;
  const integrity=row.revAfter>=row.revBefore&&
   (row.epochAfter===row.epochBefore||switched)&&

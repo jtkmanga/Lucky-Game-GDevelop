@@ -1,0 +1,14 @@
+✔ validated synthetic result remains synthetic (1.483373ms)
+✔ blocks unknown fields and raw network identity (0.706241ms)
+✔ cannot label synthetic evidence Railway (0.34664ms)
+✔ timeouts, stale state and duplicate score remain non-pass (0.418471ms)
+✔ repair before migration and P2P unavailable can still resume (0.364568ms)
+✔ desktop fixture cannot count as physical phone (0.247209ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 242.951562

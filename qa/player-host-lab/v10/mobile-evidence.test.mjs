@@ -21,3 +21,5 @@ test('repair before migration and P2P unavailable can still resume',()=>{
  const report=acceptEvidence({...base,routeBefore:'unavailable'});
  assert.ok(report.verifiedPlayed&&report.wssRepairMs<report.hostSwitchMs);
 });
+
+test('desktop fixture cannot count as physical phone',()=>assert.throws(()=>acceptEvidence({...base,os:'desktop-fixture',evidence:'private-device'}),/DESKTOP_NOT_MOBILE/));
