@@ -36,21 +36,26 @@ export function checkBinding(message,tx){
 const safeCodes=new Set(['EAI_AGAIN','ENOTFOUND','ENETUNREACH','EHOSTUNREACH','EACCES','EPERM','ECONNREFUSED','EAFNOSUPPORT','ETIME']);
 const safeCode=e=>safeCodes.has(e?.code)?e.code:'other';
 
-async function udpBinding(remote,port,timeoutMs){
+async function udpBinding(remote,port,timeoutMs,socketFactory){
  const begin=performance.now(),{tx,body}=bindingRequest();
- const socket=createSocket(remote.family===6?'udp6':'udp4');
+ const socket=socketFactory(remote.family===6?'udp6':'udp4');
  return new Promise(resolve=>{
   let done=false;
   const finish=out=>{if(done)return;done=true;clearTimeout(timer);try{socket.close();}catch{}resolve({...out,elapsedMs:+(performance.now()-begin).toFixed(1)});};
   const timer=setTimeout(()=>finish({status:'udp-timeout'}),timeoutMs);
   socket.once('error',e=>finish({status:'udp-error',code:safeCode(e)}));
   socket.on('message',buf=>{const out=checkBinding(buf,tx);if(out)finish(out);});
-  try{socket.connect(port,remote.address,()=>{if(!done)socket.send(body,e=>{if(e)finish({status:'udp-error',code:safeCode(e)});});});}
+  try{socket.connect(port,remote.address,err=>{
+   if(done)return;
+   if(err)return finish({status:'udp-error',code:safeCode(err)});
+   try{socket.send(body,e=>{if(e)finish({status:'udp-error',code:safeCode(e)});});}
+   catch(e){finish({status:'udp-error',code:safeCode(e)});}
+  });}
   catch(e){finish({status:'udp-error',code:safeCode(e)});}
  });
 }
 
-export async function probeStun({hostname=endpoint.hostname,port=endpoint.port,resolveHost=lookup,timeoutMs=2500}={}){
+export async function probeStun({hostname=endpoint.hostname,port=endpoint.port,resolveHost=lookup,timeoutMs=2500,socketFactory=createSocket}={}){
  let remotes=[],dnsTimer=null;
  try{
   remotes=await Promise.race([resolveHost(hostname,{all:true}),new Promise((_,rej)=>{dnsTimer=setTimeout(()=>rej(Object.assign(new Error('dns timeout'),{code:'ETIME'})),timeoutMs);})]);
@@ -58,7 +63,7 @@ export async function probeStun({hostname=endpoint.hostname,port=endpoint.port,r
  finally{clearTimeout(dnsTimer);}
  const bounded=[4,6].map(family=>remotes.find(x=>x.family===family)).filter(Boolean);
  if(!bounded.length)return {status:'dns-no-address',udpAttempted:false};
- const attempts=await Promise.all(bounded.map(async remote=>({socketFamily:remote.family===6?'ipv6':'ipv4',...await udpBinding(remote,port,timeoutMs)})));
+ const attempts=await Promise.all(bounded.map(async remote=>({socketFamily:remote.family===6?'ipv6':'ipv4',...await udpBinding(remote,port,timeoutMs,socketFactory)})));
  return {status:attempts.some(x=>x.status==='binding-ok')?'binding-ok':'no-binding',udpAttempted:true,attempts};
 }
 

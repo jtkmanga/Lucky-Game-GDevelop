@@ -40,3 +40,10 @@ test('silent UDP control yields a bounded timeout rather than STUN success',asyn
   assert.equal(out.status,'no-binding');assert.equal(out.attempts[0].status,'udp-timeout');
  }finally{s.close();}
 });
+test('asynchronous UDP connect error is reported without sending through an unconnected socket',async()=>{
+ const socketFactory=()=>({once(){},on(){},close(){},send(){assert.fail('send called after connect error');},
+  connect(_port,_address,cb){queueMicrotask(()=>cb(Object.assign(new Error('no route'),{code:'ENETUNREACH'})));}});
+ const result=await probeStun({socketFactory,resolveHost:async()=>[{family:6,address:'::1'}]});
+ assert.equal(result.attempts[0].status,'udp-error');
+ assert.equal(result.attempts[0].code,'ENETUNREACH');
+});
