@@ -1,6 +1,6 @@
 import '/rules.js';
 import {routeMeter} from './route-meter.mjs';
-import {trickle,candidateType} from './trickle.mjs';
+import {trickle,candidateType,summarizeIceChecks} from './trickle.mjs';
 import {pairGeneration} from './signal-scope.mjs';
 import {decode} from '../packed-receipt.mjs';
 import {apply} from '../protocol.mjs';
@@ -88,7 +88,7 @@ export async function connect(invite=null,{mobile=false,stun=null,singleAttempt=
  function getLink(n,attach){
   const discovery=stun??ready.stun, pair=pairFor(n);
   const pc=new RTCPeerConnection({iceServers:discovery?[{urls:discovery}]:[]});const epoch=state.epoch, item={pc,dc:null,pair,localTypes:new Set(),remoteTypes:new Set(),stunErrors:new Set(),
-   trace:{local:0,acked:0,applied:0},selected:null,
+   trace:{local:0,acked:0,applied:0},selected:null,checks:null,
    ice:trickle(pc,{epoch,activeEpoch:()=>moved?.epoch??state.epoch,
     sendIce:ice=>rpc('ice',{pair,message:{to:n,epoch,ice}}),
     onTrace:(stage,ice)=>{const type=candidateType(ice);if(type){item.trace[stage]++;if(stage==='local')item.localTypes.add(type);}},onError:e=>{lastFailure=e.message;}})};
@@ -96,21 +96,27 @@ export async function connect(invite=null,{mobile=false,stun=null,singleAttempt=
   peerLinks.set(n,item);
   pc.onicecandidateerror=e=>{if(Number.isInteger(e.errorCode)&&item.stunErrors.size<8)item.stunErrors.add(e.errorCode);};
   for(const c of pending.get(n)??[]){const type=candidateType(c);if(type)item.remoteTypes.add(type);void item.ice.receive(c).catch(e=>{lastFailure=e.message;});}pending.delete(n);
+  const collect=()=>void pc.getStats().then(report=>{
+   if(peerLinks.get(n)!==item)return;
+   item.checks=summarizeIceChecks(report);
+   const transport=[...report.values()].find(x=>x.type==='transport'&&x.selectedCandidatePairId);
+   const selected=report.get(transport?.selectedCandidatePairId);
+   const type=id=>{const x=report.get(id)?.candidateType;return ['host','srflx','prflx','relay'].includes(x)?x:null;};
+   item.selected=selected?{local:type(selected.localCandidateId),remote:type(selected.remoteCandidateId)}:null;
+  }).catch(()=>{});
+  const mark=()=>{
+   if(mobile&&n===state.host&&n!==ready.seat&&state.epoch===epoch&&peerLinks.get(n)===item&&ws.readyState===1){
+    const open=item.dc?.readyState==='open'&&['connected','completed'].includes(pc.iceConnectionState);
+    if(open===item.marked||(!open&&item.marked===undefined))return;
+    item.marked=open;void rpc('path',{epoch,open,pair}).catch(()=>{if(item.marked===open)item.marked=undefined;});
+   }
+  };
+  pc.oniceconnectionstatechange=()=>{mark();if(mobile)collect();};
+  pc.onicegatheringstatechange=()=>{if(mobile&&pc.iceGatheringState==='complete')collect();};
   const bind=dc=>{
    item.dc=dc;
-   const mark=open=>{if(mobile&&n===state.host&&n!==ready.seat&&state.epoch===epoch&&peerLinks.get(n)===item&&ws.readyState===1)void rpc('path',{epoch,open,pair}).catch(()=>{});};
-   const updatePath=()=>{
-    const connected=['connected','completed'].includes(pc.iceConnectionState);
-    mark(dc.readyState==='open'&&connected);
-    if(connected)void pc.getStats().then(report=>{
-     const transport=[...report.values()].find(x=>x.type==='transport'&&x.selectedCandidatePairId);
-     const selected=report.get(transport?.selectedCandidatePairId);
-     const type=id=>{const x=report.get(id)?.candidateType;return ['host','srflx','prflx','relay'].includes(x)?x:null;};
-     if(peerLinks.get(n)===item&&selected)item.selected={local:type(selected.localCandidateId),remote:type(selected.remoteCandidateId)};
-    }).catch(()=>{});
-   };
-   dc.onopen=updatePath;dc.onclose=updatePath;pc.oniceconnectionstatechange=updatePath;
-   if(dc.readyState==='open')updatePath();
+   dc.onopen=()=>{mark();if(mobile)collect();};dc.onclose=mark;
+   if(dc.readyState==='open')mark();
    dc.onmessage=e=>{
    if(mobile)enqueue(()=>peerLinks.get(n)===item&&traffic(e.data,'p2p'));
    else void accept(e.data).catch(e=>{lastFailure=e.message;});
@@ -194,7 +200,7 @@ export async function connect(invite=null,{mobile=false,stun=null,singleAttempt=
   connectPeer,
   rtcDiagnostics:()=>({stunConfigured:Boolean(stun??ready.stun),...rtcCounts,links:[...peerLinks.entries()].map(([seat,p])=>({
    seat,gathering:p.pc.iceGatheringState,connection:p.pc.iceConnectionState,channel:p.dc?.readyState??'absent',
-   localTypes:[...p.localTypes].sort(),remoteTypes:[...p.remoteTypes].sort(),candidates:{...p.trace},selectedPair:p.selected,iceErrorCodes:[...p.stunErrors].sort()
+   localTypes:[...p.localTypes].sort(),remoteTypes:[...p.remoteTypes].sort(),candidates:{...p.trace},selectedPair:p.selected,checks:p.checks,iceErrorCodes:[...p.stunErrors].sort()
   }))}),
   rtcFacts(){
    return [...peerLinks.values()].map(({pc,dc})=>({

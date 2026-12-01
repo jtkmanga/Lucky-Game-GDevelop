@@ -1,5 +1,7 @@
 # Lucky Game — Canonical Project Status / Resume Checkpoint
 
+**Hybrid D15 — ทดสอบ WAN จริง: WSS 6/6; P2P ไม่ผ่าน:** [หลักฐาน](qa/player-host-lab/browser-seat-qa/RAILWAY_WAN_P2P_TH.md). คนละ IPv4 /24, srflx ทั้งสอง, แต่ไม่มี selected pair หลังวัดต่อ ~38s. Rev 6 ตรงและ control P2P 12/12. ปิดเครื่อง/โดเมนทั้งสอง deploy ไม่ซ้อน; ~$0.010 เผื่อ. เพิ่ม ICE check diagnostics ในแล็บ 16/16, WSS regression ผ่าน. ไม่ใช้ Supabase/แตะ UI v12 หรือ Production. พร้อมจริง 55.37% คงเดิม; NEXT: ตรวจบนคู่คนละผู้ให้บริการ.
+
 **Hybrid D15 — Hosted Host/STUN IPv4 ผ่าน:** [หลักฐาน](qa/player-host-lab/browser-seat-qa/HOST_STUN_CROSS_NETWORK_TH.md). GitHub runner ติดต่อ public STUN IPv4 ได้ 12.7 ms, IPv6 ไม่มี route; Chromium สร้าง candidate ครบสามลิงก์, เปิด DataChannel 3/3 และ signed P2P receipts 3/3 ใน VM เดียว. ยังไม่ยืนยัน P2P สองเครือข่าย. 5/5 probe, เพิ่ม $0 ไม่ใช้ Supabase/แตะ UI v12 หรือ Production, พร้อมจริง 55.37%. NEXT: เชื่อม Host กับ peer บนสองเครือข่ายผ่านห้อง signaling ชั่วคราวที่อนุมัติ โดยยังไม่เรียกมือถือ.
 
 **Hybrid D15 — Host สร้างและส่ง ICE ผ่านห้องเกมแล็บจริง:** [หลักฐาน](qa/player-host-lab/browser-seat-qa/NATIVE_HOST_GATE_TH.md). Native loopback ผ่าน admission/WSS signaling สร้างและส่ง candidate ทั้งสองฝั่ง รับ signed receipt 83B ผ่าน DataChannel, revision 1 ตรง authority, WSS สำรอง 2 ที่นั่ง, repair 0. เพิ่ม $0 ไม่ใช้ Supabase/แตะ UI v12/Production. P0–P6 พร้อมจริง 55.37%. NEXT: ตรวจ Host/STUN ข้ามเครือข่ายแบบควบคุมก่อนเรียกมือถือ; ยังไม่อ้างว่าเบราว์เซอร์ภาคสนามหรือ 10K/24h ผ่าน.

@@ -51,3 +51,17 @@ export function trickle(pc,{epoch,activeEpoch,sendIce,onError=()=>{},onTrace=()=
 export function candidateType(ice){
  return typeof ice?.candidate==='string'?/\btyp (host|srflx|prflx|relay)(?: |$)/.exec(ice.candidate)?.[1]??null:null;
 }
+
+// Counts only; never expose address, port, ID, credentials, or STUN/TURN URL.
+export function summarizeIceChecks(stats){
+ const counts={pairs:0,checksSent:0,responsesReceived:0,nominated:0,states:{}};
+ for(const r of stats.values()){
+  if(r.type!=='candidate-pair')continue;
+  counts.pairs++;
+  if(Number.isSafeInteger(r.requestsSent)&&r.requestsSent>=0)counts.checksSent+=r.requestsSent;
+  if(Number.isSafeInteger(r.responsesReceived)&&r.responsesReceived>=0)counts.responsesReceived+=r.responsesReceived;
+  if(r.nominated===true)counts.nominated++;
+  if(['frozen','waiting','in-progress','failed','succeeded'].includes(r.state))counts.states[r.state]=(counts.states[r.state]??0)+1;
+ }
+ return counts;
+}

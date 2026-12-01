@@ -67,3 +67,11 @@ test('passes a scoped end marker once without losing its generation or blocking 
  assert.equal(sent.length,2);
  assert.equal(sent[1].sdpMid,'1');
 });
+
+test('exports ICE connectivity-check count without raw identifiers or network addresses',async()=>{
+ const {summarizeIceChecks}=await import('./trickle.mjs');
+ const stats=[{type:'transport',selectedCandidatePairId:'private'},
+  {type:'candidate-pair',id:'private',state:'failed',requestsSent:7,responsesReceived:0},
+  {type:'candidate-pair',state:'succeeded',nominated:true,requestsSent:2,responsesReceived:1,address:'192.0.2.4'}];
+ assert.deepEqual(summarizeIceChecks(stats),{pairs:2,checksSent:9,responsesReceived:1,nominated:1,states:{failed:1,succeeded:1}});
+});
