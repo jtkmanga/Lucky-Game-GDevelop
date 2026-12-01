@@ -1,0 +1,59 @@
+{
+  "period": "2026-12-01 UTC",
+  "mobile": {
+    "seat": 4,
+    "observedRev": 8,
+    "pos": 3,
+    "nextSeat": 1,
+    "displayedNetworkIcon": "5G",
+    "receiptCounters": {
+      "p2p": 0,
+      "wss": 0,
+      "unverified": 2
+    },
+    "evidence": "user confirmation and screenshot; network icon does not prove actual routing"
+  },
+  "browserBeforeOwnerRoll": {
+    "observedRev": 5,
+    "positions": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "hostChangedBetweenSeats1And2": true,
+    "nonHostVerifiedP2P": 0,
+    "nonHostVerifiedWSS": 0,
+    "unverifiedRowsObserved": [
+      3,
+      2,
+      5
+    ]
+  },
+  "provider": {
+    "oneReplicaSingapore": true,
+    "removedBothDeployments": true,
+    "removedDomainAndService": true,
+    "emptyEnvironmentAfterCleanup": true,
+    "unchangedStaging": true,
+    "shownTrialHeadroomUsd": 4.85,
+    "headroomIsRounded": true,
+    "metrics": [
+      {
+        "measurement": "CPU_USAGE",
+        "max": 0.0287567,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "MEMORY_USAGE_GB",
+        "max": 0.092082171,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "NETWORK_TX_GB",
+        "max": 9.9e-7,
+        "sampleCount": 61
+      }
+    ]
+  }
+}

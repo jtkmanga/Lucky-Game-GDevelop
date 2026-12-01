@@ -12,12 +12,13 @@ import {digest} from '../v9/common.mjs';
 const require=createRequire(import.meta.url),rules=require(process.env.LUCKY_RULES_PATH);
 const {WebSocketServer}=require(process.env.LUCKY_WS_PATH??'ws');
 const token=()=>randomBytes(24).toString('hex');
-export async function boot({operator=false,scope=null}={}){
+export async function boot({operator=false,scope=null,labDenyFirstSeat=null}={}){
+ if(scope&&labDenyFirstSeat!==null)throw Error('LAB_ONLY');
  const key=scope?null:await readFile(process.env.LUCKY_LAB_TLS_KEY),cert=scope?null:await readFile(process.env.LUCKY_LAB_TLS_CERT);
  const lifespan=scope?.ttl??90000;
  let start=null;
  const room=await createRoom({rules,room:'browser-free4-qa',members:['qa-a','qa-b','qa-c','qa-d'],
-  leaseMs:1600,progressLeaseMs:720,mono:()=>start===null?0:performance.now()-start,rng:x=>x===6?2:17});
+  leaseMs:scope?6500:1600,progressLeaseMs:scope?5200:720,allowWssQuorum:operator,mono:()=>start===null?0:performance.now()-start,rng:x=>x===6?2:17});
  const invitations=new Map(), sessions=new Map(), peers=new Map(), claims=[];
  for(const [i,uid] of ['qa-a','qa-b','qa-c','qa-d'].entries()){
   invitations.set(scope?scope.hashes[i]:token(),i);claims[i]=await room.join(uid);
@@ -34,6 +35,7 @@ export async function boot({operator=false,scope=null}={}){
  for(const [path,url] of Object.entries(assetPaths))assetPaths[path]=await readFile(url);
  assetPaths['/rules.js']=await readFile(process.env.LUCKY_RULES_PATH);
  const lastPing=new WeakMap();
+ let forceWss=false;
  let origin=scope?.origin, stopped=false, host=0, epoch=1, challenge=null, lastAck=0, busy=false, fatal;
  const metrics={admitted:0,denied:0,rolls:0,repairs:0,compact:0,full:0,migrations:0,probeAck:0,pongs:0,signals:0,iceSignals:0};
  const allowance=scope?outputAllowance(8_000_000,()=>{
@@ -69,8 +71,9 @@ export async function boot({operator=false,scope=null}={}){
  const server=scope?http.createServer(request):https.createServer({key,cert},request);
  server.requestTimeout=6000;server.headersTimeout=5000;
  function publish(packet,state){
-   const event={type:'turn-notice',epoch:state.epoch,rev:state.rev,host:state.host};
-   for(const [seat,p] of peers)emit(p,seat===state.host?{...event,packet:Buffer.from(packet).toString('base64url')}:event);
+   const bypass=forceWss||!peers.has(state.host);
+   const event={type:'turn-notice',epoch:state.epoch,rev:state.rev,host:bypass?-1:state.host};
+   for(const [seat,p] of peers)emit(p,seat===state.host&&!bypass?{...event,packet:Buffer.from(packet).toString('base64url')}:event);
  }
  const wss=new WebSocketServer({noServer:true,maxPayload:32768,perMessageDeflate:false});
  server.on('upgrade',(req,socket,head)=>{
@@ -84,6 +87,7 @@ export async function boot({operator=false,scope=null}={}){
    metrics.denied++;socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return;
   }
   const seat=session.seat,claim=claims[seat];
+  if(seat===labDenyFirstSeat){labDenyFirstSeat=null;metrics.denied++;socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');return;}
   wss.handleUpgrade(req,socket,head,async ws=>{
    peers.set(seat,ws);metrics.admitted++;
    ws.on('error',()=>{});ws.on('close',()=>{if(peers.get(seat)===ws)peers.delete(seat);});
@@ -148,10 +152,12 @@ export async function boot({operator=false,scope=null}={}){
     epoch=t.state.epoch;host=t.state.host;metrics.migrations++;challenge=null;lastAck=0;
     for(const p of peers.values())emit(p,{type:'migration',epoch,host,rev:t.state.rev});
    }
+   if(t.type==='wss-only')forceWss=true;
+   if(t.type==='active'||t.type==='migrated')forceWss=false;
    if(operator&&t.type==='skip')publish(t.packet,t.state);
    const now=performance.now(),p=peers.get(host);
-   if(p?.readyState===1&&(!challenge||challenge.until<=now)&&now-lastAck>=280){
-    const nonce=token();challenge={ws:p,epoch,nonce,until:now+200};emit(p,{type:'probe',nonce});
+   if(p?.readyState===1&&(!challenge||challenge.until<=now)&&now-lastAck>=(scope?1050:280)){
+    const nonce=token();challenge={ws:p,epoch,nonce,until:now+(scope?2500:200)};emit(p,{type:'probe',nonce});
    }
   }catch(e){fatal=e;}finally{busy=false;}
  },30);

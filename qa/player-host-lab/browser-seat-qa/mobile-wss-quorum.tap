@@ -1,0 +1,14 @@
+✔ two peers cannot acquire Free4 host lease; recovery is monotonic, old session fenced (15.558655ms)
+✔ concurrent duplicate turn requests only get one commit and repair is read-only (3.801688ms)
+✔ host app stall of 1–3 seconds does not force repeated epoch changes (11.751042ms)
+✔ transport quorum can complete signed turn while old P2P host is absent (10.540352ms)
+✔ without a transport quorum fallback still pauses, not accepting an isolated seat (2.211775ms)
+✔ unconfigured rooms retain the previous behavior (2.110242ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 318.780578

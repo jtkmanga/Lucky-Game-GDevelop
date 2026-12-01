@@ -7,7 +7,7 @@ export const makeSerial=()=>{let tail=Promise.resolve();return job=>{const done=
 // Isolated room prototype. Bind identity and VIP entitlement through a trusted
 // callback; neither host nor client packets can write an account or points.
 export async function createRoom({rules,room,mode='free',members,checkVip=async()=>false,
-  leaseMs=250, progressLeaseMs=0, mono=()=>performance.now(), now=()=>Date.now(),seed=13,
+  leaseMs=250, progressLeaseMs=0, allowWssQuorum=false, mono=()=>performance.now(), now=()=>Date.now(),seed=13,
   saveResult=async()=>{throw Error('PERSISTENCE_REQUIRED');}, rng=randomInt}){
   deny(/^[a-zA-Z0-9-]{8,72}$/.test(room),'ROOM');
   deny(Number.isFinite(progressLeaseMs)&&progressLeaseMs>=0,'PROGRESS_SETTINGS');
@@ -28,7 +28,7 @@ export async function createRoom({rules,room,mode='free',members,checkVip=async(
     return {seat,claim};
   };
   const live=()=>[...sessions].filter(([_s,c])=>mono()-c.heard<leaseMs).map(([s])=>s).sort((a,b)=>a-b);
-  const canPlay=()=>{const l=live();return l.length>=min&&l.includes(state.host);};
+  const canPlay=()=>{const l=live();return l.length>=min&&(allowWssQuorum||l.includes(state.host));};
   const publicKey=await crypto.subtle.exportKey('jwk',keys.publicKey);
   const metrics={moves:0,skips:0,migrations:0,rejoins:0,stalls:0,writeAttempts:0};
   let terminalPending=null;
@@ -99,7 +99,11 @@ export async function createRoom({rules,room,mode='free',members,checkVip=async(
       const peers=live();
       if(!peers.includes(state.host)||(progressLeaseMs&&mono()>=deadlineForProgress)){
         const candidates=peers.filter(seat=>seat!==state.host);
-        if(candidates.length<min){metrics.stalls++;return {type:'paused'};}
+        if(candidates.length<min){
+          if(!allowWssQuorum||peers.length<min){metrics.stalls++;return {type:'paused'};}
+          if(now()>=state.deadline)return {type:'skip',packet:await commit('skip'),state:copied()};
+          return {type:'wss-only'};
+        }
         state={...state,epoch:state.epoch+1,host:candidates[0]};
         deadlineForProgress=mono()+progressLeaseMs;
         metrics.migrations++;return {type:'migrated',state:copied()};

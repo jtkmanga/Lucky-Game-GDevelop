@@ -16,13 +16,22 @@ export async function connect(invite=null,{mobile=false,stun=null}={}){
   if(!/^[0-3]$/.test(preferred??''))throw Error('SEAT_SCOPE');
   sessionStorage.setItem('lucky-qa-seat',preferred);
  }
+ const retryable=/^[0-3]$/.test(preferred??'');
+ async function openSeat(){
  const ws=new WebSocket(routeFor(preferred));
  const pendingEvents=[];let hasReady=false;
  const ready=await new Promise((resolve,reject)=>{
-  const tid=setTimeout(()=>reject(Error('READY_TIMEOUT')),3500);
-  ws.onerror=()=>{clearTimeout(tid);reject(Error('WS_OPEN'));};
+  const tid=setTimeout(()=>{ws.close();reject(Error('READY_TIMEOUT'));},3500);
+  ws.onerror=()=>{clearTimeout(tid);ws.close();reject(Error('WS_OPEN'));};
   ws.onmessage=({data})=>{const r=JSON.parse(data);if(r.type==='ready'){hasReady=true;clearTimeout(tid);resolve(r);}else if(hasReady)pendingEvents.push({data});};
  });
+ return {ws,ready,pendingEvents};
+ }
+ let result;
+ for(let attempt=0;attempt<(retryable?3:1);attempt++){
+  try{result=await openSeat();break;}catch(e){if(attempt===(retryable?2:0))throw e;await new Promise(r=>setTimeout(r,450*(attempt+1)));}
+ }
+ const {ws,ready,pendingEvents}=result;
  const key=await crypto.subtle.importKey('jwk',ready.key,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
  const meter=routeMeter(ready.seat);let active=ready.active, chain=Promise.resolve(), negotiated=-1;
  const queue=new Map(),peerLinks=new Map(),pending=new Map();
