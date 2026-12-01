@@ -1,0 +1,1 @@
+{"scope":"authority only; no 10k sockets, RTC, DB or hosting","rooms":2500,"admittedSyntheticIdentities":10000,"committed":12500,"initMs":492.19426,"elapsedMs":1019.7373660000001,"cpuMs":2039.28,"cpuMsPerAction":0.16314240000000002,"initialRss":41746432,"armedRss":114495488,"finishRss":153640960}

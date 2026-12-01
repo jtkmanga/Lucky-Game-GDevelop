@@ -1,0 +1,15 @@
+{"pure":{"fabric":"memory","mode":"pure_unranked","setupMs":0.29,"signalingBytes":0,"p2pBytes":9721,"intentBytes":570,"p2pMessages":146,"finalRevision":29,"nonSkipFanouts":22,"skips":7,"intentToAllAckP95Ms":2.83,"submitAndVerifyP95Ms":null,"migrationMs":0.43,"retainedAccepted":false,"rollbackRev":7,"survivors":3,"ended":false,"ice":[{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"}],"iceFinal":[{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"}]},"hybrid":{"fabric":"memory","mode":"hybrid","setupMs":0.08,"signalingBytes":0,"p2pBytes":17433,"intentBytes":535,"p2pMessages":145,"finalRevision":30,"nonSkipFanouts":22,"skips":7,"intentToAllAckP95Ms":9.09,"submitAndVerifyP95Ms":6.56,"migrationMs":2.73,"retainedAccepted":true,"rollbackRev":8,"survivors":3,"ended":false,"ice":[{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"}],"iceFinal":[{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"},{"local":"MEMORY","remote":"MEMORY"}]},"audit":{"committedEvents":30,"settlements":0,"clientSuppliedScores":0,"dbCalls":0,"ledgerEntries":0},"http":{"calls":31,"inBytes":1536,"outBytes":6836,"authorityInBytes":1160,"authorityOutBytes":6819}}
+✔ Pure and Hybrid, same rules and control flow over memory DataChannel facade + real HTTP authority (297.148281ms)
+✔ Hybrid trust boundary: actor, idempotence, stale host, deadline, signer, result ledger (43.730862ms)
+✔ Local HTTP adapter never exposes a score write endpoint (11.211748ms)
+✔ 83-byte packed receipt preserves turn and timeout, rejects cross-room/time replay and edited payload (8.259966ms)
+✔ two peers cannot acquire Free4 host lease; recovery is monotonic, old session fenced (16.992034ms)
+✔ concurrent duplicate turn requests only get one commit and repair is read-only (3.115202ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 488.85698
