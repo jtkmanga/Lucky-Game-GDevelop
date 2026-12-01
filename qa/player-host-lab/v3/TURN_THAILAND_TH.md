@@ -34,6 +34,12 @@ Cloudflare ระบุ STUN ใช้ฟรี และ TURN **1,000 GB/เด
 
 CPU/RAM ที่ใช้ในแบบจำลองเมื่อเต็ม 10K คือ 0.10 vCPU เฉลี่ย และ 0.32 GB retained รวมค่าแรงสมมติ $5.20/เดือน; เมื่อเฉลี่ย 2.5K แต่สำรอง RAM เท่าเดิม CPU ~0.04 core รวม $4.00/เดือนก่อน floor และ egress. เพียงเพิ่ม RAM เฉลี่ย 0.10 GB จะเพิ่ม ~฿34 เมื่อ usage เกินขั้นต่ำ จึงต้องวัด TLS memory/connections/heartbeat ก่อนคิดว่าแผนเต็ม 24/7 อยู่ในงบ. Supabase PG ขาลงสำหรับผลจบ + สมมติอ่านกลับ 1% ประมาณ **0.43/1.70 GB** ที่เฉลี่ย/เต็ม ไม่รวม Auth, ranking, ฐานเดิมและโควตาทั้งองค์กร; size/retention ยังเป็น gate แยก.
 
+### ตรวจ RAM เพิ่ม: SSL/TLS จบที่ไหนมีผลกับงบ
+
+[Plain WS idle](socket-floor-plain.json) เปิด socket จริงบน loopback **10,000 สาย** โดย process client แยกจาก server. Server RSS หลัง GC ราว **43.7 MB (0 สาย), 69.3 MB (2,500), 112.5 MB (10,000)**. [TLS ใน Node idle](socket-floor.json) ที่ 2,500 สาย **202.3 MB**. ชุดนี้ไม่มี heartbeat/กติกา/DB/client reconnect หรือ stats ต่อผู้เล่น จึงเป็นหลักฐาน socket layer เท่านั้น ไม่ใช่ 10K เล่นพร้อมกันบน Railway. ไม่บวก RSS lab สองตัวเพื่ออ้างเป็นค่าจริง; ทาง Railway ปกติ [Edge จบ TLS ก่อนส่งไปแอป](https://docs.railway.com/networking/edge-networking).
+
+เอกสาร Edge ไม่ได้ยืนยันว่า egress ถูกเก็บก่อนหรือหลัง TLS ในหน่วยเดียวกับที่วัด จึงคง 107 B เป็นสมมติฐานหลักแบบระวัง. [ความไวถ้า meter คิด 85 B ก่อน TLS](edge-meter-sensitivity.json): ที่ 10K เต็ม, direct fail 15%, control แบบเดิม, WSS ~฿412 แทน ฿447, TURN จำกัด ~฿374 แทน ฿399; ทั้งคู่ยังเกิน 350. Control แบบบางลงที่ยังไม่ผ่าน field test เทียบได้ ~฿357/฿319 ก่อนภาษี/ค่าอื่น. ไม่ฟันธงราคาโดยไม่ได้อ่าน meter จริง.
+
 ## แผนตรวจมือถือไทยและเงื่อนไขที่จะเปิด TURN
 
 - ใช้ [ผลวัดมือถือไทยจาก nPerf](https://media.nperf.com/files/publications/TH/TH-Barometer-mobile-connections-nPerf-2025_7907.pdf#page=10) เป็นบริบทเพื่อเลือกเครือข่ายและเวลา (ผล latency ของ AIS/TrueMove H/dtac มีความต่างช่วง busy/idle) **ไม่ใช่หลักฐาน IPv4/IPv6, CGNAT, P2P หรือตัวเลข relay ของ Lucky Game**. ไม่มีหลักฐานว่าเครือข่ายใดในไทยจำเป็นต้องใช้ TURN ทุกครั้ง. งานนี้ไม่มีมือถือไทยเชื่อมกับเครื่องแล็บและไม่เปิด endpoint ใหม่.
@@ -50,5 +56,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 cd v3
 node --test selective.test.mjs turn-guard.test.mjs
 bash run-fanout.sh > fanout.json
+LUCKY_V3_PLAIN=1 bash run-fanout.sh sockets > socket-floor-plain.json
+bash run-fanout.sh sockets > socket-floor.json
 python3 model.py > model.json
 ```
